@@ -9,8 +9,8 @@ export function SiteFooter() {
   return (
     <footer className="border-t border-border bg-surface-muted/70">
       <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8 lg:py-16">
-        <div className="grid grid-cols-1 gap-10 md:grid-cols-2 lg:grid-cols-12">
-          <div className="lg:col-span-5">
+        <div className="grid grid-cols-1 gap-10 sm:grid-cols-2 lg:grid-cols-4">
+          <div>
             <Link
               href="/"
               aria-label={`${siteConfig.name} home`}
@@ -20,7 +20,7 @@ export function SiteFooter() {
             </Link>
           </div>
 
-          <div className="lg:col-span-2">
+          <div>
             <h2 className="text-xs font-semibold uppercase tracking-wider text-foreground">
               Discover
             </h2>
@@ -38,7 +38,7 @@ export function SiteFooter() {
             </ul>
           </div>
 
-          <div className="lg:col-span-2">
+          <div>
             <h2 className="text-xs font-semibold uppercase tracking-wider text-foreground">
               Tracks
             </h2>
@@ -56,7 +56,7 @@ export function SiteFooter() {
             </ul>
           </div>
 
-          <div className="lg:col-span-3">
+          <div>
             <h2 className="text-xs font-semibold uppercase tracking-wider text-foreground">
               Transparency & Policies
             </h2>
@@ -72,33 +72,11 @@ export function SiteFooter() {
                 </li>
               ))}
             </ul>
-            <p className="mt-4 text-xs leading-relaxed text-foreground-subtle">
-              Source attribution and original application links remain separate.
-              Grievance contact:{" "}
-              <a
-                href={`mailto:${siteConfig.operator.grievanceEmail}`}
-                className="font-medium text-foreground-muted hover:text-accent hover:underline"
-              >
-                {siteConfig.operator.grievanceEmail}
-              </a>{" "}
-              ({siteConfig.operator.grievanceOfficerName}) &middot;{" "}
-              <Link
-                href="/privacy#grievance"
-                className="font-medium text-accent hover:underline"
-              >
-                Grievance Redressal
-              </Link>
-              .
-            </p>
           </div>
         </div>
 
         <div className="mt-10 flex flex-col gap-3 border-t border-border pt-6 text-xs text-foreground-subtle sm:flex-row sm:items-center sm:justify-between">
-          <p>
-            © {year} {siteConfig.name} &middot; Operated by{" "}
-            {siteConfig.operator.name} (individual operator,{" "}
-            {siteConfig.operator.country}).
-          </p>
+          <p>© {year} {siteConfig.name}.</p>
           <div className="flex flex-wrap items-center gap-4">
             <span>
               Verify eligibility, compensation, and dates on the original
