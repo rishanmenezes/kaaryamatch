@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <defs>
+    <linearGradient id="km-bg" x1="6" y1="4" x2="58" y2="60" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#075952" />
+      <stop offset="52%" stop-color="#0D9488" />
+      <stop offset="100%" stop-color="#06B6D4" />
+    </linearGradient>
+    <linearGradient id="km-sheen" x1="0" y1="0" x2="0" y2="36" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.34" />
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0" />
+    </linearGradient>
+  </defs>
+  <rect x="2" y="2" width="60" height="60" rx="16" fill="url(#km-bg)" />
+  <rect x="3" y="3" width="58" height="58" rx="15" stroke="url(#km-sheen)" stroke-width="1.5" />
+  <rect x="17" y="15" width="8.5" height="34" rx="4.25" fill="#FFFFFF" />
+  <path d="M29.5 32.5L43 17.5C44.5 15.8 47.1 15.7 48.7 17.2C50.3 18.7 50.4 21.3 48.9 22.9L36.5 36.6L29.5 32.5Z" fill="#FFFFFF" />
+  <path d="M29.2 31.4L36.8 29.8L48.7 42.4C50.2 44 50.1 46.6 48.5 48.1C46.9 49.6 44.3 49.5 42.8 47.9L29.2 31.4Z" fill="#CCFBF1" />
+  <circle cx="46.5" cy="19.5" r="3.2" fill="#5EEAD4" />
+</svg>

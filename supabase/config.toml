@@ -1,0 +1,13 @@
+# Minimal Supabase CLI config for KaaryaMatch (mdqeqehnnowebeadbnwj).
+# Only explicitly declared properties are pushed; all other remote settings
+# remain untouched. Always preview with `supabase config diff` before pushing.
+
+project_id = "mdqeqehnnowebeadbnwj"
+
+[auth]
+enable_signup = false
+additional_redirect_urls = [
+  "http://localhost:3000/admin/set-password",
+  "http://localhost:3000/admin/login",
+  "http://localhost:3000/admin/mfa",
+]

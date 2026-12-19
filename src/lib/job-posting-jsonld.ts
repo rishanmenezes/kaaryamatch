@@ -1,0 +1,114 @@
+import type { OpportunityDetailView } from "@/types/domain";
+import { getDeadlineUrgency } from "./formatters";
+
+const JSON_LD_EMPLOYMENT_TYPE: Partial<Record<string, string>> = {
+  full_time: "FULL_TIME",
+  part_time: "PART_TIME",
+  contract: "CONTRACTOR",
+  internship: "INTERN",
+};
+
+const JSON_LD_SALARY_UNIT: Partial<Record<string, string>> = {
+  annual: "YEAR",
+  monthly: "MONTH",
+  hourly: "HOUR",
+};
+
+/**
+ * Pure Schema.org JobPosting JSON-LD builder.
+ *
+ * Strictly emits structured data ONLY for real (non-sample), currently open
+ * listings whose deadline has not passed. Uses `originalPostedAt` when known
+ * and emits `baseSalary` only when explicitly disclosed with amount + period.
+ */
+export function buildJobPostingJsonLd(
+  detail: OpportunityDetailView,
+  referenceNowMs?: number
+): Record<string, unknown> | null {
+  const { opportunity, company, locations, sourceReferences } = detail;
+  const isDeadlinePast =
+    getDeadlineUrgency(opportunity.applicationDeadline, referenceNowMs) ===
+    "past";
+
+  const isActivePublicListing =
+    !opportunity.isSample &&
+    (opportunity.status === "published" ||
+      opportunity.status === "closing_soon") &&
+    !isDeadlinePast;
+
+  if (!isActivePublicListing) {
+    return null;
+  }
+
+  const primaryRef =
+    sourceReferences.find((r) => r.isPrimary) ?? sourceReferences[0] ?? null;
+
+  const salaryUnit = opportunity.compensation.period
+    ? JSON_LD_SALARY_UNIT[opportunity.compensation.period]
+    : undefined;
+  const hasDisclosedBaseSalary =
+    (opportunity.compensation.kind === "salary_range" ||
+      opportunity.compensation.kind === "stipend_range") &&
+    Boolean(salaryUnit) &&
+    (opportunity.compensation.minAmount !== null ||
+      opportunity.compensation.maxAmount !== null);
+
+  const physicalLocations = locations.filter((loc) => !loc.isRemoteProxy);
+
+  return {
+    "@context": "https://schema.org",
+    "@type": "JobPosting",
+    title: opportunity.title,
+    description:
+      opportunity.description.length > 0
+        ? opportunity.description.join("\n\n")
+        : opportunity.summary,
+    datePosted: opportunity.originalPostedAt ?? opportunity.firstDiscoveredAt,
+    validThrough: opportunity.applicationDeadline ?? undefined,
+    directApply: false,
+    employmentType: JSON_LD_EMPLOYMENT_TYPE[opportunity.employmentType],
+    identifier: primaryRef?.externalJobId
+      ? {
+          "@type": "PropertyValue",
+          name: company.name,
+          value: primaryRef.externalJobId,
+        }
+      : undefined,
+    hiringOrganization: {
+      "@type": "Organization",
+      name: company.name,
+      sameAs: company.websiteUrl ?? undefined,
+      logo: company.logoUrl ?? undefined,
+    },
+    jobLocationType:
+      opportunity.workMode === "remote" ? "TELECOMMUTE" : undefined,
+    applicantLocationRequirements:
+      opportunity.workMode === "remote"
+        ? { "@type": "Country", name: "IN" }
+        : undefined,
+    jobLocation:
+      physicalLocations.length > 0
+        ? physicalLocations.map((loc) => ({
+            "@type": "Place",
+            address: {
+              "@type": "PostalAddress",
+              addressLocality: loc.city,
+              addressRegion: loc.state,
+              addressCountry: "IN",
+            },
+          }))
+        : undefined,
+    baseSalary: hasDisclosedBaseSalary
+      ? {
+          "@type": "MonetaryAmount",
+          currency: "INR",
+          value: {
+            "@type": "QuantitativeValue",
+            minValue: opportunity.compensation.minAmount ?? undefined,
+            maxValue: opportunity.compensation.maxAmount ?? undefined,
+            unitText: salaryUnit,
+          },
+        }
+      : undefined,
+  };
+}
