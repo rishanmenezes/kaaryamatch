@@ -87,14 +87,31 @@ export function SiteFooter() {
             </ul>
             <p className="mt-4 text-xs leading-relaxed text-foreground-subtle">
               Source attribution and original application links remain separate.
-              Ingestion supports permitted APIs, authorized feeds, licensed
-              providers, employer integrations, and manual curation only.
+              Grievance contact:{" "}
+              <a
+                href={`mailto:${siteConfig.operator.grievanceEmail}`}
+                className="font-medium text-foreground-muted hover:text-accent hover:underline"
+              >
+                {siteConfig.operator.grievanceEmail}
+              </a>{" "}
+              ({siteConfig.operator.grievanceOfficerName}) &middot;{" "}
+              <Link
+                href="/privacy#grievance"
+                className="font-medium text-accent hover:underline"
+              >
+                Grievance Redressal
+              </Link>
+              .
             </p>
           </div>
         </div>
 
         <div className="mt-10 flex flex-col gap-3 border-t border-border pt-6 text-xs text-foreground-subtle sm:flex-row sm:items-center sm:justify-between">
-          <p>© {year} {siteConfig.name}. Built for India.</p>
+          <p>
+            © {year} {siteConfig.name} &middot; Operated by{" "}
+            {siteConfig.operator.name} (individual operator,{" "}
+            {siteConfig.operator.country}).
+          </p>
           <div className="flex flex-wrap items-center gap-4">
             <span>
               Verify eligibility, compensation, and dates on the original

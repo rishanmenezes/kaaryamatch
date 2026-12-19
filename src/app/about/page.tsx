@@ -57,9 +57,36 @@ export default function AboutPage() {
           <p className="mt-2">
             Candidates never need to register or log in to search opportunities,
             check eligibility, save jobs, compare shortlisted roles, or follow
-            companies. Optional email job alerts are
-            double-opt-in and disabled until configured with a verified sending
-            domain.
+            companies. Optional email job alerts are currently disabled.
+          </p>
+        </section>
+
+        <section>
+          <h2 className="text-lg font-semibold text-foreground">
+            Operator &amp; contact
+          </h2>
+          <p className="mt-2">
+            {siteConfig.name} is operated by{" "}
+            <strong className="font-medium text-foreground">
+              {siteConfig.operator.name}
+            </strong>
+            , {siteConfig.operator.status.toLowerCase()}, based in{" "}
+            {siteConfig.operator.country}. For enquiries, listing corrections, or
+            complaints, write to{" "}
+            <a
+              href={`mailto:${siteConfig.operator.contactEmail}`}
+              className="font-medium text-accent hover:underline"
+            >
+              {siteConfig.operator.contactEmail}
+            </a>{" "}
+            or see{" "}
+            <Link
+              href="/privacy#grievance"
+              className="font-medium text-accent hover:underline"
+            >
+              Grievance Redressal
+            </Link>
+            .
           </p>
         </section>
       </div>

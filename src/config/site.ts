@@ -24,6 +24,16 @@ export const siteConfig = {
   url: process.env.NEXT_PUBLIC_SITE_URL?.replace(/\/+$/, "") || defaultSiteUrl,
   locale: "en_IN",
   country: "India",
+  operator: {
+    name: "Rishan Menezes",
+    status:
+      "Individual operator (not a registered company or incorporated business)",
+    country: "India",
+    contactEmail: "rishanmenezes05@gmail.com",
+    grievanceOfficerName: "Rishan Menezes",
+    grievanceEmail: "rishanmenezes05@gmail.com",
+    legalLastUpdated: "20 December 2026",
+  },
   primaryNav: [
     { label: "Jobs", href: "/jobs" },
     { label: "Internships", href: "/internships" },

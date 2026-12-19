@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { siteConfig } from "@/config/site";
 
 export const metadata: Metadata = {
@@ -75,6 +76,34 @@ export default function SourcesAndMethodologyPage() {
             </strong>{" "}
             (when its status and link were most recently checked). All dates and
             deadlines display in Indian Standard Time (IST).
+          </p>
+        </section>
+
+        <section>
+          <h2 className="text-lg font-semibold text-foreground">
+            Corrections &amp; removal requests
+          </h2>
+          <p className="mt-2">
+            Employers, recruitment authorities, or visitors who spot an outdated
+            link, attribution error, or inaccuracy can contact{" "}
+            <strong className="font-medium text-foreground">
+              {siteConfig.operator.name}
+            </strong>{" "}
+            at{" "}
+            <a
+              href={`mailto:${siteConfig.operator.contactEmail}`}
+              className="font-medium text-accent hover:underline"
+            >
+              {siteConfig.operator.contactEmail}
+            </a>{" "}
+            or follow the{" "}
+            <Link
+              href="/privacy#grievance"
+              className="font-medium text-accent hover:underline"
+            >
+              Grievance Redressal process
+            </Link>
+            .
           </p>
         </section>
       </div>
