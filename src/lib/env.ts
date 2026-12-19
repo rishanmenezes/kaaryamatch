@@ -75,20 +75,22 @@ export function getSupabaseConfigStatus(): SupabaseConfigStatus {
 }
 
 export interface AiExtractionConfig {
-  provider: "gemini" | "openai_compatible" | "heuristic";
+  provider: "openai_compatible" | "heuristic";
   apiKey: string | null;
   model: string | null;
   baseUrl: string | null;
 }
 
+const DEFAULT_GROQ_BASE_URL = "https://api.groq.com/openai/v1";
+const DEFAULT_GROQ_MODEL = "openai/gpt-oss-120b";
+
 /**
- * Resolves optional server-only AI extraction credentials.
+ * Resolves optional server-only AI extraction credentials (Groq / OpenAI-compatible).
  * Never throws when unset — callers gracefully fall back to deterministic
  * heuristic extraction while keeping all manual curation workflows active.
  */
 export function getAiExtractionConfig(): AiExtractionConfig {
   const requested = process.env.AI_EXTRACTION_PROVIDER?.trim().toLowerCase();
-  const geminiKey = process.env.GEMINI_API_KEY?.trim() || null;
   const openaiKey = process.env.OPENAI_API_KEY?.trim() || null;
   const openaiBase = process.env.OPENAI_BASE_URL?.trim() || null;
 
@@ -96,21 +98,16 @@ export function getAiExtractionConfig(): AiExtractionConfig {
     return { provider: "heuristic", apiKey: null, model: null, baseUrl: null };
   }
 
-  if ((requested === "gemini" || !requested) && geminiKey) {
-    return {
-      provider: "gemini",
-      apiKey: geminiKey,
-      model: process.env.GEMINI_MODEL?.trim() || "gemini-2.5-flash",
-      baseUrl: "https://generativelanguage.googleapis.com",
-    };
-  }
-
-  if ((requested === "openai" || requested === "openai_compatible" || !requested) && openaiKey) {
+  if (openaiKey) {
+    const baseUrl = openaiBase || DEFAULT_GROQ_BASE_URL;
+    const isGroq = /groq\.com/i.test(baseUrl);
     return {
       provider: "openai_compatible",
       apiKey: openaiKey,
-      model: process.env.OPENAI_MODEL?.trim() || "gpt-4o-mini",
-      baseUrl: openaiBase || "https://api.openai.com/v1",
+      model:
+        process.env.OPENAI_MODEL?.trim() ||
+        (isGroq ? DEFAULT_GROQ_MODEL : "gpt-4o-mini"),
+      baseUrl,
     };
   }
 

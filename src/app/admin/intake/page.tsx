@@ -27,11 +27,9 @@ export default async function AdminIntakePage({
 
   const aiCfg = getAiExtractionConfig();
   const aiProviderLabel =
-    aiCfg.provider === "gemini"
-      ? `Gemini (${aiCfg.model})`
-      : aiCfg.provider === "openai_compatible"
-        ? `OpenAI-compatible (${aiCfg.model})`
-        : "Deterministic heuristic (no AI key set)";
+    aiCfg.provider === "openai_compatible"
+      ? `${/groq\.com/i.test(aiCfg.baseUrl ?? "") ? "Groq" : "OpenAI-compatible"} (${aiCfg.model})`
+      : "Deterministic heuristic (no AI key set)";
 
   return (
     <AdminShell email={session.email} role={session.role}>

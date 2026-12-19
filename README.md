@@ -40,7 +40,7 @@ Configure values in `.env.local` (local) or Netlify Site Environment Variables (
 - `ADMIN_AUTH_ENABLED` (`true` to enable private `/admin` sign-in)
 - `ADMIN_EMAIL_ALLOWLIST` (server-only comma-separated admin email allowlist)
 
-Optional server-only integrations remain safely inactive unless configured: `SUPABASE_SERVICE_ROLE_KEY`, `AI_EXTRACTION_PROVIDER`, `GEMINI_API_KEY`, `OPENAI_API_KEY`, `JOOBLE_API_KEY`, `ADZUNA_APP_ID`, `ADZUNA_APP_KEY`, `SMARTRECRUITERS_API_KEY`, `INTEGRATION_CRON_SECRET`, `RESEND_API_KEY`, `EMAIL_FROM`, `EMAIL_REPLY_TO`, `EMAIL_TOKEN_PEPPER`, `NOTIFICATION_CRON_SECRET`.
+Optional server-only integrations remain safely inactive unless configured: `SUPABASE_SERVICE_ROLE_KEY`, `AI_EXTRACTION_PROVIDER`, `OPENAI_API_KEY`, `OPENAI_BASE_URL`, `OPENAI_MODEL`, `JOOBLE_API_KEY`, `ADZUNA_APP_ID`, `ADZUNA_APP_KEY`, `SMARTRECRUITERS_API_KEY`, `INTEGRATION_CRON_SECRET`, `RESEND_API_KEY`, `EMAIL_FROM`, `EMAIL_REPLY_TO`, `EMAIL_TOKEN_PEPPER`, `NOTIFICATION_CRON_SECRET`.
 
 ## Deployment
 
