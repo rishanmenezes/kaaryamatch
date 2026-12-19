@@ -33,6 +33,7 @@ import {
   createCsvImportBatchAction,
 } from "@/app/admin/actions";
 import { Badge } from "@/components/ui/badge";
+import { AppSelect } from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
@@ -246,19 +247,15 @@ export function CsvImportWorkspace({
 
           <div className="space-y-1.5">
             <Label htmlFor="csv-source">Discovery source for this batch</Label>
-            <select
+            <AppSelect
               id="csv-source"
               value={sourceId}
-              onChange={(e) => setSourceId(e.target.value)}
-              className="h-10 w-full cursor-pointer rounded-md border border-border-strong bg-surface px-3 text-sm text-foreground"
-            >
-              <option value="">— No single source —</option>
-              {sources.map((s) => (
-                <option key={s.id} value={s.id}>
-                  {s.name}
-                </option>
-              ))}
-            </select>
+              onValueChange={setSourceId}
+              options={[
+                { value: "", label: "— No single source —" },
+                ...sources.map((s) => ({ value: s.id, label: s.name })),
+              ]}
+            />
           </div>
         </div>
 
@@ -275,19 +272,16 @@ export function CsvImportWorkspace({
                     {field.label}
                     {field.required ? " *" : ""}
                   </Label>
-                  <select
+                  <AppSelect
                     id={`map-${field.key}`}
                     value={mapping[field.key] ?? ""}
-                    onChange={(e) => updateMapping(field.key, e.target.value)}
-                    className="h-9 w-full cursor-pointer rounded-md border border-border-strong bg-surface px-2.5 text-xs text-foreground"
-                  >
-                    <option value="">— Ignore —</option>
-                    {headers.map((h) => (
-                      <option key={h} value={h}>
-                        {h}
-                      </option>
-                    ))}
-                  </select>
+                    onValueChange={(val) => updateMapping(field.key, val)}
+                    options={[
+                      { value: "", label: "— Ignore —" },
+                      ...headers.map((h) => ({ value: h, label: h })),
+                    ]}
+                    className="h-9 text-xs"
+                  />
                 </div>
               ))}
             </div>

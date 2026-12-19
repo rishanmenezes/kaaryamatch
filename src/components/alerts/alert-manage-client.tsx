@@ -7,6 +7,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
+import { AppSelect } from "@/components/ui/select";
 import type { AlertCriteria, AlertFrequency, AlertSubscriptionStatus } from "@/lib/notifications/schemas";
 
 interface ManageView {
@@ -181,16 +182,16 @@ export function AlertManageClient({ token }: { token: string }) {
               <label htmlFor="mng-freq" className="mb-1.5 block text-xs font-medium">
                 Digest frequency
               </label>
-              <select
+              <AppSelect
                 id="mng-freq"
                 value={frequency}
-                onChange={(e) => setFrequency(e.target.value as AlertFrequency)}
-                className="h-10 w-full rounded-md border border-border-strong bg-background px-3 text-sm"
-              >
-                <option value="daily">Daily digest (IST)</option>
-                <option value="weekly">Weekly digest (IST)</option>
-                <option value="immediate">Immediate alerts</option>
-              </select>
+                onValueChange={(val) => setFrequency(val as AlertFrequency)}
+                options={[
+                  { value: "daily", label: "Daily digest (IST)" },
+                  { value: "weekly", label: "Weekly digest (IST)" },
+                  { value: "immediate", label: "Immediate alerts" },
+                ]}
+              />
             </div>
 
             <div>

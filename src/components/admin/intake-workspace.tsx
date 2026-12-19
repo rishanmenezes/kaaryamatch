@@ -50,6 +50,7 @@ import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { AppSelect } from "@/components/ui/select";
 
 interface IntakeWorkspaceProps {
   reference: AdminReferenceBundle;
@@ -468,23 +469,19 @@ export function IntakeWorkspace({
                 <span>{showNewCompany ? "Cancel" : "Create company"}</span>
               </button>
             </div>
-            <select
+            <AppSelect
               id="intake-company"
               value={companyId}
-              onChange={(e) => {
-                setCompanyId(e.target.value);
-                const found = companies.find((c) => c.id === e.target.value);
+              onValueChange={(val) => {
+                setCompanyId(val);
+                const found = companies.find((c) => c.id === val);
                 if (found) setProposedCompanyName(found.name);
               }}
-              className="h-10 w-full cursor-pointer rounded-md border border-border-strong bg-surface px-3 text-sm text-foreground"
-            >
-              <option value="">— Select existing or leave blank —</option>
-              {companies.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.name}
-                </option>
-              ))}
-            </select>
+              options={[
+                { value: "", label: "— Select existing or leave blank —" },
+                ...companies.map((c) => ({ value: c.id, label: c.name })),
+              ]}
+            />
             {!companyId ? (
               <Input
                 value={proposedCompanyName}
@@ -497,23 +494,18 @@ export function IntakeWorkspace({
 
           <div className="space-y-1.5">
             <Label htmlFor="intake-source">Discovery source</Label>
-            <select
+            <AppSelect
               id="intake-source"
               value={sourceId}
-              onChange={(e) => setSourceId(e.target.value)}
-              className="h-10 w-full cursor-pointer rounded-md border border-border-strong bg-surface px-3 text-sm text-foreground"
-            >
-              <option value="">— Select source —</option>
-              {reference.sources.map((s) => (
-                <option key={s.id} value={s.id}>
-                  {s.name} (
-                  {redistributionStatusLabels[
-                    s.redistributionStatus ?? "permission_required"
-                  ]}
-                  )
-                </option>
-              ))}
-            </select>
+              onValueChange={setSourceId}
+              options={[
+                { value: "", label: "— Select source —" },
+                ...reference.sources.map((s) => ({
+                  value: s.id,
+                  label: `${s.name} (${redistributionStatusLabels[s.redistributionStatus ?? "permission_required"]})`,
+                })),
+              ]}
+            />
             <p
               className={`text-[11px] ${
                 sourcePolicy.level === "block"
@@ -599,37 +591,35 @@ export function IntakeWorkspace({
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-1.5">
               <Label htmlFor="intake-emp">Employment type</Label>
-              <select
+              <AppSelect
                 id="intake-emp"
                 value={employmentType}
-                onChange={(e) =>
-                  setEmploymentType(e.target.value as EmploymentType | "")
+                onValueChange={(val) =>
+                  setEmploymentType(val as EmploymentType | "")
                 }
-                className="h-10 w-full cursor-pointer rounded-md border border-border-strong bg-surface px-2.5 text-sm text-foreground"
-              >
-                <option value="">Unspecified</option>
-                {EMPLOYMENT_TYPES.map((t) => (
-                  <option key={t} value={t}>
-                    {employmentTypeLabels[t]}
-                  </option>
-                ))}
-              </select>
+                options={[
+                  { value: "", label: "Unspecified" },
+                  ...EMPLOYMENT_TYPES.map((t) => ({
+                    value: t,
+                    label: employmentTypeLabels[t],
+                  })),
+                ]}
+              />
             </div>
             <div className="space-y-1.5">
               <Label htmlFor="intake-mode">Work mode</Label>
-              <select
+              <AppSelect
                 id="intake-mode"
                 value={workMode}
-                onChange={(e) => setWorkMode(e.target.value as WorkMode | "")}
-                className="h-10 w-full cursor-pointer rounded-md border border-border-strong bg-surface px-2.5 text-sm text-foreground"
-              >
-                <option value="">Unspecified</option>
-                {WORK_MODES.map((m) => (
-                  <option key={m} value={m}>
-                    {workModeLabels[m]}
-                  </option>
-                ))}
-              </select>
+                onValueChange={(val) => setWorkMode(val as WorkMode | "")}
+                options={[
+                  { value: "", label: "Unspecified" },
+                  ...WORK_MODES.map((m) => ({
+                    value: m,
+                    label: workModeLabels[m],
+                  })),
+                ]}
+              />
             </div>
           </div>
 

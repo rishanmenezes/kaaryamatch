@@ -11,6 +11,7 @@ import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { AppSelect } from "@/components/ui/select";
 import { CompanyLogo } from "@/components/shared/company-logo";
 
 interface CompanyFormProps {
@@ -162,18 +163,15 @@ export function CompanyForm({ initial, locations }: CompanyFormProps) {
 
           <div className="space-y-1.5">
             <Label htmlFor="cmp-sector">Sector *</Label>
-            <select
+            <AppSelect
               id="cmp-sector"
               value={sector}
-              onChange={(e) => setSector(e.target.value as SectorType)}
-              className="h-10 w-full rounded-md border border-border-strong bg-surface px-3 text-sm text-foreground cursor-pointer"
-            >
-              {SECTORS.map((s) => (
-                <option key={s} value={s}>
-                  {sectorLabels[s]}
-                </option>
-              ))}
-            </select>
+              onValueChange={(val) => setSector(val as SectorType)}
+              options={SECTORS.map((s) => ({
+                value: s,
+                label: sectorLabels[s],
+              }))}
+            />
           </div>
 
           <div className="space-y-1.5">

@@ -24,6 +24,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { AppSelect } from "@/components/ui/select";
 
 export interface VerifiedTotpFactorSummary {
   id: string;
@@ -141,19 +142,16 @@ export function AdminMfaPanel({
           {verifiedFactors.length > 1 ? (
             <div className="space-y-1.5">
               <Label htmlFor="mfa-factor-select">Authenticator device</Label>
-              <select
+              <AppSelect
                 id="mfa-factor-select"
                 name="factorId"
                 value={selectedFactorId}
-                onChange={(e) => setSelectedFactorId(e.target.value)}
-                className="h-10 w-full rounded-md border border-border-strong bg-surface px-3 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
-              >
-                {verifiedFactors.map((factor) => (
-                  <option key={factor.id} value={factor.id}>
-                    {factor.friendlyName}
-                  </option>
-                ))}
-              </select>
+                onValueChange={setSelectedFactorId}
+                options={verifiedFactors.map((factor) => ({
+                  value: factor.id,
+                  label: factor.friendlyName,
+                }))}
+              />
             </div>
           ) : (
             <input type="hidden" name="factorId" value={activeFactorId} />

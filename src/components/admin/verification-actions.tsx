@@ -17,6 +17,7 @@ import {
 import { VERIFICATION_INTERVAL_OPTIONS } from "@/lib/intelligence/verification";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { AppSelect } from "@/components/ui/select";
 
 interface VerificationActionsProps {
   opportunityId: string;
@@ -127,19 +128,19 @@ export function VerificationActions({
         <label className="sr-only" htmlFor={`interval-${opportunityId}`}>
           Verification interval
         </label>
-        <select
-          id={`interval-${opportunityId}`}
-          value={intervalDays}
-          disabled={busy}
-          onChange={(e) => setIntervalDays(Number(e.target.value))}
-          className="h-8 rounded-md border border-border-strong bg-surface px-2 text-xs text-foreground"
-        >
-          {VERIFICATION_INTERVAL_OPTIONS.map((opt) => (
-            <option key={opt.value} value={opt.value}>
-              {opt.value}d interval
-            </option>
-          ))}
-        </select>
+        <div className="w-32">
+          <AppSelect
+            id={`interval-${opportunityId}`}
+            value={String(intervalDays)}
+            disabled={busy}
+            onValueChange={(val) => setIntervalDays(Number(val))}
+            options={VERIFICATION_INTERVAL_OPTIONS.map((opt) => ({
+              value: String(opt.value),
+              label: `${opt.value}d interval`,
+            }))}
+            className="h-8 text-xs"
+          />
+        </div>
 
         <Button
           type="button"

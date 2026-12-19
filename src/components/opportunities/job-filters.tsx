@@ -29,6 +29,7 @@ import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { AppSelect } from "@/components/ui/select";
 
 interface JobFiltersProps {
   query: OpportunityQuery;
@@ -124,17 +125,20 @@ export function JobFilters({
     const maxRaw = maxInputRef.current?.value.trim() ?? "";
     const parsedMin = minRaw ? Number(minRaw) : null;
     const parsedMax = maxRaw ? Number(maxRaw) : null;
-    onUpdate({
-      ctcMinLpa:
-        parsedMin !== null && Number.isFinite(parsedMin) && parsedMin >= 0
-          ? parsedMin
-          : null,
-      ctcMaxLpa:
-        parsedMax !== null && Number.isFinite(parsedMax) && parsedMax >= 0
-          ? parsedMax
-          : null,
-      page: 1,
-    });
+    let ctcMinLpa =
+      parsedMin !== null && Number.isFinite(parsedMin) && parsedMin >= 0
+        ? parsedMin
+        : null;
+    let ctcMaxLpa =
+      parsedMax !== null && Number.isFinite(parsedMax) && parsedMax >= 0
+        ? parsedMax
+        : null;
+    if (ctcMinLpa !== null && ctcMaxLpa !== null && ctcMinLpa > ctcMaxLpa) {
+      const tmp = ctcMinLpa;
+      ctcMinLpa = ctcMaxLpa;
+      ctcMaxLpa = tmp;
+    }
+    onUpdate({ ctcMinLpa, ctcMaxLpa, page: 1 });
   }
 
   const educationGroupCount =
@@ -171,23 +175,21 @@ export function JobFilters({
         count={query.postedWithin ? 1 : 0}
         defaultOpen
       >
-        <select
+        <AppSelect
           aria-label="Filter by date posted or discovered"
           value={query.postedWithin}
-          onChange={(e) =>
+          onValueChange={(val) =>
             onUpdate({
-              postedWithin: e.target.value as PostedWithinOption,
+              postedWithin: val as PostedWithinOption,
               page: 1,
             })
           }
-          className="h-10 w-full rounded-md border border-border-strong bg-surface px-2.5 text-sm text-foreground focus-visible:border-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/25 cursor-pointer sm:h-9"
-        >
-          {POSTED_WITHIN_OPTIONS.map((opt) => (
-            <option key={opt || "any"} value={opt}>
-              {opt === "" ? "Any time" : postedWithinLabels[opt]}
-            </option>
-          ))}
-        </select>
+          options={POSTED_WITHIN_OPTIONS.map((opt) => ({
+            value: opt,
+            label: opt === "" ? "Any time" : postedWithinLabels[opt],
+          }))}
+          className="h-10 sm:h-9"
+        />
       </CollapsibleFilterGroup>
 
       {/* Work Mode */}
@@ -224,24 +226,24 @@ export function JobFilters({
         title="Experience"
         count={query.experience ? 1 : 0}
       >
-        <select
+        <AppSelect
           aria-label="Filter by experience level"
           value={query.experience}
-          onChange={(e) =>
+          onValueChange={(val) =>
             onUpdate({
-              experience: e.target.value as OpportunityQuery["experience"],
+              experience: val as OpportunityQuery["experience"],
               page: 1,
             })
           }
-          className="h-10 w-full rounded-md border border-border-strong bg-surface px-2.5 text-sm text-foreground focus-visible:border-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/25 cursor-pointer sm:h-9"
-        >
-          <option value="">All experience levels</option>
-          {EXPERIENCE_FILTER_OPTIONS.map((opt) => (
-            <option key={opt} value={opt}>
-              {experienceFilterLabels[opt]}
-            </option>
-          ))}
-        </select>
+          options={[
+            { value: "", label: "All experience levels" },
+            ...EXPERIENCE_FILTER_OPTIONS.map((opt) => ({
+              value: opt,
+              label: experienceFilterLabels[opt],
+            })),
+          ]}
+          className="h-10 sm:h-9"
+        />
       </CollapsibleFilterGroup>
 
       {/* Employment / Opportunity Type */}
@@ -284,23 +286,21 @@ export function JobFilters({
       {/* Compensation + Custom CTC Range */}
       <CollapsibleFilterGroup title="Compensation" count={compGroupCount}>
         <div className="space-y-3">
-          <select
+          <AppSelect
             aria-label="Filter by compensation"
             value={query.compensation}
-            onChange={(e) =>
+            onValueChange={(val) =>
               onUpdate({
-                compensation: e.target.value as OpportunityQuery["compensation"],
+                compensation: val as OpportunityQuery["compensation"],
                 page: 1,
               })
             }
-            className="h-10 w-full rounded-md border border-border-strong bg-surface px-2.5 text-sm text-foreground focus-visible:border-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/25 cursor-pointer sm:h-9"
-          >
-            {COMPENSATION_BANDS.map((band) => (
-              <option key={band} value={band}>
-                {compensationBandLabels[band]}
-              </option>
-            ))}
-          </select>
+            options={COMPENSATION_BANDS.map((band) => ({
+              value: band,
+              label: compensationBandLabels[band],
+            }))}
+            className="h-10 sm:h-9"
+          />
 
           <form
             onSubmit={handleApplyCtcRange}
@@ -365,19 +365,19 @@ export function JobFilters({
           count={query.category ? 1 : 0}
           defaultOpen={false}
         >
-          <select
+          <AppSelect
             aria-label="Filter by category"
             value={query.category}
-            onChange={(e) => onUpdate({ category: e.target.value, page: 1 })}
-            className="h-10 w-full rounded-md border border-border-strong bg-surface px-2.5 text-sm text-foreground focus-visible:border-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/25 cursor-pointer sm:h-9"
-          >
-            <option value="">All industries & functions</option>
-            {categories.map((cat) => (
-              <option key={cat.id} value={cat.slug}>
-                {cat.name}
-              </option>
-            ))}
-          </select>
+            onValueChange={(val) => onUpdate({ category: val, page: 1 })}
+            options={[
+              { value: "", label: "All industries & functions" },
+              ...categories.map((cat) => ({
+                value: cat.slug,
+                label: cat.name,
+              })),
+            ]}
+            className="h-10 sm:h-9"
+          />
         </CollapsibleFilterGroup>
       ) : null}
 
@@ -393,11 +393,10 @@ export function JobFilters({
               <p className="text-[11px] font-medium text-foreground-subtle">
                 State / Region
               </p>
-              <select
+              <AppSelect
                 aria-label="Add Indian state filter"
                 value=""
-                onChange={(e) => {
-                  const val = e.target.value;
+                onValueChange={(val) => {
                   if (!val) return;
                   onUpdate({
                     states: query.states.includes(val)
@@ -406,15 +405,18 @@ export function JobFilters({
                     page: 1,
                   });
                 }}
-                className="h-8 w-full rounded-md border border-border-strong bg-surface px-2 text-xs text-foreground focus-visible:border-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/25 cursor-pointer"
-              >
-                <option value="">Select state to filter...</option>
-                {stateOptions.map((st) => (
-                  <option key={st} value={st}>
-                    {st === "Pan-India" ? "Remote within India (Pan-India)" : st}
-                  </option>
-                ))}
-              </select>
+                options={[
+                  { value: "", label: "Select state to filter..." },
+                  ...stateOptions.map((st) => ({
+                    value: st,
+                    label:
+                      st === "Pan-India"
+                        ? "Remote within India (Pan-India)"
+                        : st,
+                  })),
+                ]}
+                className="h-9 text-xs"
+              />
               {query.states.length > 0 ? (
                 <div className="flex flex-wrap gap-1.5 pt-1">
                   {query.states.map((st) => (

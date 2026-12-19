@@ -51,6 +51,7 @@ import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { AppSelect } from "@/components/ui/select";
 
 interface OpportunityFormProps {
   initial?: AdminOpportunityDetailRecord | null;
@@ -451,20 +452,19 @@ export function OpportunityForm({ initial, reference }: OpportunityFormProps) {
         <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
           <div className="space-y-1.5">
             <Label htmlFor="job-company">Company *</Label>
-            <select
+            <AppSelect
               id="job-company"
               required
               value={companyId}
-              onChange={(e) => setCompanyId(e.target.value)}
-              className="h-10 w-full rounded-md border border-border-strong bg-surface px-3 text-sm text-foreground cursor-pointer"
-            >
-              <option value="">Select company...</option>
-              {reference.companies.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.name}
-                </option>
-              ))}
-            </select>
+              onValueChange={setCompanyId}
+              options={[
+                { value: "", label: "Select company..." },
+                ...reference.companies.map((c) => ({
+                  value: c.id,
+                  label: c.name,
+                })),
+              ]}
+            />
             {reference.companies.length === 0 ? (
               <p className="text-[11px] text-warning">
                 Create a company first under{" "}
@@ -478,19 +478,18 @@ export function OpportunityForm({ initial, reference }: OpportunityFormProps) {
 
           <div className="space-y-1.5">
             <Label htmlFor="job-category">Job category</Label>
-            <select
+            <AppSelect
               id="job-category"
               value={categoryId}
-              onChange={(e) => setCategoryId(e.target.value)}
-              className="h-10 w-full rounded-md border border-border-strong bg-surface px-3 text-sm text-foreground cursor-pointer"
-            >
-              <option value="">Unassigned</option>
-              {reference.categories.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.name}
-                </option>
-              ))}
-            </select>
+              onValueChange={setCategoryId}
+              options={[
+                { value: "", label: "Unassigned" },
+                ...reference.categories.map((c) => ({
+                  value: c.id,
+                  label: c.name,
+                })),
+              ]}
+            />
           </div>
 
           <div className="space-y-1.5 sm:col-span-2">
@@ -560,18 +559,17 @@ export function OpportunityForm({ initial, reference }: OpportunityFormProps) {
 
           <div className="space-y-1.5">
             <Label htmlFor="job-type">Employment type *</Label>
-            <select
+            <AppSelect
               id="job-type"
               value={employmentType}
-              onChange={(e) => setEmploymentType(e.target.value as EmploymentType)}
-              className="h-10 w-full rounded-md border border-border-strong bg-surface px-3 text-sm text-foreground cursor-pointer"
-            >
-              {EMPLOYMENT_TYPES.map((t) => (
-                <option key={t} value={t}>
-                  {employmentTypeLabels[t]}
-                </option>
-              ))}
-            </select>
+              onValueChange={(val) =>
+                setEmploymentType(val as EmploymentType)
+              }
+              options={EMPLOYMENT_TYPES.map((t) => ({
+                value: t,
+                label: employmentTypeLabels[t],
+              }))}
+            />
           </div>
 
           <div className="space-y-1.5">
@@ -588,18 +586,17 @@ export function OpportunityForm({ initial, reference }: OpportunityFormProps) {
 
           <div className="space-y-1.5">
             <Label htmlFor="job-exp-band">Experience band *</Label>
-            <select
+            <AppSelect
               id="job-exp-band"
               value={experienceBand}
-              onChange={(e) => setExperienceBand(e.target.value as ExperienceBand)}
-              className="h-10 w-full rounded-md border border-border-strong bg-surface px-3 text-sm text-foreground cursor-pointer"
-            >
-              {EXPERIENCE_BANDS.map((b) => (
-                <option key={b} value={b}>
-                  {experienceBandLabels[b]}
-                </option>
-              ))}
-            </select>
+              onValueChange={(val) =>
+                setExperienceBand(val as ExperienceBand)
+              }
+              options={EXPERIENCE_BANDS.map((b) => ({
+                value: b,
+                label: experienceBandLabels[b],
+              }))}
+            />
           </div>
 
           <div className="grid grid-cols-2 gap-3">
@@ -778,40 +775,28 @@ export function OpportunityForm({ initial, reference }: OpportunityFormProps) {
         <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
           <div className="space-y-1.5 sm:col-span-2 lg:col-span-1">
             <Label htmlFor="job-comp-kind">Compensation type</Label>
-            <select
+            <AppSelect
               id="job-comp-kind"
               value={compensationKind}
-              onChange={(e) =>
-                setCompensationKind(e.target.value as CompensationKind)
+              onValueChange={(val) =>
+                setCompensationKind(val as CompensationKind)
               }
-              className="h-10 w-full rounded-md border border-border-strong bg-surface px-3 text-sm text-foreground cursor-pointer"
-            >
-              {COMP_KINDS.map((k) => (
-                <option key={k.value} value={k.value}>
-                  {k.label}
-                </option>
-              ))}
-            </select>
+              options={COMP_KINDS}
+            />
           </div>
 
           {compensationKind !== "undisclosed" && compensationKind !== "unpaid" ? (
             <>
               <div className="space-y-1.5">
                 <Label htmlFor="job-comp-period">Period</Label>
-                <select
+                <AppSelect
                   id="job-comp-period"
                   value={compensationPeriod}
-                  onChange={(e) =>
-                    setCompensationPeriod(e.target.value as CompensationPeriod)
+                  onValueChange={(val) =>
+                    setCompensationPeriod(val as CompensationPeriod)
                   }
-                  className="h-10 w-full rounded-md border border-border-strong bg-surface px-3 text-sm text-foreground cursor-pointer"
-                >
-                  {COMP_PERIODS.map((p) => (
-                    <option key={p.value} value={p.value}>
-                      {p.label}
-                    </option>
-                  ))}
-                </select>
+                  options={COMP_PERIODS}
+                />
               </div>
               <div className="space-y-1.5">
                 <Label htmlFor="job-comp-min">Min (INR)</Label>
@@ -877,18 +862,15 @@ export function OpportunityForm({ initial, reference }: OpportunityFormProps) {
         <div className="mt-4 space-y-4">
           <div className="space-y-1.5 max-w-xs">
             <Label htmlFor="job-work-mode">Work mode *</Label>
-            <select
+            <AppSelect
               id="job-work-mode"
               value={workMode}
-              onChange={(e) => setWorkMode(e.target.value as WorkMode)}
-              className="h-10 w-full rounded-md border border-border-strong bg-surface px-3 text-sm text-foreground cursor-pointer"
-            >
-              {WORK_MODES.map((m) => (
-                <option key={m} value={m}>
-                  {workModeLabels[m]}
-                </option>
-              ))}
-            </select>
+              onValueChange={(val) => setWorkMode(val as WorkMode)}
+              options={WORK_MODES.map((m) => ({
+                value: m,
+                label: workModeLabels[m],
+              }))}
+            />
           </div>
 
           <div>
@@ -979,18 +961,15 @@ export function OpportunityForm({ initial, reference }: OpportunityFormProps) {
             <>
               <div className="border-t border-border pt-4 space-y-1.5">
                 <Label htmlFor="job-init-source">Initial source platform</Label>
-                <select
+                <AppSelect
                   id="job-init-source"
                   value={initialSourceId}
-                  onChange={(e) => setInitialSourceId(e.target.value)}
-                  className="h-10 w-full rounded-md border border-border-strong bg-surface px-3 text-sm text-foreground cursor-pointer"
-                >
-                  {reference.sources.map((s) => (
-                    <option key={s.id} value={s.id}>
-                      {s.name}
-                    </option>
-                  ))}
-                </select>
+                  onValueChange={setInitialSourceId}
+                  options={reference.sources.map((s) => ({
+                    value: s.id,
+                    label: s.name,
+                  }))}
+                />
               </div>
               <div className="border-t border-border pt-4 space-y-1.5">
                 <Label htmlFor="job-init-req">Requisition ID (optional)</Label>
@@ -1042,13 +1021,11 @@ export function OpportunityForm({ initial, reference }: OpportunityFormProps) {
         <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
           <div className="space-y-1.5">
             <Label htmlFor="job-status">Listing status</Label>
-            <select
+            <AppSelect
               id="job-status"
               value={status}
-              onChange={(e) => setStatus(e.target.value as OpportunityStatus)}
-              className="h-10 w-full rounded-md border border-border-strong bg-surface px-3 text-sm text-foreground cursor-pointer"
-            >
-              {(
+              onValueChange={(val) => setStatus(val as OpportunityStatus)}
+              options={(
                 [
                   "draft",
                   "published",
@@ -1057,12 +1034,11 @@ export function OpportunityForm({ initial, reference }: OpportunityFormProps) {
                   "expired",
                   "archived",
                 ] as OpportunityStatus[]
-              ).map((s) => (
-                <option key={s} value={s}>
-                  {statusLabels[s]}
-                </option>
-              ))}
-            </select>
+              ).map((s) => ({
+                value: s,
+                label: statusLabels[s],
+              }))}
+            />
           </div>
 
           <div className="space-y-1.5">

@@ -40,6 +40,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { AppSelect } from "@/components/ui/select";
 
 const CONFIGURABLE_PROVIDERS: ConnectorProvider[] = [
   "greenhouse",
@@ -489,39 +490,34 @@ export function IntegrationBoardsPanel({
         <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
           <div className="space-y-1.5">
             <Label htmlFor="int-provider">Connector provider *</Label>
-            <select
+            <AppSelect
               id="int-provider"
               value={provider}
-              onChange={(e) => setProvider(e.target.value as ConnectorProvider)}
-              className="h-10 w-full cursor-pointer rounded-md border border-border-strong bg-surface px-3 text-sm text-foreground"
-            >
-              {CONFIGURABLE_PROVIDERS.map((p) => (
-                <option key={p} value={p}>
-                  {connectorProviderLabels[p]}
-                </option>
-              ))}
-            </select>
+              onValueChange={(val) => setProvider(val as ConnectorProvider)}
+              options={CONFIGURABLE_PROVIDERS.map((p) => ({
+                value: p,
+                label: connectorProviderLabels[p],
+              }))}
+            />
           </div>
 
           <div className="space-y-1.5">
             <Label htmlFor="int-source">Linked discovery source *</Label>
-            <select
+            <AppSelect
               id="int-source"
               required
               value={sourceId}
-              onChange={(e) => setSourceId(e.target.value)}
-              className="h-10 w-full cursor-pointer rounded-md border border-border-strong bg-surface px-3 text-sm text-foreground"
-            >
-              {permittedSources.length === 0 ? (
-                <option value="">No permitted sources available</option>
-              ) : (
-                permittedSources.map((s) => (
-                  <option key={s.id} value={s.id}>
-                    {s.name}
-                  </option>
-                ))
-              )}
-            </select>
+              onValueChange={setSourceId}
+              disabled={permittedSources.length === 0}
+              options={
+                permittedSources.length === 0
+                  ? [{ value: "", label: "No permitted sources available" }]
+                  : permittedSources.map((s) => ({
+                      value: s.id,
+                      label: s.name,
+                    }))
+              }
+            />
             <p className="text-[11px] text-foreground-subtle">
               Restricted platforms (LinkedIn, Indeed, Naukri, Apna, Glassdoor,
               Foundit, Internshala) are excluded.
@@ -541,19 +537,15 @@ export function IntegrationBoardsPanel({
 
           <div className="space-y-1.5">
             <Label htmlFor="int-company">Company record (optional)</Label>
-            <select
+            <AppSelect
               id="int-company"
               value={companyId}
-              onChange={(e) => setCompanyId(e.target.value)}
-              className="h-10 w-full cursor-pointer rounded-md border border-border-strong bg-surface px-3 text-sm text-foreground"
-            >
-              <option value="">— Multi-employer / select later —</option>
-              {companies.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.name}
-                </option>
-              ))}
-            </select>
+              onValueChange={setCompanyId}
+              options={[
+                { value: "", label: "— Multi-employer / select later —" },
+                ...companies.map((c) => ({ value: c.id, label: c.name })),
+              ]}
+            />
           </div>
 
           {isAtsProvider ? (
@@ -572,18 +564,18 @@ export function IntegrationBoardsPanel({
 
               <div className="space-y-1.5">
                 <Label htmlFor="int-region">Host region</Label>
-                <select
+                <AppSelect
                   id="int-region"
                   value={regionVariant}
-                  onChange={(e) =>
-                    setRegionVariant(e.target.value as "global" | "eu" | "in")
+                  onValueChange={(val) =>
+                    setRegionVariant(val as "global" | "eu" | "in")
                   }
-                  className="h-10 w-full cursor-pointer rounded-md border border-border-strong bg-surface px-3 text-sm text-foreground"
-                >
-                  <option value="global">Global (default)</option>
-                  <option value="eu">EU (Lever EU API)</option>
-                  <option value="in">India</option>
-                </select>
+                  options={[
+                    { value: "global", label: "Global (default)" },
+                    { value: "eu", label: "EU (Lever EU API)" },
+                    { value: "in", label: "India" },
+                  ]}
+                />
               </div>
             </>
           ) : null}

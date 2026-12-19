@@ -1001,8 +1001,16 @@ export function createSupabaseDataContext(): DataContext {
           )
           .order("name", { ascending: true });
 
-        if (params?.sector) {
+        const validSectors = new Set([
+          "private",
+          "public_sector",
+          "government",
+          "non_profit",
+        ]);
+        if (params?.sector && validSectors.has(params.sector)) {
           req = req.eq("sector", params.sector);
+        } else if (params?.sector) {
+          return [];
         }
 
         const [{ data: compRows, error }, { data: oppCounts }, { data: evtCounts }] =
@@ -1038,7 +1046,7 @@ export function createSupabaseDataContext(): DataContext {
           .map(mapCompany)
           .filter(({ company }) => {
             if (!needle) return true;
-            return `${company.name} ${company.industry} ${company.headquartersCity}`
+            return `${company.name} ${company.industry} ${company.headquartersCity} ${company.headquartersState}`
               .toLowerCase()
               .includes(needle);
           })

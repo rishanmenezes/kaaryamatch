@@ -22,6 +22,7 @@ import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { AppSelect } from "@/components/ui/select";
 
 interface SourceReferencesPanelProps {
   opportunityId: string;
@@ -243,19 +244,16 @@ export function SourceReferencesPanel({
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div className="space-y-1.5">
               <Label htmlFor="ref-source">Source platform *</Label>
-              <select
+              <AppSelect
                 id="ref-source"
                 value={sourceId}
-                onChange={(e) => setSourceId(e.target.value)}
+                onValueChange={setSourceId}
                 required
-                className="h-10 w-full rounded-md border border-border-strong bg-surface px-3 text-sm text-foreground cursor-pointer"
-              >
-                {sources.map((s) => (
-                  <option key={s.id} value={s.id}>
-                    {s.name}
-                  </option>
-                ))}
-              </select>
+                options={sources.map((s) => ({
+                  value: s.id,
+                  label: s.name,
+                }))}
+              />
             </div>
 
             <div className="space-y-1.5">

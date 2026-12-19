@@ -416,9 +416,13 @@ function filterOpportunities(query: OpportunityQuery): Array<{
       if (!opp.education) continue;
       const eduText = opp.education.join(" ").toLowerCase();
       const matchesEdu = query.education.some((selected) => {
-        const key =
-          selected.toLowerCase().split(" ")[0] ?? selected.toLowerCase();
-        return eduText.includes(key) || eduText.includes("any graduate");
+        if (eduText.includes("any graduate")) return true;
+        const tokens = selected
+          .toLowerCase()
+          .split("/")
+          .map((t) => t.trim())
+          .filter(Boolean);
+        return tokens.some((tok) => eduText.includes(tok));
       });
       if (!matchesEdu) continue;
     }
@@ -426,12 +430,23 @@ function filterOpportunities(query: OpportunityQuery): Array<{
     if (query.branches.length > 0) {
       if (!opp.acceptedBranches || opp.acceptedBranches.length === 0) continue;
       const brText = opp.acceptedBranches.join(" ").toLowerCase();
-      const matchesBranch = query.branches.some(
-        (b) =>
-          brText.includes(b.toLowerCase()) ||
-          brText.includes("all branches") ||
-          brText.includes("any branch")
-      );
+      const matchesBranch = query.branches.some((b) => {
+        if (brText.includes("all branches") || brText.includes("any branch")) {
+          return true;
+        }
+        const tokens = b
+          .toLowerCase()
+          .split("/")
+          .map((t) => t.trim())
+          .filter(Boolean);
+        return tokens.some((tok) => {
+          if (tok.length <= 3) {
+            const escaped = tok.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+            return new RegExp(`\\b${escaped}\\b`, "i").test(brText);
+          }
+          return brText.includes(tok);
+        });
+      });
       if (!matchesBranch) continue;
     }
 

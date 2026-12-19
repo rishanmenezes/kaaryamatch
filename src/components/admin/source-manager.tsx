@@ -46,6 +46,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { AppSelect } from "@/components/ui/select";
 
 const ACCESS_METHODS: SourceAccessMethod[] = [
   "manual_curation",
@@ -516,56 +517,43 @@ export function SourceManager({
           </div>
           <div className="space-y-1.5">
             <Label htmlFor="src-category">Source category *</Label>
-            <select
+            <AppSelect
               id="src-category"
               value={sourceCategory}
-              onChange={(e) =>
-                setSourceCategory(e.target.value as SourceCategory)
-              }
-              className="h-10 w-full cursor-pointer rounded-md border border-border-strong bg-surface px-3 text-sm text-foreground"
-            >
-              {SOURCE_CATEGORIES.map((c) => (
-                <option key={c} value={c}>
-                  {sourceCategoryLabels[c]}
-                </option>
-              ))}
-            </select>
+              onValueChange={(val) => setSourceCategory(val as SourceCategory)}
+              options={SOURCE_CATEGORIES.map((c) => ({
+                value: c,
+                label: sourceCategoryLabels[c],
+              }))}
+            />
           </div>
           <div className="space-y-1.5">
             <Label htmlFor="src-rights">Redistribution permission *</Label>
-            <select
+            <AppSelect
               id="src-rights"
               value={redistributionStatus}
-              onChange={(e) =>
-                setRedistributionStatus(
-                  e.target.value as SourceRedistributionStatus
-                )
+              onValueChange={(val) =>
+                setRedistributionStatus(val as SourceRedistributionStatus)
               }
-              className="h-10 w-full cursor-pointer rounded-md border border-border-strong bg-surface px-3 text-sm text-foreground"
-            >
-              {SOURCE_REDISTRIBUTION_STATUSES.map((s) => (
-                <option key={s} value={s}>
-                  {redistributionStatusLabels[s]}
-                </option>
-              ))}
-            </select>
+              options={SOURCE_REDISTRIBUTION_STATUSES.map((s) => ({
+                value: s,
+                label: redistributionStatusLabels[s],
+              }))}
+            />
           </div>
           <div className="space-y-1.5">
             <Label htmlFor="src-method">Permitted acquisition method *</Label>
-            <select
+            <AppSelect
               id="src-method"
               value={accessMethod}
-              onChange={(e) =>
-                setAccessMethod(e.target.value as SourceAccessMethod)
+              onValueChange={(val) =>
+                setAccessMethod(val as SourceAccessMethod)
               }
-              className="h-10 w-full cursor-pointer rounded-md border border-border-strong bg-surface px-3 text-sm text-foreground"
-            >
-              {ACCESS_METHODS.map((m) => (
-                <option key={m} value={m}>
-                  {accessMethodLabels[m]}
-                </option>
-              ))}
-            </select>
+              options={ACCESS_METHODS.map((m) => ({
+                value: m,
+                label: accessMethodLabels[m],
+              }))}
+            />
           </div>
           <div className="space-y-1.5">
             <Label htmlFor="src-attr">Attribution label *</Label>

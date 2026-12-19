@@ -2,10 +2,11 @@
 
 import * as React from "react";
 import { useRouter } from "next/navigation";
-import { ChevronDown, MapPin, Search } from "lucide-react";
+import { MapPin, Search } from "lucide-react";
 import { siteConfig } from "@/config/site";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
+import { AppSelect } from "@/components/ui/select";
 
 interface SearchBarProps {
   defaultQuery?: string;
@@ -96,84 +97,56 @@ export function SearchBar({
               : "sm:w-44"
           )}
         >
-          <MapPin
-            className="pointer-events-none absolute left-3.5 h-4 w-4 text-foreground-subtle"
-            aria-hidden="true"
-          />
           <label htmlFor={`search-loc-${variant}`} className="sr-only">
             Location in India
           </label>
-          <select
+          <AppSelect
             id={`search-loc-${variant}`}
             name="location"
             value={location}
-            onChange={(e) => setLocation(e.target.value)}
+            onValueChange={setLocation}
+            aria-label="Location in India"
+            leadingIcon={<MapPin className="h-4 w-4" />}
+            options={[
+              { value: "", label: "All India" },
+              ...siteConfig.popularLocations.map((loc) => ({
+                value: loc.slug,
+                label: loc.name,
+              })),
+            ]}
             className={cn(
-              "w-full appearance-none rounded-lg bg-transparent pl-10 pr-8 text-sm text-foreground focus:outline-none cursor-pointer",
-              variant === "hero" ? "h-12" : "h-9 border border-border"
+              "w-full text-sm",
+              variant === "hero"
+                ? "h-12 border-0 bg-transparent shadow-none hover:border-0 focus-visible:ring-0 data-[state=open]:ring-0"
+                : "h-9 border border-border"
             )}
-          >
-            <option value="" className="bg-surface text-foreground">
-              All India
-            </option>
-            {siteConfig.popularLocations.map((loc) => (
-              <option
-                key={loc.slug}
-                value={loc.slug}
-                className="bg-surface text-foreground"
-              >
-                {loc.name}
-              </option>
-            ))}
-          </select>
-          <ChevronDown
-            className="pointer-events-none absolute right-2.5 h-3.5 w-3.5 text-foreground-subtle"
-            aria-hidden="true"
           />
         </div>
 
         {variant === "hero" ? (
           <>
             <div className="hidden h-7 w-px bg-border md:block" aria-hidden="true" />
-            <div className="relative flex items-center border-t border-border pt-2 md:w-44 md:border-t-0 md:pt-0">
+            <div className="relative flex items-center border-t border-border pt-2 md:w-48 md:border-t-0 md:pt-0">
               <label htmlFor="search-type-hero" className="sr-only">
                 Opportunity type
               </label>
-              <select
+              <AppSelect
                 id="search-type-hero"
                 name="employmentType"
                 value={employmentType}
-                onChange={(e) => setEmploymentType(e.target.value)}
-                className="h-12 w-full appearance-none rounded-lg bg-transparent pl-3.5 pr-8 text-sm text-foreground focus:outline-none cursor-pointer"
-              >
-                <option value="" className="bg-surface text-foreground">
-                  All types
-                </option>
-                <option value="full_time" className="bg-surface text-foreground">
-                  Full-time
-                </option>
-                <option value="internship" className="bg-surface text-foreground">
-                  Internship
-                </option>
-                <option value="off_campus" className="bg-surface text-foreground">
-                  Off-campus Drive
-                </option>
-                <option value="walk_in" className="bg-surface text-foreground">
-                  Walk-in Interview
-                </option>
-                <option value="graduate_trainee" className="bg-surface text-foreground">
-                  Graduate Trainee
-                </option>
-                <option value="apprenticeship" className="bg-surface text-foreground">
-                  Apprenticeship
-                </option>
-                <option value="government" className="bg-surface text-foreground">
-                  Government / PSU
-                </option>
-              </select>
-              <ChevronDown
-                className="pointer-events-none absolute right-2.5 h-3.5 w-3.5 text-foreground-subtle"
-                aria-hidden="true"
+                onValueChange={setEmploymentType}
+                aria-label="Opportunity type"
+                options={[
+                  { value: "", label: "All types" },
+                  { value: "full_time", label: "Full-time" },
+                  { value: "internship", label: "Internship" },
+                  { value: "off_campus", label: "Off-campus Drive" },
+                  { value: "walk_in", label: "Walk-in Interview" },
+                  { value: "graduate_trainee", label: "Graduate Trainee" },
+                  { value: "apprenticeship", label: "Apprenticeship" },
+                  { value: "government", label: "Government / PSU" },
+                ]}
+                className="h-12 w-full border-0 bg-transparent shadow-none hover:border-0 focus-visible:ring-0 data-[state=open]:ring-0"
               />
             </div>
           </>

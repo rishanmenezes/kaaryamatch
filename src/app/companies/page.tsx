@@ -6,6 +6,7 @@ import { sectorLabels } from "@/lib/formatters";
 import type { SectorType } from "@/types/domain";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { AppSelect } from "@/components/ui/select";
 import { CompanyCard } from "@/components/companies/company-card";
 import { EmptyState } from "@/components/shared/empty-state";
 
@@ -78,19 +79,20 @@ export default async function CompaniesPage({
             />
           </div>
 
-          <select
-            name="sector"
-            aria-label="Filter by sector"
-            defaultValue={sector}
-            className="h-10 rounded-md border border-border-strong bg-surface px-3 text-sm text-foreground focus-visible:border-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/25 sm:w-52 cursor-pointer"
-          >
-            <option value="">All sectors</option>
-            {SECTOR_OPTIONS.map((opt) => (
-              <option key={opt} value={opt}>
-                {sectorLabels[opt]}
-              </option>
-            ))}
-          </select>
+          <div className="sm:w-52">
+            <AppSelect
+              name="sector"
+              aria-label="Filter by sector"
+              defaultValue={sector}
+              options={[
+                { value: "", label: "All sectors" },
+                ...SECTOR_OPTIONS.map((opt) => ({
+                  value: opt,
+                  label: sectorLabels[opt],
+                })),
+              ]}
+            />
+          </div>
 
           <Button type="submit">Filter</Button>
 

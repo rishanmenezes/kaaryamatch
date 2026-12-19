@@ -15,6 +15,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
+import { AppSelect } from "@/components/ui/select";
 import type { EmploymentType, WorkMode } from "@/types/domain";
 import type { AlertFrequency } from "@/lib/notifications/schemas";
 
@@ -228,22 +229,22 @@ export function AlertsSubscribeClient({
             <label htmlFor="alert-frequency" className="mb-1.5 block text-xs font-medium">
               Primary digest frequency
             </label>
-            <select
+            <AppSelect
               id="alert-frequency"
               value={frequency}
-              onChange={(e) => {
-                const next = e.target.value as AlertFrequency;
+              onValueChange={(val) => {
+                const next = val as AlertFrequency;
                 setFrequency(next);
                 setNotifyImmediate(next === "immediate");
                 setNotifyDaily(next === "daily");
                 setNotifyWeekly(next === "weekly");
               }}
-              className="h-10 w-full rounded-md border border-border-strong bg-background px-3 text-sm text-foreground focus-visible:border-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/25"
-            >
-              <option value="daily">Daily digest (IST)</option>
-              <option value="weekly">Weekly digest (IST)</option>
-              <option value="immediate">Immediate new-job alerts</option>
-            </select>
+              options={[
+                { value: "daily", label: "Daily digest (IST)" },
+                { value: "weekly", label: "Weekly digest (IST)" },
+                { value: "immediate", label: "Immediate new-job alerts" },
+              ]}
+            />
           </div>
         </div>
 
@@ -296,19 +297,18 @@ export function AlertsSubscribeClient({
               <label htmlFor="alert-experience" className="mb-1.5 block text-xs font-medium">
                 Experience level
               </label>
-              <select
+              <AppSelect
                 id="alert-experience"
                 value={experience}
-                onChange={(e) => setExperience(e.target.value)}
-                className="h-10 w-full rounded-md border border-border-strong bg-background px-3 text-sm text-foreground focus-visible:border-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/25"
-              >
-                <option value="">Any experience</option>
-                {EXPERIENCE_FILTER_OPTIONS.map((opt) => (
-                  <option key={opt} value={opt}>
-                    {experienceFilterLabels[opt]}
-                  </option>
-                ))}
-              </select>
+                onValueChange={setExperience}
+                options={[
+                  { value: "", label: "Any experience" },
+                  ...EXPERIENCE_FILTER_OPTIONS.map((opt) => ({
+                    value: opt,
+                    label: experienceFilterLabels[opt],
+                  })),
+                ]}
+              />
             </div>
           </div>
 

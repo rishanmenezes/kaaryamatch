@@ -56,6 +56,7 @@ import {
 import { cn, isSafeExternalUrl } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { AppSelect } from "@/components/ui/select";
 import {
   Sheet,
   SheetContent,
@@ -926,21 +927,21 @@ export function DiscoveryShell({
             <SaveSearchButton query={query} />
 
             {/* Sort control */}
-            <select
-              id="sort-select"
-              aria-label="Sort opportunities"
-              value={query.sort}
-              onChange={(e) =>
-                handleUpdate({ sort: e.target.value as SortOption, page: 1 })
-              }
-              className="h-10 min-w-0 flex-1 rounded-lg border border-border-strong bg-surface px-3 text-sm text-foreground focus-visible:border-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/25 sm:w-52 sm:flex-none cursor-pointer"
-            >
-              {SORT_OPTIONS.map((opt) => (
-                <option key={opt} value={opt}>
-                  {sortOptionLabels[opt]}
-                </option>
-              ))}
-            </select>
+            <div className="min-w-0 flex-1 sm:w-52 sm:flex-none">
+              <AppSelect
+                id="sort-select"
+                aria-label="Sort opportunities"
+                value={query.sort}
+                onValueChange={(val) =>
+                  handleUpdate({ sort: val as SortOption, page: 1 })
+                }
+                options={SORT_OPTIONS.map((opt) => ({
+                  value: opt,
+                  label: sortOptionLabels[opt],
+                }))}
+                align="end"
+              />
+            </div>
 
             {/* View mode switcher */}
             <div

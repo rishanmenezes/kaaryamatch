@@ -24,6 +24,7 @@ import { useCandidateWorkspace } from "@/components/opportunities/candidate-work
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { AppSelect } from "@/components/ui/select";
 import {
   Sheet,
   SheetContent,
@@ -266,35 +267,33 @@ function PreferencesDrawerBody({
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <div className="space-y-1">
                 <Label htmlFor="pref-degree">Degree</Label>
-                <select
+                <AppSelect
                   id="pref-degree"
                   value={degree}
-                  onChange={(e) => setDegree(e.target.value)}
-                  className="h-9 w-full rounded-md border border-border-strong bg-surface px-2.5 text-sm text-foreground"
-                >
-                  <option value="">Select degree…</option>
-                  {EDUCATION_FILTER_OPTIONS.map((opt) => (
-                    <option key={opt} value={opt}>
-                      {opt}
-                    </option>
-                  ))}
-                </select>
+                  onValueChange={setDegree}
+                  options={[
+                    { value: "", label: "Select degree…" },
+                    ...EDUCATION_FILTER_OPTIONS.map((opt) => ({
+                      value: opt,
+                      label: opt,
+                    })),
+                  ]}
+                />
               </div>
               <div className="space-y-1">
                 <Label htmlFor="pref-branch">Branch / Stream</Label>
-                <select
+                <AppSelect
                   id="pref-branch"
                   value={branch}
-                  onChange={(e) => setBranch(e.target.value)}
-                  className="h-9 w-full rounded-md border border-border-strong bg-surface px-2.5 text-sm text-foreground"
-                >
-                  <option value="">Select branch…</option>
-                  {BRANCH_FILTER_OPTIONS.map((opt) => (
-                    <option key={opt} value={opt}>
-                      {opt}
-                    </option>
-                  ))}
-                </select>
+                  onValueChange={setBranch}
+                  options={[
+                    { value: "", label: "Select branch…" },
+                    ...BRANCH_FILTER_OPTIONS.map((opt) => ({
+                      value: opt,
+                      label: opt,
+                    })),
+                  ]}
+                />
               </div>
               <div className="space-y-1">
                 <Label htmlFor="pref-qual">Additional qualification</Label>
@@ -307,22 +306,21 @@ function PreferencesDrawerBody({
               </div>
               <div className="space-y-1">
                 <Label htmlFor="pref-grad">Graduation year</Label>
-                <select
+                <AppSelect
                   id="pref-grad"
                   value={graduationYear}
-                  onChange={(e) => setGraduationYear(e.target.value)}
-                  className="h-9 w-full rounded-md border border-border-strong bg-surface px-2.5 text-sm text-foreground"
-                >
-                  <option value="">Unspecified</option>
-                  {GRADUATION_BATCH_OPTIONS.map((yr) => (
-                    <option key={yr} value={yr}>
-                      {yr}
-                    </option>
-                  ))}
-                  <option value="2023">2023</option>
-                  <option value="2022">2022</option>
-                  <option value="2021">2021</option>
-                </select>
+                  onValueChange={setGraduationYear}
+                  options={[
+                    { value: "", label: "Unspecified" },
+                    ...GRADUATION_BATCH_OPTIONS.map((yr) => ({
+                      value: String(yr),
+                      label: String(yr),
+                    })),
+                    { value: "2023", label: "2023" },
+                    { value: "2022", label: "2022" },
+                    { value: "2021", label: "2021" },
+                  ]}
+                />
               </div>
               <div className="space-y-1 sm:col-span-2">
                 <Label htmlFor="pref-college">College / university (optional)</Label>
@@ -349,35 +347,35 @@ function PreferencesDrawerBody({
                 </div>
                 <div className="space-y-1">
                   <Label htmlFor="pref-scale">Scale</Label>
-                  <select
+                  <AppSelect
                     id="pref-scale"
                     value={academicScale}
-                    onChange={(e) =>
-                      setAcademicScale(e.target.value as "percentage" | "cgpa")
+                    onValueChange={(val) =>
+                      setAcademicScale(val as "percentage" | "cgpa")
                     }
-                    className="h-9 w-full rounded-md border border-border-strong bg-surface px-2.5 text-sm text-foreground"
-                  >
-                    <option value="percentage">% (0–100)</option>
-                    <option value="cgpa">CGPA (0–10)</option>
-                  </select>
+                    options={[
+                      { value: "percentage", label: "% (0–100)" },
+                      { value: "cgpa", label: "CGPA (0–10)" },
+                    ]}
+                  />
                 </div>
               </div>
               <div className="space-y-1">
                 <Label htmlFor="pref-backlog">Active backlogs (optional)</Label>
-                <select
+                <AppSelect
                   id="pref-backlog"
                   value={backlogStatus}
-                  onChange={(e) =>
+                  onValueChange={(val) =>
                     setBacklogStatus(
-                      e.target.value as CandidatePreferences["backlogStatus"]
+                      val as CandidatePreferences["backlogStatus"]
                     )
                   }
-                  className="h-9 w-full rounded-md border border-border-strong bg-surface px-2.5 text-sm text-foreground"
-                >
-                  <option value="prefer_not_to_say">Prefer not to say</option>
-                  <option value="none">No active backlogs</option>
-                  <option value="active">Have active backlog(s)</option>
-                </select>
+                  options={[
+                    { value: "prefer_not_to_say", label: "Prefer not to say" },
+                    { value: "none", label: "No active backlogs" },
+                    { value: "active", label: "Have active backlog(s)" },
+                  ]}
+                />
               </div>
             </div>
           </fieldset>
