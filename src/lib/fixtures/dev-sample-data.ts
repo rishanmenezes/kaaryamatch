@@ -365,7 +365,7 @@ export const SAMPLE_OPPORTUNITIES: Opportunity[] = [
     summary:
       "In-person recruitment day at the Pune manufacturing facility for engineers with CNC line and ISO 9001 audit experience.",
     description: [
-      "Demonstrates how scheduled walk-in drives link directly to Hiring Calendar events and show venue, shift, and document preparation requirements.",
+      "Demonstrates how scheduled walk-in drives show venue, shift, and document preparation requirements.",
     ],
     responsibilities: [
       "Supervise shift-wise CNC machining quality checks and tool wear logs.",

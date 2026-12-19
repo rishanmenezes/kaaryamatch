@@ -12,8 +12,6 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     "/off-campus",
     "/walk-in-jobs",
     "/companies",
-    "/hiring-calendar",
-    "/career-tools",
     "/about",
     "/sources-and-methodology",
     "/privacy",

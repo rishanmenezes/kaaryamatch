@@ -31,6 +31,30 @@ const nextConfig: NextConfig = {
   images: {
     unoptimized: true,
   },
+  async redirects() {
+    return [
+      {
+        source: "/hiring-calendar",
+        destination: "/jobs",
+        permanent: true,
+      },
+      {
+        source: "/hiring-calendar/:path*",
+        destination: "/jobs",
+        permanent: true,
+      },
+      {
+        source: "/career-tools",
+        destination: "/jobs",
+        permanent: true,
+      },
+      {
+        source: "/career-tools/:path*",
+        destination: "/jobs",
+        permanent: true,
+      },
+    ];
+  },
   async headers() {
     return [
       {

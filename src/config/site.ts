@@ -30,8 +30,6 @@ export const siteConfig = {
     { label: "Off-Campus", href: "/off-campus" },
     { label: "Walk-Ins", href: "/walk-in-jobs" },
     { label: "Companies", href: "/companies" },
-    { label: "Calendar", href: "/hiring-calendar" },
-    { label: "Career Tools", href: "/career-tools" },
   ] as const,
   quickCategories: [
     {
@@ -72,8 +70,6 @@ export const siteConfig = {
     { label: "Off-Campus Drives", href: "/off-campus" },
     { label: "Walk-In Interviews", href: "/walk-in-jobs" },
     { label: "Companies", href: "/companies" },
-    { label: "Hiring Calendar", href: "/hiring-calendar" },
-    { label: "Career Tools", href: "/career-tools" },
     { label: "Saved Hub", href: "/saved" },
     { label: "Email Alerts", href: "/alerts" },
   ] as const,

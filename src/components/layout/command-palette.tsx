@@ -13,7 +13,6 @@ import {
   MapPin,
   Search,
   Users,
-  Wrench,
 } from "lucide-react";
 import { siteConfig } from "@/config/site";
 import { useCandidateWorkspace } from "@/components/opportunities/candidate-workspace-provider";
@@ -92,9 +91,7 @@ export function CommandPalette() {
       { id: "nav-internships", group: "Navigate", label: "Internships", icon: GraduationCap, onSelect: () => go("/internships") },
       { id: "nav-offcampus", group: "Navigate", label: "Off-Campus Drives", icon: Users, onSelect: () => go("/off-campus") },
       { id: "nav-walkin", group: "Navigate", label: "Walk-In Interviews", icon: CalendarDays, onSelect: () => go("/walk-in-jobs") },
-      { id: "nav-companies", group: "Navigate", label: "Companies Directory", icon: Building2, onSelect: () => go("/companies") },
-      { id: "nav-calendar", group: "Navigate", label: "Hiring Calendar", icon: CalendarDays, onSelect: () => go("/hiring-calendar") },
-      { id: "nav-tools", group: "Navigate", label: "Career Tools", icon: Wrench, onSelect: () => go("/career-tools") }
+      { id: "nav-companies", group: "Navigate", label: "Companies Directory", icon: Building2, onSelect: () => go("/companies") }
     );
 
     siteConfig.secondaryQuickLinks.forEach((track) => {

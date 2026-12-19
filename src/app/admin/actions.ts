@@ -86,7 +86,6 @@ function revalidatePublicCatalog(extraPaths: string[] = []) {
     "/off-campus",
     "/walk-in-jobs",
     "/companies",
-    "/hiring-calendar",
     "/sitemap.xml",
     "/admin",
     "/admin/intake",

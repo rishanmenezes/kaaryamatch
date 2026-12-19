@@ -50,12 +50,12 @@ export default function TermsPage() {
 
         <section>
           <h2 className="text-lg font-semibold text-foreground">
-            Heuristic matching &amp; career tools
+            Heuristic matching indicators
           </h2>
           <p className="mt-2">
-            Smart eligibility indicators and resume readiness checks are
-            transparent heuristic aids based strictly on disclosed criteria. They
-            never guarantee shortlisting, interviews, ATS passage, or employment.
+            Smart eligibility indicators are transparent heuristic aids based
+            strictly on disclosed criteria. They never guarantee shortlisting,
+            interviews, ATS passage, or employment.
           </p>
         </section>
 

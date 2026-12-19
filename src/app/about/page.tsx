@@ -56,8 +56,8 @@ export default function AboutPage() {
           </h2>
           <p className="mt-2">
             Candidates never need to register or log in to search opportunities,
-            check eligibility, save jobs, follow companies, compare offers, or
-            use browser-based resume tools. Optional email job alerts are
+            check eligibility, save jobs, compare shortlisted roles, or follow
+            companies. Optional email job alerts are
             double-opt-in and disabled until configured with a verified sending
             domain.
           </p>

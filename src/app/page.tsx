@@ -7,18 +7,14 @@ import {
   Building,
   CalendarClock,
   CalendarDays,
-  CheckSquare,
   Code2,
   Compass,
   Factory,
-  FileSearch,
   GraduationCap,
   HeartPulse,
   Landmark,
-  Layers,
   MapPin,
   Palette,
-  SearchCode,
   Truck,
   Users,
   Wrench,
@@ -83,41 +79,6 @@ const suggestedSearches = [
   { label: "Fresher (0–1 yr)", href: "/jobs?experience=fresher" },
   { label: "Walk-In", href: "/walk-in-jobs" },
   { label: "Government / PSU", href: "/jobs?employmentType=government" },
-] as const;
-
-const careerToolPreviews = [
-  {
-    title: "Application Readiness Checklist",
-    description:
-      "Verify resumes, mark sheets, photo ID, IST deadlines, and official URL safety before applying.",
-    status: "Available",
-    icon: CheckSquare,
-    href: "/career-tools#readiness-checklist",
-  },
-  {
-    title: "Boolean Search String Builder",
-    description:
-      "Generate crisp query strings with one-click templates for official career portals and search engines.",
-    status: "Available",
-    icon: SearchCode,
-    href: "/career-tools#search-builder",
-  },
-  {
-    title: "Side-by-Side Comparison",
-    description:
-      "Queue up to 3 listings from any card to compare disclosed CTC, batches, mode, and deadlines.",
-    status: "Available",
-    icon: Layers,
-    href: "/jobs",
-  },
-  {
-    title: "Eligibility & Batch Matcher",
-    description:
-      "Compare your degree, accepted branches, graduation batch, and skills locally against every published listing.",
-    status: "Available",
-    icon: FileSearch,
-    href: "/jobs",
-  },
 ] as const;
 
 export default async function HomePage() {
@@ -322,11 +283,11 @@ export default async function HomePage() {
             <EmptyState
               className="mt-6"
               title="No published opportunities yet"
-              description="Verified government, PSU, and private-sector openings across India will appear here as soon as they are published. Meanwhile, explore career tools or save your search preferences locally."
+              description="Verified government, PSU, and private-sector openings across India will appear here as soon as they are published. Meanwhile, save your search preferences locally or browse the jobs directory."
               actionLabel="Explore jobs page"
               actionHref="/jobs"
-              secondaryLabel="Open career tools"
-              secondaryHref="/career-tools"
+              secondaryLabel="Open saved hub"
+              secondaryHref="/saved"
             />
           ) : (
             <div className="mt-6 grid grid-cols-1 gap-4 md:grid-cols-2">
@@ -418,8 +379,8 @@ export default async function HomePage() {
               <SectionHeader
                 title="Hiring deadlines"
                 description="Upcoming cut-offs in IST."
-                actionLabel="Full calendar"
-                actionHref="/hiring-calendar"
+                actionLabel="Sort by deadline"
+                actionHref="/jobs?sort=deadline"
               />
 
               {upcomingDeadlines.length === 0 ? (
@@ -539,48 +500,6 @@ export default async function HomePage() {
                 />
               </Link>
             ))}
-          </div>
-        </div>
-      </section>
-
-      {/* 8. Career Tools Preview */}
-      <section className="border-t border-border bg-surface-muted/40">
-        <div className="mx-auto max-w-7xl px-4 py-14 sm:px-6 lg:px-8 lg:py-16">
-          <SectionHeader
-            title="Candidate workspace & tools"
-            description="Browser-based utilities built for Indian job seekers—zero registration, zero tracking."
-            actionLabel="Open career tools"
-            actionHref="/career-tools"
-          />
-
-          <div className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            {careerToolPreviews.map((tool) => {
-              const Icon = tool.icon;
-              return (
-                <Link
-                  key={tool.title}
-                  href={tool.href}
-                  className="card-interactive group flex flex-col rounded-xl border border-border bg-surface p-5"
-                >
-                  <div className="flex items-center justify-between gap-2">
-                    <div className="flex h-9 w-9 items-center justify-center rounded-lg border border-border bg-surface-muted text-foreground-subtle transition-colors group-hover:border-accent-border group-hover:bg-accent-soft group-hover:text-accent">
-                      <Icon className="h-4 w-4" aria-hidden="true" />
-                    </div>
-                    <Badge
-                      variant={tool.status === "Available" ? "accent" : "neutral"}
-                    >
-                      {tool.status}
-                    </Badge>
-                  </div>
-                  <h3 className="mt-4 text-sm font-semibold text-foreground transition-colors group-hover:text-accent">
-                    {tool.title}
-                  </h3>
-                  <p className="mt-1.5 text-xs leading-relaxed text-foreground-muted">
-                    {tool.description}
-                  </p>
-                </Link>
-              );
-            })}
           </div>
         </div>
       </section>

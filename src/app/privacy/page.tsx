@@ -4,7 +4,7 @@ import { siteConfig } from "@/config/site";
 
 export const metadata: Metadata = {
   title: "Privacy Policy",
-  description: `Privacy, local-storage, resume-processing, and optional email alert disclosures for ${siteConfig.name}.`,
+  description: `Privacy, local-storage, and optional email alert disclosures for ${siteConfig.name}.`,
   alternates: { canonical: "/privacy" },
 };
 
@@ -30,9 +30,9 @@ export default function PrivacyPage() {
           </h2>
           <p className="mt-2">
             {siteConfig.name} does not offer or require public candidate
-            registration, login, or candidate profile tables. All job discovery,
-            eligibility checks, and career tools work without creating an account
-            or sharing an email address.
+            registration, login, or candidate profile tables. All job discovery
+            and eligibility checks work without creating an account or sharing
+            an email address.
           </p>
         </section>
 
@@ -72,10 +72,6 @@ export default function PrivacyPage() {
               <code className="font-mono">kaaryamatch.followed_companies.v1</code>:
               followed company identifiers.
             </li>
-            <li>
-              <code className="font-mono">kaaryamatch.readiness_checklist.v1</code>:
-              application readiness checklist progress.
-            </li>
           </ul>
           <p className="mt-2">
             When you trigger full-catalog personalized matching, preferences are
@@ -87,21 +83,7 @@ export default function PrivacyPage() {
 
         <section>
           <h2 className="text-lg font-semibold text-foreground">
-            3. Resume analysis &amp; ephemeral extraction
-          </h2>
-          <p className="mt-2">
-            Resume text pasted into Career Tools is analyzed locally inside your
-            browser. If you choose to upload a PDF or DOCX file for text
-            extraction, it is parsed strictly in memory solely to return plain
-            text to your browser — uploaded files and parsed contents are never
-            written to disk, never stored in our database, and never shared with
-            external AI services.
-          </p>
-        </section>
-
-        <section>
-          <h2 className="text-lg font-semibold text-foreground">
-            4. Optional email job alerts &amp; consent withdrawal
+            3. Optional email job alerts &amp; consent withdrawal
           </h2>
           <p className="mt-2">
             Email job alerts are strictly optional and disabled until configured
@@ -121,7 +103,7 @@ export default function PrivacyPage() {
 
         <section>
           <h2 className="text-lg font-semibold text-foreground">
-            5. Processors &amp; external destinations
+            4. Processors &amp; external destinations
           </h2>
           <p className="mt-2">
             Infrastructure processors may include Supabase (PostgreSQL hosting
@@ -136,7 +118,7 @@ export default function PrivacyPage() {
 
         <section>
           <h2 className="text-lg font-semibold text-foreground">
-            6. Indian privacy framework (DPDP Act, 2023)
+            5. Indian privacy framework (DPDP Act, 2023)
           </h2>
           <p className="mt-2">
             India&rsquo;s Digital Personal Data Protection Act, 2023 and the DPDP
