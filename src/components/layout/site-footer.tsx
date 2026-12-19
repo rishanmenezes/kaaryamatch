@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowUp, ShieldCheck } from "lucide-react";
+import { ArrowUp } from "lucide-react";
 import { siteConfig } from "@/config/site";
 import { BrandWordmark } from "@/components/layout/logo-mark";
 
@@ -18,19 +18,6 @@ export function SiteFooter() {
             >
               <BrandWordmark markClassName="h-7 w-7" textClassName="text-[17px]" />
             </Link>
-            <p className="mt-3 max-w-md text-sm leading-relaxed text-foreground-muted">
-              {siteConfig.supportingMessage} Built for India — not a recruitment
-              agency, never guarantees placements.
-            </p>
-            <div className="mt-4 inline-flex items-center gap-2 rounded-md border border-border bg-surface px-3 py-1.5 text-xs text-foreground-muted">
-              <ShieldCheck
-                className="h-3.5 w-3.5 text-accent"
-                aria-hidden="true"
-              />
-              <span>
-                Open public browsing — no candidate registration required.
-              </span>
-            </div>
           </div>
 
           <div className="lg:col-span-2">
