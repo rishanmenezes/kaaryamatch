@@ -342,7 +342,7 @@ export default function PrivacyPage() {
               Amendment Rules, 2026 (PDF)
             </a>
             . Publishing this voluntary grievance channel does not constitute a
-            legal determination, statutory exemption claim, or representation of
+            legal determination, statutory exemption claim, or representation of{" "}
             {siteConfig.name}&rsquo;s legal classification under the IT Act, 2000
             or its rules; platform classification should be reviewed by qualified
             Indian legal counsel.
