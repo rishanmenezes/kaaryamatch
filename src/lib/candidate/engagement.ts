@@ -306,8 +306,14 @@ export function buildSavedSearchUrl(
   basePath: string = "/jobs"
 ): string {
   const params = new URLSearchParams();
-  if (criteria.q) params.set("q", criteria.q);
-  if (criteria.company) params.set("company", criteria.company);
+  // Fold company/skills into `q` so URL links match `/api/engagement/hydrate` search counts
+  // and `parseOpportunityQuery` (which searches company & skills via `q`).
+  const combinedQ = [criteria.q, criteria.company, ...criteria.skills]
+    .map((s) => s.trim())
+    .filter(Boolean)
+    .join(" ")
+    .slice(0, 160);
+  if (combinedQ) params.set("q", combinedQ);
   if (criteria.location.length > 0) params.set("location", criteria.location.join(","));
   if (criteria.state.length > 0) params.set("state", criteria.state.join(","));
   if (criteria.workMode.length > 0) params.set("workMode", criteria.workMode.join(","));
@@ -317,7 +323,6 @@ export function buildSavedSearchUrl(
   }
   if (criteria.education) params.set("education", criteria.education);
   if (criteria.batch !== null) params.set("batch", String(criteria.batch));
-  if (criteria.skills.length > 0) params.set("skills", criteria.skills.join(","));
   if (criteria.ctcMin !== null) params.set("ctcMin", String(criteria.ctcMin));
   if (criteria.ctcMax !== null) params.set("ctcMax", String(criteria.ctcMax));
   if (criteria.category) params.set("category", criteria.category);

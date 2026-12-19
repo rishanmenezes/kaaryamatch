@@ -4,7 +4,7 @@
 -- Seeds ONLY neutral reference metadata (Indian cities, general categories,
 -- general source platforms marked manual_curation).
 -- Contains ZERO fabricated companies, ZERO fake vacancies, and ZERO admin passwords.
--- Run manually in the Supabase SQL Editor after applying both migrations.
+-- Run manually in the Supabase SQL Editor after applying schema migrations.
 -- =============================================================================
 
 insert into public.locations (slug, city, state, country, region, is_remote_proxy) values
@@ -40,7 +40,7 @@ insert into public.categories (slug, name, description) values
 on conflict (slug) do nothing;
 
 insert into public.job_sources (slug, name, access_method, website_url, attribution_label, is_active) values
-  ('company-career-page', 'Company Career Page', 'manual_curation', 'https://example.com', 'Direct employer portal', true),
+  ('company-career-page', 'Company Career Page', 'manual_curation', 'https://kaaryamatch.netlify.app/sources-and-methodology', 'Direct employer portal', true),
   ('linkedin-manual', 'LinkedIn (Manual Reference)', 'manual_curation', 'https://www.linkedin.com', 'Referenced via LinkedIn', true),
   ('indeed-manual', 'Indeed (Manual Reference)', 'manual_curation', 'https://in.indeed.com', 'Referenced via Indeed', true),
   ('naukri-manual', 'Naukri (Manual Reference)', 'manual_curation', 'https://www.naukri.com', 'Referenced via Naukri', true),

@@ -255,7 +255,8 @@ export function validateCsvImportRows(
     if (hasFormulaRisk) formulaNeutralizedRows += 1;
 
     const title = stripFormulaPrefix(get("title"));
-    const companyName = stripFormulaPrefix(get("companyName"));
+    const rawCompanyName = get("companyName");
+    const companyName = stripFormulaPrefix(rawCompanyName);
     const rawSourceUrl = get("sourceUrl");
     const rawApplyUrl = get("officialApplicationUrl");
     const externalJobId = stripFormulaPrefix(get("externalJobId")) || null;
@@ -300,8 +301,8 @@ export function validateCsvImportRows(
       errors.push(`Unrecognized work mode: "${rawWorkMode}".`);
     }
 
-    const matchedCompanyId = companyName
-      ? companyMap.get(companyName.toLowerCase()) ?? null
+    const matchedCompanyId = rawCompanyName
+      ? companyMap.get(rawCompanyName.toLowerCase()) ?? null
       : null;
     const unknownCompany = Boolean(companyName && !matchedCompanyId);
 
@@ -323,13 +324,15 @@ export function validateCsvImportRows(
           )
         : [];
 
-    // Within-batch duplicate check (company + title OR req ID)
+    // Within-batch duplicate check (scoped to company + req ID so different employers never collide)
     const batchKey =
-      externalJobId
-        ? `req:${externalJobId.toLowerCase()}`
-        : companyName && title
-          ? `ct:${companyName.toLowerCase()}::${title.toLowerCase()}`
-          : null;
+      externalJobId && companyName
+        ? `req:${companyName.toLowerCase()}::${externalJobId.toLowerCase()}`
+        : externalJobId
+          ? `req::${externalJobId.toLowerCase()}`
+          : companyName && title
+            ? `ct:${companyName.toLowerCase()}::${title.toLowerCase()}`
+            : null;
     if (batchKey && seenInBatch.has(batchKey)) {
       const priorRow = seenInBatch.get(batchKey)!;
       dupMatches.push({

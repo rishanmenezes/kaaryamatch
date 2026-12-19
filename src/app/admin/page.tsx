@@ -41,6 +41,7 @@ export default async function AdminDashboardPage() {
       .select("id, slug, title, application_deadline, status, companies ( name )")
       .in("status", ["published", "closing_soon"])
       .not("application_deadline", "is", null)
+      .gte("application_deadline", new Date().toISOString())
       .order("application_deadline", { ascending: true })
       .limit(6),
   ]);

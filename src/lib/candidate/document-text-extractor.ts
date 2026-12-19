@@ -18,9 +18,17 @@ function decodeXmlEntities(xml: string): string {
     .replace(/&gt;/g, ">")
     .replace(/&quot;/g, '"')
     .replace(/&apos;/g, "'")
+    .replace(/&#x([0-9a-fA-F]+);/g, (_, hex) => {
+      const n = Number.parseInt(hex, 16);
+      return Number.isFinite(n) && n >= 0 && n <= 0x10ffff
+        ? String.fromCodePoint(n)
+        : " ";
+    })
     .replace(/&#(\d+);/g, (_, code) => {
       const n = Number(code);
-      return Number.isFinite(n) ? String.fromCharCode(n) : " ";
+      return Number.isFinite(n) && n >= 0 && n <= 0x10ffff
+        ? String.fromCodePoint(n)
+        : " ";
     });
 }
 
@@ -62,12 +70,20 @@ function extractDocxText(buffer: Buffer): ExtractedResumeTextResult {
     const extraLen = buffer.readUInt16LE(ptr + 30);
     const commentLen = buffer.readUInt16LE(ptr + 32);
     const localHeaderOffset = buffer.readUInt32LE(ptr + 42);
+    if (ptr + 46 + nameLen > buffer.length) break;
     const name = buffer.subarray(ptr + 46, ptr + 46 + nameLen).toString("utf8");
-    ptr += 46 + nameLen + extraLen + commentLen;
+    const nextPtr = ptr + 46 + nameLen + extraLen + commentLen;
+    if (nextPtr <= ptr) break;
+    ptr = nextPtr;
 
     if (name !== "word/document.xml") continue;
 
-    if (uncompressedSize > MAX_UNCOMPRESSED_BYTES || compressedSize > MAX_RESUME_BYTES) {
+    if (
+      uncompressedSize === 0xffffffff ||
+      compressedSize === 0xffffffff ||
+      uncompressedSize > MAX_UNCOMPRESSED_BYTES ||
+      compressedSize > MAX_RESUME_BYTES
+    ) {
       return {
         ok: false,
         text: "",
@@ -81,13 +97,32 @@ function extractDocxText(buffer: Buffer): ExtractedResumeTextResult {
     const lhNameLen = buffer.readUInt16LE(localHeaderOffset + 26);
     const lhExtraLen = buffer.readUInt16LE(localHeaderOffset + 28);
     const dataStart = localHeaderOffset + 30 + lhNameLen + lhExtraLen;
+    if (dataStart < 0 || dataStart + compressedSize > buffer.length) {
+      return {
+        ok: false,
+        text: "",
+        fileType: "docx",
+        warning: null,
+        error: "Invalid or truncated DOCX archive. Try pasting your resume text directly.",
+      };
+    }
     const slice = buffer.subarray(dataStart, dataStart + compressedSize);
 
     let xmlBuffer: Buffer;
     if (compressionMethod === 0) {
       xmlBuffer = slice;
     } else if (compressionMethod === 8) {
-      xmlBuffer = zlib.inflateRawSync(slice, { maxOutputLength: MAX_UNCOMPRESSED_BYTES });
+      try {
+        xmlBuffer = zlib.inflateRawSync(slice, { maxOutputLength: MAX_UNCOMPRESSED_BYTES });
+      } catch {
+        return {
+          ok: false,
+          text: "",
+          fileType: "docx",
+          warning: null,
+          error: "Could not decompress this DOCX file. It may be corrupted or exceed safe size limits.",
+        };
+      }
     } else {
       return {
         ok: false,

@@ -5,9 +5,13 @@ import { resendVerificationEmail } from "@/lib/notifications/supabase-store";
 export const dynamic = "force-dynamic";
 
 function extractClientIpKey(request: Request): string {
+  const netlifyIp = request.headers.get("x-nf-client-connection-ip");
+  if (netlifyIp?.trim()) return netlifyIp.trim().slice(0, 64);
+  const realIp = request.headers.get("x-real-ip");
+  if (realIp?.trim()) return realIp.trim().slice(0, 64);
   const fwd = request.headers.get("x-forwarded-for");
   if (fwd) return fwd.split(",")[0]?.trim().slice(0, 64) || "unknown";
-  return request.headers.get("x-real-ip")?.trim().slice(0, 64) || "unknown";
+  return "unknown";
 }
 
 export async function POST(request: Request) {

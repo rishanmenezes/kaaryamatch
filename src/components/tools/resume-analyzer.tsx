@@ -153,8 +153,8 @@ export function ResumeAnalyzer({ aiConfigured }: ResumeAnalyzerProps) {
           <Sparkles className="h-3 w-3 text-foreground-subtle" aria-hidden="true" />
           <span>
             {aiConfigured
-              ? "Heuristic mode (no auto AI upload)"
-              : "AI unavailable (no API key)"}
+              ? "Local heuristic mode (no auto upload)"
+              : "Local browser analysis"}
           </span>
         </Badge>
       </div>

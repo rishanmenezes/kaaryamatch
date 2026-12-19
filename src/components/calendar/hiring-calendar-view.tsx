@@ -72,7 +72,7 @@ function downloadEventIcs(view: HiringEventView) {
     "VERSION:2.0",
     "PRODID:-//KaaryaMatch//Hiring Calendar//EN",
     "BEGIN:VEVENT",
-    `UID:${view.event.id}@kaaryamatch.local`,
+    `UID:${view.event.id}@kaaryamatch.netlify.app`,
     `DTSTAMP:${toIcsTimestamp(new Date().toISOString())}`,
     `DTSTART:${start}`,
     `DTEND:${end}`,

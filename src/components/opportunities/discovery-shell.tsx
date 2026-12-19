@@ -1116,7 +1116,7 @@ export function DiscoveryShell({
                     </div>
                   ) : null}
                   <span className="text-foreground-subtle">
-                    Processed in memory via POST · never put in URL or saved
+                    Processed privately for this search · never saved or added to links
                   </span>
                 </div>
               ) : null}

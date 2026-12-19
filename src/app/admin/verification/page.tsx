@@ -163,7 +163,7 @@ export default async function AdminVerificationPage({
                       : ""}
                     {item.applicationDeadline
                       ? ` · Deadline ${formatDateIST(item.applicationDeadline)}`
-                      : " · Rolling deadline"}
+                      : " · Deadline not disclosed"}
                     {` · Interval: ${item.verificationIntervalDays ?? 7}d`}
                   </p>
 

@@ -51,6 +51,7 @@ export default async function AdminCompaniesPage({
           <input
             name="q"
             type="search"
+            aria-label="Search companies by name, industry, or headquarters"
             defaultValue={q}
             placeholder="Search company, industry, or HQ..."
             className="h-9 w-full rounded-md border border-border-strong bg-surface pl-8 pr-3 text-xs text-foreground"

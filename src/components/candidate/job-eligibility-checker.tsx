@@ -103,7 +103,7 @@ export function JobEligibilityChecker({ detail }: { detail: OpportunityDetailVie
             <div className="flex flex-wrap items-center gap-2">
               <Badge variant={badgeVariant}>{evaluation.eligibilityLabel}</Badge>
               <span className="text-[11px] text-foreground-subtle">
-                Deterministic rules · AI explanation unavailable (no API key configured)
+                Transparent rule-based check · runs locally in your browser
               </span>
             </div>
             <p className="mt-2 text-xs leading-relaxed text-foreground-muted">

@@ -189,15 +189,11 @@ export function AlertsSubscribeClient({
         <div className="mt-6 flex items-start gap-3 rounded-xl border border-warning/40 bg-warning-soft/50 p-4 text-sm text-foreground">
           <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-warning" aria-hidden="true" />
           <div className="space-y-1">
-            <p className="font-semibold">Live email delivery is not active yet</p>
+            <p className="font-semibold">Email alerts are not active yet</p>
             <p className="text-xs leading-relaxed text-foreground-muted">
-              {!serviceRoleReady
-                ? "Server-side alert persistence (SUPABASE_SERVICE_ROLE_KEY) is not configured in this environment, so submissions will return 503 safely without storing anything. "
-                : ""}
-              {!emailProviderReady
-                ? "No external email provider (RESEND_API_KEY / EMAIL_FROM) is configured, so no real emails are sent yet. "
-                : ""}
-              You can always use your browser-local{" "}
+              Optional email notifications are currently paused while delivery
+              verification is being finalized. You can continue browsing every
+              listing and manage your private shortlist in your browser-local{" "}
               <Link href="/saved" className="font-medium text-accent hover:underline">
                 Saved Hub
               </Link>{" "}
@@ -516,7 +512,7 @@ export function AlertsSubscribeClient({
             <div>
               <p className="font-semibold">
                 {result.deliveryMode === "test_mode"
-                  ? "Recorded in test mode (no email sent)"
+                  ? "Email delivery is currently paused"
                   : "Verification request accepted"}
               </p>
               <p className="mt-0.5 text-foreground-muted">{result.message}</p>
@@ -542,8 +538,8 @@ export function AlertsSubscribeClient({
           Need a new verification link?
         </h2>
         <p className="mt-1 text-xs text-foreground-muted">
-          Rate-limited resend for pending subscriptions. Responses are identical whether
-          or not an address exists to prevent account/subscriber enumeration.
+          Rate-limited resend for pending subscriptions. For privacy, the response is
+          identical whether or not an address is pending verification.
         </p>
         <form onSubmit={handleResend} className="mt-3 flex flex-col gap-2 sm:flex-row">
           <Input

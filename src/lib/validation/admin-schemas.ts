@@ -34,6 +34,25 @@ const slugSchema = z
     "Slug may only contain lowercase letters, numbers, and single hyphens"
   );
 
+const optionalUuid = z
+  .string()
+  .optional()
+  .nullable()
+  .transform((v) => (v && v.length > 0 ? v : null))
+  .refine((v) => v === null || z.string().uuid().safeParse(v).success, {
+    message: "Invalid identifier format",
+  });
+
+const optionalIsoDateString = z
+  .string()
+  .trim()
+  .optional()
+  .nullable()
+  .transform((v) => (v && v.length > 0 ? v : null))
+  .refine((v) => v === null || Number.isFinite(Date.parse(v)), {
+    message: "Enter a valid date",
+  });
+
 const optionalNullableInt = z
   .union([z.string(), z.number(), z.null(), z.undefined()])
   .optional()
@@ -134,11 +153,7 @@ export const opportunityFormSchema = z
   .object({
     id: z.string().uuid().optional().nullable(),
     companyId: z.string().uuid("Select a company"),
-    categoryId: z
-      .string()
-      .optional()
-      .nullable()
-      .transform((v) => (v && v.length > 0 ? v : null)),
+    categoryId: optionalUuid,
     title: z.string().trim().min(3, "Job title is required").max(200),
     slug: slugSchema,
     summary: z.string().trim().min(10, "Provide a concise summary (min 10 chars)").max(600),
@@ -186,18 +201,8 @@ export const opportunityFormSchema = z
     workMode: z.enum(WORK_MODES),
     employmentType: z.enum(EMPLOYMENT_TYPES),
     status: opportunityStatusEnum.default("draft"),
-    applicationDeadline: z
-      .string()
-      .trim()
-      .optional()
-      .nullable()
-      .transform((v) => (v && v.length > 0 ? v : null)),
-    originalPostedAt: z
-      .string()
-      .trim()
-      .optional()
-      .nullable()
-      .transform((v) => (v && v.length > 0 ? v : null)),
+    applicationDeadline: optionalIsoDateString,
+    originalPostedAt: optionalIsoDateString,
     applicationInstructions: z.array(z.string().trim().min(1)).default([]),
     officialApplicationUrl: safeOptionalUrl,
     vacancyCount: z
@@ -220,12 +225,7 @@ export const opportunityFormSchema = z
         const n = typeof val === "number" ? val : Number(val);
         return Number.isFinite(n) ? Math.min(365, Math.max(1, Math.round(n))) : 7;
       }),
-    sourceUpdatedAt: z
-      .string()
-      .trim()
-      .optional()
-      .nullable()
-      .transform((v) => (v && v.length > 0 ? v : null)),
+    sourceUpdatedAt: optionalIsoDateString,
     requiresCorrection: z.boolean().default(false),
     destinationInaccessible: z.boolean().default(false),
     verificationNotes: z
@@ -236,11 +236,7 @@ export const opportunityFormSchema = z
       .optional()
       .transform((v) => (v && v.length > 0 ? v : null)),
     // Optional initial source reference attached on creation
-    initialSourceId: z
-      .string()
-      .optional()
-      .nullable()
-      .transform((v) => (v && v.length > 0 ? v : null)),
+    initialSourceId: optionalUuid,
     initialSourceUrl: safeOptionalUrl,
     initialExternalJobId: z
       .string()
@@ -284,7 +280,8 @@ export const opportunityFormSchema = z
 
     if (
       (data.compensationKind === "salary_range" ||
-        data.compensationKind === "stipend_range") &&
+        data.compensationKind === "stipend_range" ||
+        data.compensationKind === "pay_scale") &&
       (data.compensationMin !== null || data.compensationMax !== null) &&
       !data.compensationPeriod
     ) {
@@ -292,6 +289,18 @@ export const opportunityFormSchema = z
         code: "custom",
         path: ["compensationPeriod"],
         message: "Select annual, monthly, or hourly period for compensation amounts",
+      });
+    }
+
+    if (
+      (data.compensationKind === "unpaid" ||
+        data.compensationKind === "undisclosed") &&
+      (data.compensationMin !== null || data.compensationMax !== null)
+    ) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["compensationMin"],
+        message: "Leave compensation amounts blank when unpaid or undisclosed",
       });
     }
   });
@@ -310,12 +319,7 @@ export const sourceReferenceSchema = z.object({
   sourceUrl: safeRequiredUrl,
   applicationUrl: safeRequiredUrl,
   isPrimary: z.boolean().default(false),
-  sourcePostedAt: z
-    .string()
-    .trim()
-    .optional()
-    .nullable()
-    .transform((v) => (v && v.length > 0 ? v : null)),
+  sourcePostedAt: optionalIsoDateString,
   notes: z
     .string()
     .trim()

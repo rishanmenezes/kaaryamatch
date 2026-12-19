@@ -1,5 +1,6 @@
 import type { OpportunityDetailView } from "@/types/domain";
 import { getDeadlineUrgency } from "./formatters";
+import { isSafeExternalUrl } from "./utils";
 
 const JSON_LD_EMPLOYMENT_TYPE: Partial<Record<string, string>> = {
   full_time: "FULL_TIME",
@@ -77,8 +78,8 @@ export function buildJobPostingJsonLd(
     hiringOrganization: {
       "@type": "Organization",
       name: company.name,
-      sameAs: company.websiteUrl ?? undefined,
-      logo: company.logoUrl ?? undefined,
+      sameAs: isSafeExternalUrl(company.websiteUrl) ? company.websiteUrl : undefined,
+      logo: isSafeExternalUrl(company.logoUrl) ? company.logoUrl : undefined,
     },
     jobLocationType:
       opportunity.workMode === "remote" ? "TELECOMMUTE" : undefined,

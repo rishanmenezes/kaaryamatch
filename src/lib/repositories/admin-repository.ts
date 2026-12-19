@@ -117,6 +117,26 @@ export async function getAdminDashboardStats(
 ): Promise<AdminDashboardStats> {
   const { startOfDayIso } = getIstDayBounds();
 
+  const fetchAllOpportunitiesForStats = async () => {
+    const pageSize = 1000;
+    const all: Array<Record<string, unknown>> = [];
+    for (let offset = 0; offset < 10000; offset += pageSize) {
+      const { data, error } = await supabase
+        .from("opportunities")
+        .select(
+          `id, status, needs_reverification, verification_interval_days,
+           next_verification_due_at, application_deadline, requires_correction,
+           destination_inaccessible, first_discovered_at, last_verified_at, updated_at`
+        )
+        .order("updated_at", { ascending: false })
+        .range(offset, offset + pageSize - 1);
+      if (error || !data) break;
+      all.push(...data);
+      if (data.length < pageSize) break;
+    }
+    return { data: all };
+  };
+
   const [
     allOppsRes,
     companyRes,
@@ -124,14 +144,7 @@ export async function getAdminDashboardStats(
     intakeRes,
     sourceRefsRes,
   ] = await Promise.all([
-    supabase
-      .from("opportunities")
-      .select(
-        `id, status, needs_reverification, verification_interval_days,
-         next_verification_due_at, application_deadline, requires_correction,
-         destination_inaccessible, first_discovered_at, last_verified_at, updated_at`
-      )
-      .limit(1000),
+    fetchAllOpportunitiesForStats(),
     supabase.from("companies").select("id", { count: "exact", head: true }),
     supabase
       .from("job_sources")

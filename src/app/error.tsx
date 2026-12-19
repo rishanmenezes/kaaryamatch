@@ -25,8 +25,8 @@ export default function ErrorPage({
         Unable to load this page
       </h1>
       <p className="mt-2 text-sm leading-relaxed text-foreground-muted">
-        An unexpected error occurred while rendering this route. You can retry
-        or return to the homepage.
+        Something went wrong while loading this page. You can try again or
+        return to the homepage.
       </p>
       {error.digest ? (
         <p className="mt-2 font-mono text-xs text-foreground-subtle">

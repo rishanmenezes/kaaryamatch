@@ -10,8 +10,8 @@ import { createEmptyOpportunityQuery, type OpportunityQuery } from "@/lib/filter
 export const dynamic = "force-dynamic";
 
 const hydrateRequestSchema = z.object({
-  jobSlugs: z.array(z.string().trim().min(1).max(200)).max(50).default([]),
-  companySlugs: z.array(z.string().trim().min(1).max(200)).max(20).default([]),
+  jobSlugs: z.array(z.string().trim().min(1).max(200)).max(25).default([]),
+  companySlugs: z.array(z.string().trim().min(1).max(200)).max(15).default([]),
   searches: z
     .array(
       z.object({
@@ -19,9 +19,19 @@ const hydrateRequestSchema = z.object({
         criteria: savedSearchCriteriaSchema,
       })
     )
-    .max(15)
+    .max(10)
     .default([]),
 });
+
+async function mapWithConcurrency<T>(
+  items: T[],
+  limit: number,
+  worker: (item: T) => Promise<void>
+): Promise<void> {
+  for (let i = 0; i < items.length; i += limit) {
+    await Promise.all(items.slice(i, i + limit).map(worker));
+  }
+}
 
 function toOpportunityQuery(criteria: SavedSearchCriteria): OpportunityQuery {
   const base = createEmptyOpportunityQuery();
@@ -83,22 +93,20 @@ export async function POST(request: Request) {
     string,
     { status: string; applicationDeadline: string | null; lastVerifiedAt: string }
   > = {};
-  await Promise.all(
-    Array.from(new Set(jobSlugs)).map(async (slug) => {
-      try {
-        const detail = await ctx.opportunities.getBySlug(slug);
-        if (detail) {
-          jobs[slug] = {
-            status: detail.opportunity.status,
-            applicationDeadline: detail.opportunity.applicationDeadline,
-            lastVerifiedAt: detail.opportunity.lastVerifiedAt,
-          };
-        }
-      } catch {
-        // Skip individual lookup failures safely
+  await mapWithConcurrency(Array.from(new Set(jobSlugs)), 5, async (slug) => {
+    try {
+      const detail = await ctx.opportunities.getBySlug(slug);
+      if (detail) {
+        jobs[slug] = {
+          status: detail.opportunity.status,
+          applicationDeadline: detail.opportunity.applicationDeadline,
+          lastVerifiedAt: detail.opportunity.lastVerifiedAt,
+        };
       }
-    })
-  );
+    } catch {
+      // Skip individual lookup failures safely
+    }
+  });
 
   const companies: Record<
     string,
@@ -117,62 +125,58 @@ export async function POST(request: Request) {
     }
   > = {};
 
-  await Promise.all(
-    Array.from(new Set(companySlugs)).map(async (slug) => {
-      try {
-        const profile = await ctx.companies.getBySlug(slug);
-        if (!profile) return;
-        const openRoles = profile.opportunities.filter(
-          (o) => o.status === "published" || o.status === "closing_soon"
-        );
-        const closedRoles = profile.opportunities.filter(
-          (o) => o.status === "closed" || o.status === "expired" || o.status === "archived"
-        );
-        const recentRoles = openRoles.filter((o) => {
-          const t = new Date(
-            o.originalPostedAt || o.firstDiscoveredAt || o.lastVerifiedAt
-          ).getTime();
-          return !Number.isNaN(t) && t >= sevenDaysAgoMs;
-        });
-        companies[slug] = {
-          openCount: openRoles.length,
-          recentCount: recentRoles.length,
-          closedCount: closedRoles.length,
-          roles: profile.opportunities.slice(0, 6).map((o) => ({
-            id: o.id,
-            slug: o.slug,
-            title: o.title,
-            status: o.status,
-            lastVerifiedAt: o.lastVerifiedAt,
-            applicationDeadline: o.applicationDeadline,
-          })),
-        };
-      } catch {
-        // Skip individual lookup failures safely
-      }
-    })
-  );
+  await mapWithConcurrency(Array.from(new Set(companySlugs)), 4, async (slug) => {
+    try {
+      const profile = await ctx.companies.getBySlug(slug);
+      if (!profile) return;
+      const openRoles = profile.opportunities.filter(
+        (o) => o.status === "published" || o.status === "closing_soon"
+      );
+      const closedRoles = profile.opportunities.filter(
+        (o) => o.status === "closed" || o.status === "expired" || o.status === "archived"
+      );
+      const recentRoles = openRoles.filter((o) => {
+        const t = new Date(
+          o.originalPostedAt || o.firstDiscoveredAt || o.lastVerifiedAt
+        ).getTime();
+        return !Number.isNaN(t) && t >= sevenDaysAgoMs;
+      });
+      companies[slug] = {
+        openCount: openRoles.length,
+        recentCount: recentRoles.length,
+        closedCount: closedRoles.length,
+        roles: profile.opportunities.slice(0, 6).map((o) => ({
+          id: o.id,
+          slug: o.slug,
+          title: o.title,
+          status: o.status,
+          lastVerifiedAt: o.lastVerifiedAt,
+          applicationDeadline: o.applicationDeadline,
+        })),
+      };
+    } catch {
+      // Skip individual lookup failures safely
+    }
+  });
 
   const searchCounts: Record<string, { total: number; recentlyUpdated: number }> = {};
-  await Promise.all(
-    searches.map(async (s) => {
-      try {
-        const [totalRes, recentRes] = await Promise.all([
-          ctx.opportunities.search(toOpportunityQuery(s.criteria)),
-          ctx.opportunities.search({
-            ...toOpportunityQuery(s.criteria),
-            postedWithin: "7d",
-          }),
-        ]);
-        searchCounts[s.id] = {
-          total: totalRes.total,
-          recentlyUpdated: recentRes.total,
-        };
-      } catch {
-        // Leave count absent on failure
-      }
-    })
-  );
+  await mapWithConcurrency(searches, 3, async (s) => {
+    try {
+      const [totalRes, recentRes] = await Promise.all([
+        ctx.opportunities.search(toOpportunityQuery(s.criteria)),
+        ctx.opportunities.search({
+          ...toOpportunityQuery(s.criteria),
+          postedWithin: "7d",
+        }),
+      ]);
+      searchCounts[s.id] = {
+        total: totalRes.total,
+        recentlyUpdated: recentRes.total,
+      };
+    } catch {
+      // Leave count absent on failure
+    }
+  });
 
   return NextResponse.json(
     { jobs, companies, searchCounts },

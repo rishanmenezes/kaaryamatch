@@ -648,8 +648,16 @@ export function createSampleDataContext(): DataContext {
       },
 
       async getUpcomingDeadlines(limit) {
+        const nowMs = Date.now();
         return sortOpportunities(
-          SAMPLE_OPPORTUNITIES.filter((o) => Boolean(o.applicationDeadline)),
+          SAMPLE_OPPORTUNITIES.filter((o) => {
+            if (o.status === "closed" || o.status === "expired" || o.status === "archived") {
+              return false;
+            }
+            if (!o.applicationDeadline) return false;
+            const dMs = new Date(o.applicationDeadline).getTime();
+            return Number.isFinite(dMs) && dMs >= nowMs;
+          }),
           "deadline"
         )
           .slice(0, limit)

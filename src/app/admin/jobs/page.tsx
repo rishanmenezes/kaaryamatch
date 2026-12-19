@@ -92,6 +92,7 @@ export default async function AdminJobsPage({
             <input
               name="q"
               type="search"
+              aria-label="Search jobs by title, company, or city"
               defaultValue={q}
               placeholder="Search title, company, city..."
               className="h-9 w-56 rounded-md border border-border-strong bg-surface pl-8 pr-3 text-xs text-foreground placeholder:text-foreground-subtle"

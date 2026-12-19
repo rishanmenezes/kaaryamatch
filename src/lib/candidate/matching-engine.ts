@@ -198,11 +198,25 @@ function hasWordMatch(haystack: string, needle: string): boolean {
   return re.test(haystack);
 }
 
+const AMBIGUOUS_SHORT_ALIASES = new Set(["be", "me", "it", "etc", "ee", "ce", "cs"]);
+
+function matchesTerm(haystack: string, needle: string): boolean {
+  if (!haystack || !needle) return false;
+  if (AMBIGUOUS_SHORT_ALIASES.has(needle)) {
+    // Require exact standalone value or slash/comma-delimited token, not prose words like "will be" / "if it".
+    return (
+      haystack === needle ||
+      haystack.split(/[/,;]+/).some((part) => part.trim() === needle)
+    );
+  }
+  return hasWordMatch(haystack, needle);
+}
+
 function expandSynonyms(value: string, groups: string[][]): Set<string> {
   const n = norm(value);
   const terms = new Set([n]);
   for (const group of groups) {
-    if (group.some((alias) => hasWordMatch(n, norm(alias)))) {
+    if (group.some((alias) => matchesTerm(n, norm(alias)))) {
       for (const alias of group) terms.add(norm(alias));
     }
   }
@@ -218,7 +232,7 @@ function checkDegreeMatch(candidateDegree: string, requiredList: string[]): bool
   return requiredList.some((req) => {
     const reqNorm = norm(req);
     return Array.from(candidateTerms).some(
-      (term) => term.length >= 2 && (hasWordMatch(reqNorm, term) || hasWordMatch(term, reqNorm))
+      (term) => term.length >= 2 && (matchesTerm(reqNorm, term) || matchesTerm(term, reqNorm))
     );
   });
 }
@@ -232,17 +246,21 @@ function checkBranchMatch(candidateBranch: string, acceptedBranches: string[]): 
   return acceptedBranches.some((req) => {
     const reqNorm = norm(req);
     return Array.from(candidateTerms).some(
-      (term) => term.length >= 2 && (hasWordMatch(reqNorm, term) || hasWordMatch(term, reqNorm))
+      (term) => term.length >= 2 && (matchesTerm(reqNorm, term) || matchesTerm(term, reqNorm))
     );
   });
 }
 
 function parseMinPercentOrCgpa(text: string): { percentage: number | null; cgpa: number | null } {
-  const pctMatch = text.match(/(\d{2}(?:\.\d+)?)\s*%/);
-  const cgpaMatch = text.match(/(\d(?:\.\d+)?)\s*(?:cgpa|gpa|\/\s*10)/i);
+  const pctValues = Array.from(text.matchAll(/(\d{2}(?:\.\d+)?)\s*%/g))
+    .map((m) => Number(m[1]))
+    .filter((n) => Number.isFinite(n) && n >= 35 && n <= 100);
+  const cgpaValues = Array.from(text.matchAll(/(\d(?:\.\d+)?)\s*(?:cgpa|gpa|\/\s*10)/gi))
+    .map((m) => Number(m[1]))
+    .filter((n) => Number.isFinite(n) && n >= 4 && n <= 10);
   return {
-    percentage: pctMatch ? Number(pctMatch[1]) : null,
-    cgpa: cgpaMatch ? Number(cgpaMatch[1]) : null,
+    percentage: pctValues.length > 0 ? Math.max(...pctValues) : null,
+    cgpa: cgpaValues.length > 0 ? Math.max(...cgpaValues) : null,
   };
 }
 

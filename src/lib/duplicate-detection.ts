@@ -171,9 +171,24 @@ export function findPotentialDuplicates(
     let score = 0;
     let isHigh = false;
 
-    // 1. Exact requisition / external ID match
+    // Compute company identity first so generic req IDs (e.g. "1001") don't cross-match unrelated employers.
+    const sameCompanyById = Boolean(probe.companyId && record.companyId === probe.companyId);
+    const sameCompanyByName =
+      !sameCompanyById &&
+      Boolean(
+        probeCompanyNorm &&
+          probeCompanyNorm.length >= 2 &&
+          probeCompanyNorm === normalizeCompanyName(record.companyName)
+      );
+    const hasDistinctCompanies =
+      Boolean((probe.companyId || probeCompanyNorm) && (record.companyId || record.companyName)) &&
+      !sameCompanyById &&
+      !sameCompanyByName;
+
+    // 1. Exact requisition / external ID match (scoped to same or unspecified company)
     if (
       probeReqId &&
+      !hasDistinctCompanies &&
       record.externalJobIds.some((id) => id.trim().toLowerCase() === probeReqId)
     ) {
       reasons.push(`Matching requisition ID (${probe.externalJobId?.trim()})`);
@@ -195,14 +210,6 @@ export function findPotentialDuplicates(
     }
 
     // 3. Company identity check (strict ID match OR normalized name match)
-    const sameCompanyById = Boolean(probe.companyId && record.companyId === probe.companyId);
-    const sameCompanyByName =
-      !sameCompanyById &&
-      Boolean(
-        probeCompanyNorm &&
-          probeCompanyNorm.length >= 2 &&
-          probeCompanyNorm === normalizeCompanyName(record.companyName)
-      );
     const sameCompany = sameCompanyById || sameCompanyByName;
 
     const overlappingLocations = record.locationIds.some((locId) =>

@@ -15,8 +15,8 @@ export default function NotFound() {
         This page could not be found
       </h1>
       <p className="mt-2 text-sm leading-relaxed text-foreground-muted">
-        The requested opportunity, company profile, or page may have moved or
-        is not available in the current data source.
+        The requested opportunity, company profile, or page may have moved,
+        closed, or is no longer available.
       </p>
       <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
         <Button asChild>

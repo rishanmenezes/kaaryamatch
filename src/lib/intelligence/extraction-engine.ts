@@ -793,11 +793,14 @@ export async function runJobDescriptionExtraction(
 
   if (options.provider === "gemini" && options.apiKey) {
     const model = options.model || "gemini-2.5-flash";
-    const endpoint = `${(options.baseUrl || "https://generativelanguage.googleapis.com").replace(/\/$/, "")}/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(options.apiKey)}`;
+    const endpoint = `${(options.baseUrl || "https://generativelanguage.googleapis.com").replace(/\/$/, "")}/v1beta/models/${encodeURIComponent(model)}:generateContent`;
     try {
       const resp = await fetch(endpoint, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          "x-goog-api-key": options.apiKey,
+        },
         signal: AbortSignal.timeout(20000),
         body: JSON.stringify({
           systemInstruction: { parts: [{ text: buildAiSystemPrompt() }] },
@@ -852,8 +855,12 @@ export async function runJobDescriptionExtraction(
         warnings,
       };
     } catch (err) {
+      const safeReason =
+        err instanceof Error && /^(Provider HTTP \d+|Empty response|AI output failed)/i.test(err.message)
+          ? err.message
+          : "request failed";
       warnings.push(
-        `AI extraction unavailable (${err instanceof Error ? err.message : "error"}); fell back to deterministic local extraction.`
+        `AI extraction unavailable (${safeReason}); fell back to deterministic local extraction.`
       );
     }
   } else if (options.provider === "openai_compatible" && options.apiKey) {
@@ -913,8 +920,12 @@ export async function runJobDescriptionExtraction(
         warnings,
       };
     } catch (err) {
+      const safeReason =
+        err instanceof Error && /^(Provider HTTP \d+|Empty response|AI output failed)/i.test(err.message)
+          ? err.message
+          : "request failed";
       warnings.push(
-        `AI extraction unavailable (${err instanceof Error ? err.message : "error"}); fell back to deterministic local extraction.`
+        `AI extraction unavailable (${safeReason}); fell back to deterministic local extraction.`
       );
     }
   } else {

@@ -24,8 +24,8 @@ export default function SourcesAndMethodologyPage() {
           </h2>
           <p className="mt-2">
             {siteConfig.name} strictly prohibits unauthorized scraping or
-            automated extraction from LinkedIn, Indeed, Glassdoor, Naukri, or
-            Apna. Acquisition channels are restricted to:
+            automated extraction from LinkedIn, Indeed, Glassdoor, Naukri, Apna,
+            Foundit, or Internshala. Acquisition channels are restricted to:
           </p>
           <ul className="mt-2.5 list-disc space-y-1.5 pl-5">
             <li>Permitted public APIs with explicit usage rights.</li>
@@ -42,10 +42,9 @@ export default function SourcesAndMethodologyPage() {
           </h2>
           <p className="mt-2">
             When the same underlying opening appears across multiple permitted
-            platforms, the data model stores one canonical opportunity record
-            with multiple linked <code className="font-mono">SourceReference</code>{" "}
-            entries. Source attribution links and the official employer
-            application destination remain distinct and clearly labelled.
+            platforms, we store one unified opportunity record with separate
+            attributed source links. Source attribution links and the official
+            employer application destination remain distinct and clearly labelled.
           </p>
         </section>
 
@@ -56,10 +55,8 @@ export default function SourcesAndMethodologyPage() {
           <p className="mt-2">
             Missing fields—such as undisclosed CTC, stipends, graduation batch
             windows, vacancy counts, or rolling deadlines—are rendered honestly
-            as &ldquo;Not disclosed&rdquo; or &ldquo;Not specified&rdquo;. In
-            local development previews without a live database, sample records
-            are visibly badged as fictional fixtures using RFC 2606{" "}
-            <code className="font-mono">.example</code> URLs.
+            as &ldquo;Not disclosed&rdquo; or &ldquo;Not specified&rdquo;. We
+            never invent salaries, deadlines, or eligibility criteria.
           </p>
         </section>
 

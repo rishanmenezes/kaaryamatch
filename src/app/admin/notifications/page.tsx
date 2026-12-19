@@ -20,7 +20,17 @@ export default async function AdminNotificationsPage() {
 
   // NOTE: Uses explicit column grants — token hashes and verification token
   // table are intentionally inaccessible to administrator sessions.
-  const [subsRes, eventsRes, digestsRes, suppressedRes] = await Promise.all([
+  const [
+    subsRes,
+    eventsRes,
+    digestsRes,
+    suppressedRes,
+    sentCountRes,
+    failedCountRes,
+    queuedCountRes,
+    testModeCountRes,
+    suppressedCountRes,
+  ] = await Promise.all([
     supabase
       .from("email_alert_subscriptions")
       .select("status"),
@@ -39,6 +49,25 @@ export default async function AdminNotificationsPage() {
       .select("id, email_normalized, reason, notes, created_at")
       .order("created_at", { ascending: false })
       .limit(30),
+    supabase
+      .from("notification_delivery_events")
+      .select("id", { count: "exact", head: true })
+      .eq("status", "sent"),
+    supabase
+      .from("notification_delivery_events")
+      .select("id", { count: "exact", head: true })
+      .eq("status", "failed"),
+    supabase
+      .from("notification_delivery_events")
+      .select("id", { count: "exact", head: true })
+      .eq("status", "queued"),
+    supabase
+      .from("notification_delivery_events")
+      .select("id", { count: "exact", head: true })
+      .eq("status", "test_mode"),
+    supabase
+      .from("email_suppression_list")
+      .select("id", { count: "exact", head: true }),
   ]);
 
   const statusCounts = {
@@ -53,17 +82,6 @@ export default async function AdminNotificationsPage() {
     if (st in statusCounts) statusCounts[st] += 1;
   }
 
-  let sentEvents = 0;
-  let failedEvents = 0;
-  let queuedEvents = 0;
-  let testModeEvents = 0;
-  for (const ev of eventsRes.data ?? []) {
-    if (ev.status === "sent") sentEvents += 1;
-    else if (ev.status === "failed") failedEvents += 1;
-    else if (ev.status === "queued") queuedEvents += 1;
-    else if (ev.status === "test_mode") testModeEvents += 1;
-  }
-
   const data: NotificationsAdminData = {
     stats: {
       active: statusCounts.active,
@@ -71,11 +89,11 @@ export default async function AdminNotificationsPage() {
       paused: statusCounts.paused,
       unsubscribed: statusCounts.unsubscribed,
       bounced: statusCounts.bounced,
-      sentEvents,
-      failedEvents,
-      queuedEvents,
-      testModeEvents,
-      suppressedCount: (suppressedRes.data ?? []).length,
+      sentEvents: sentCountRes.count ?? 0,
+      failedEvents: failedCountRes.count ?? 0,
+      queuedEvents: queuedCountRes.count ?? 0,
+      testModeEvents: testModeCountRes.count ?? 0,
+      suppressedCount: suppressedCountRes.count ?? 0,
     },
     serviceStatus,
     adminEmailMasked: maskEmailForLog(session.email),

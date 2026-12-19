@@ -16,6 +16,18 @@ export const dynamic = "force-dynamic";
  */
 export async function POST(req: Request) {
   try {
+    const contentLengthHeader = req.headers.get("content-length");
+    if (contentLengthHeader) {
+      const contentLength = Number(contentLengthHeader);
+      // Reject obviously oversized multipart bodies before buffering into memory.
+      if (Number.isFinite(contentLength) && contentLength > MAX_RESUME_BYTES + 256 * 1024) {
+        return NextResponse.json(
+          { error: "File must be non-empty and under 2 MB." },
+          { status: 413, headers: { "Cache-Control": "no-store" } }
+        );
+      }
+    }
+
     const formData = await req.formData();
     const consent = formData.get("consent");
     if (consent !== "true") {

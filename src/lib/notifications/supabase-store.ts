@@ -83,20 +83,39 @@ export async function consumeRateLimit(
   const bucketMs = windowMinutes * 60 * 1000;
   const windowStartedAt = new Date(Math.floor(Date.now() / bucketMs) * bucketMs).toISOString();
 
-  const { data: existing } = await supabase
+  const { data: existing, error: readErr } = await supabase
     .from("notification_rate_limits")
     .select("id, request_count")
     .eq("scope_key", scopeKey)
     .eq("window_started_at", windowStartedAt)
     .maybeSingle();
 
+  if (readErr) return false;
+
   if (!existing) {
-    await supabase.from("notification_rate_limits").insert({
+    const { error: insErr } = await supabase.from("notification_rate_limits").insert({
       scope_key: scopeKey,
       window_started_at: windowStartedAt,
       request_count: 1,
     });
-    return true;
+    if (!insErr) return true;
+    // Handle concurrent first-request insert race (unique violation 23505)
+    if (insErr.code !== "23505") return false;
+    const { data: raced } = await supabase
+      .from("notification_rate_limits")
+      .select("id, request_count")
+      .eq("scope_key", scopeKey)
+      .eq("window_started_at", windowStartedAt)
+      .maybeSingle();
+    if (!raced) return false;
+    const nextCount = Number(raced.request_count) + 1;
+    if (nextCount > maxRequests) return false;
+    const { error: updErr } = await supabase
+      .from("notification_rate_limits")
+      .update({ request_count: nextCount })
+      .eq("id", raced.id)
+      .eq("request_count", raced.request_count);
+    return !updErr;
   }
 
   const nextCount = Number(existing.request_count) + 1;
@@ -104,11 +123,11 @@ export async function consumeRateLimit(
     return false;
   }
 
-  await supabase
+  const { error: updErr } = await supabase
     .from("notification_rate_limits")
     .update({ request_count: nextCount })
     .eq("id", existing.id);
-  return true;
+  return !updErr;
 }
 
 async function issueOneTimeActionToken(
@@ -153,7 +172,7 @@ export async function subscribeToEmailAlerts(
       ok: false,
       status: 503,
       error:
-        "Email alert persistence requires SUPABASE_SERVICE_ROLE_KEY on the server. Local browsing and saved jobs continue to work without an account.",
+        "Email job alerts are temporarily unavailable. You can still browse and save roles locally without an account.",
     };
   }
 
@@ -298,7 +317,7 @@ export async function subscribeToEmailAlerts(
     data: {
       message:
         sendRes.ok && sendRes.mode === "test_mode"
-          ? "Pending subscription recorded in test mode. Live email sending is not configured yet (RESEND_API_KEY / EMAIL_FROM missing), so no verification email was actually sent."
+          ? "Email job alerts are temporarily unavailable right now, so no verification email was sent. You can continue browsing and saving roles locally."
           : GENERIC_SUBSCRIBE_MESSAGE,
       deliveryMode: sendRes.ok ? sendRes.mode : "test_mode",
     },
@@ -314,7 +333,7 @@ export async function resendVerificationEmail(
     return {
       ok: false,
       status: 503,
-      error: "Email alert persistence requires SUPABASE_SERVICE_ROLE_KEY on the server.",
+      error: "Email job alerts are temporarily unavailable. Please try again later.",
     };
   }
 
@@ -391,7 +410,7 @@ export async function resendVerificationEmail(
     data: {
       message:
         sendRes.ok && sendRes.mode === "test_mode"
-          ? "Verification token rotated in test mode (live email sending is not configured)."
+          ? "Email delivery is temporarily unavailable right now, so no new verification email was sent."
           : GENERIC_SUBSCRIBE_MESSAGE,
       deliveryMode: sendRes.ok ? sendRes.mode : "test_mode",
     },
@@ -406,7 +425,7 @@ export async function verifyAlertSubscriptionToken(
     return {
       ok: false,
       status: 503,
-      error: "Email alert verification requires SUPABASE_SERVICE_ROLE_KEY on the server.",
+      error: "Email alert verification is temporarily unavailable. Please try again later.",
     };
   }
 
@@ -517,8 +536,11 @@ async function resolveSubscriptionByManageToken(
     .maybeSingle();
 
   let subscriptionId: string | null = null;
-  if (tokenRow && !isTokenExpired(tokenRow.expires_at as string)) {
-    subscriptionId = tokenRow.subscription_id as string;
+  if (tokenRow) {
+    if (!isTokenExpired(tokenRow.expires_at as string)) {
+      subscriptionId = tokenRow.subscription_id as string;
+    }
+    // Never fall through to permanent manage_token_hash if a time-limited token row exists and expired
   } else {
     const { data: direct } = await supabase
       .from("email_alert_subscriptions")
@@ -659,7 +681,7 @@ export async function unsubscribeByToken(
     return {
       ok: false,
       status: 503,
-      error: "Unsubscribe requires SUPABASE_SERVICE_ROLE_KEY on the server.",
+      error: "Unsubscribe service is temporarily unavailable. Please try again shortly.",
     };
   }
 

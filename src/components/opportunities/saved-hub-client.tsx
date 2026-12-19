@@ -113,9 +113,9 @@ export function SavedHubClient() {
         ...savedItems.map((i) => i.slug),
         ...recentlyViewed.map((i) => i.slug),
       ])
-    ).slice(0, 50);
-    const companySlugs = followedCompanies.map((c) => c.slug).slice(0, 20);
-    const searches = savedSearches.slice(0, 15).map((s) => ({
+    ).slice(0, 25);
+    const companySlugs = followedCompanies.map((c) => c.slug).slice(0, 15);
+    const searches = savedSearches.slice(0, 10).map((s) => ({
       id: s.id,
       criteria: s.criteria,
     }));
@@ -150,9 +150,9 @@ export function SavedHubClient() {
         ...savedItems.map((i) => i.slug),
         ...recentlyViewed.map((i) => i.slug),
       ])
-    ).slice(0, 50);
-    const companySlugs = followedCompanies.map((c) => c.slug).slice(0, 20);
-    const searches = savedSearches.slice(0, 15).map((s) => ({
+    ).slice(0, 25);
+    const companySlugs = followedCompanies.map((c) => c.slug).slice(0, 15);
+    const searches = savedSearches.slice(0, 10).map((s) => ({
       id: s.id,
       criteria: s.criteria,
     }));

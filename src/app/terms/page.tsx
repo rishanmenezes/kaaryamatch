@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { siteConfig } from "@/config/site";
+import { resolveDataMode } from "@/lib/env";
 
 export const metadata: Metadata = {
   title: "Terms & Disclaimer",
@@ -69,17 +70,19 @@ export default function TermsPage() {
           </p>
         </section>
 
-        <section>
-          <h2 className="text-lg font-semibold text-foreground">
-            Development sample fixtures
-          </h2>
-          <p className="mt-2">
-            When running in development sample mode, all listed companies,
-            roles, schedules, and <code className="font-mono">.example</code>{" "}
-            links are fictional placeholders intended solely to demonstrate user
-            interface architecture.
-          </p>
-        </section>
+        {resolveDataMode() === "sample" ? (
+          <section>
+            <h2 className="text-lg font-semibold text-foreground">
+              Sample preview records
+            </h2>
+            <p className="mt-2">
+              When displaying illustrative preview records, all listed
+              companies, roles, schedules, and{" "}
+              <code className="font-mono">.example</code> links are clearly
+              badged placeholders.
+            </p>
+          </section>
+        ) : null}
       </div>
     </article>
   );

@@ -18,6 +18,9 @@ export default async function AdminEditCompanyPage({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)) {
+    notFound();
+  }
   const { session, supabase } = await requireAdminPageAccess();
 
   const [company, reference] = await Promise.all([

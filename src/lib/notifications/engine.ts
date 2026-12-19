@@ -349,8 +349,8 @@ export async function processNotifications(
 
     // Respect opt-in toggles strictly
     if (options.mode === "immediate" && !sub.notifyImmediate) continue;
-    if (options.mode === "daily_digest" && !sub.notifyDaily && sub.frequency !== "daily") continue;
-    if (options.mode === "weekly_digest" && !sub.notifyWeekly && sub.frequency !== "weekly") continue;
+    if (options.mode === "daily_digest" && !sub.notifyDaily) continue;
+    if (options.mode === "weekly_digest" && !sub.notifyWeekly) continue;
     if (options.mode === "deadline_reminders" && !sub.notifyDeadlines) continue;
     if (
       options.mode === "company_alerts" &&

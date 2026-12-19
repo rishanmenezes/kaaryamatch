@@ -7,6 +7,9 @@ project_id = "mdqeqehnnowebeadbnwj"
 [auth]
 enable_signup = false
 additional_redirect_urls = [
+  "https://kaaryamatch.netlify.app/admin/set-password",
+  "https://kaaryamatch.netlify.app/admin/login",
+  "https://kaaryamatch.netlify.app/admin/mfa",
   "http://localhost:3000/admin/set-password",
   "http://localhost:3000/admin/login",
   "http://localhost:3000/admin/mfa",

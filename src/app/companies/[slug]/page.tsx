@@ -44,7 +44,9 @@ export async function generateMetadata({
 
   return {
     title: profile.company.name,
-    description: profile.company.description,
+    description:
+      profile.company.description?.trim() ||
+      `Explore verified Indian job openings, internships, and hiring events from ${profile.company.name}.`,
     alternates: {
       canonical: `/companies/${profile.company.slug}`,
     },
@@ -138,7 +140,7 @@ export default async function CompanyProfilePage({
                   <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
                 </a>
               </Button>
-            ) : careersSafe ? (
+            ) : careersSafe && careersIsExample ? (
               <span className="rounded-md border border-border bg-surface-muted px-3 py-1.5 font-mono text-xs text-foreground-subtle">
                 {getHostnameLabel(careersSafe)} (sample)
               </span>
@@ -191,7 +193,7 @@ export default async function CompanyProfilePage({
             <EmptyState
               className="mt-4"
               title="No active openings linked"
-              description="Check back once new verified listings are ingested from permitted sources."
+              description="Check back once new verified listings are published from permitted sources."
             />
           ) : (
             <div className="mt-4 space-y-3.5">

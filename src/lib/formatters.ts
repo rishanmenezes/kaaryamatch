@@ -116,6 +116,9 @@ export function formatCompensation(comp: Compensation): string {
   }
 
   if (period === "hourly" && (minAmount !== null || maxAmount !== null)) {
+    if (minAmount !== null && maxAmount !== null && minAmount !== maxAmount) {
+      return `₹${inrFormatter.format(minAmount)}–${inrFormatter.format(maxAmount)}/hr`;
+    }
     const single = minAmount ?? maxAmount ?? 0;
     return `₹${inrFormatter.format(single)}/hr`;
   }

@@ -402,6 +402,6 @@ export function analyzeResumeText(
     comparison,
     mode: "heuristic",
     aiStatusNote:
-      "Deterministic heuristic recommendations only. Optional AI enhancement is disabled when no provider API key is configured. Results never guarantee ATS passage or employer shortlisting.",
+      "Deterministic heuristic recommendations computed locally in your browser. Your resume text is never uploaded to external AI services. Results never guarantee ATS passage or employer shortlisting.",
   };
 }

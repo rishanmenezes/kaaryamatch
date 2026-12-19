@@ -570,6 +570,7 @@ async function fetchPublicOpportunities(
     employmentTypes?: EmploymentType[];
     sort?: OpportunityQuery["sort"];
     requireDeadline?: boolean;
+    activeOnly?: boolean;
     limit?: number;
   }
 ): Promise<OpportunityCardView[]> {
@@ -580,7 +581,10 @@ async function fetchPublicOpportunities(
   let req = client
     .from("opportunities")
     .select(OPPORTUNITY_SELECT)
-    .in("status", PUBLIC_STATUSES);
+    .in(
+      "status",
+      options?.activeOnly ? ["published", "closing_soon"] : PUBLIC_STATUSES
+    );
 
   if (options?.ids && options.ids.length > 0) {
     req = req.in("id", options.ids);
@@ -591,7 +595,9 @@ async function fetchPublicOpportunities(
   }
 
   if (options?.requireDeadline) {
-    req = req.not("application_deadline", "is", null);
+    req = req
+      .not("application_deadline", "is", null)
+      .gte("application_deadline", new Date().toISOString());
   }
 
   if (!options?.ids) {
@@ -740,6 +746,8 @@ export function createSupabaseDataContext(): DataContext {
 
       async matchPersonalized(request) {
         const CHUNK_SIZE = 500;
+        // Postgres search_public_opportunities clamps p_limit to 50 rows per call.
+        const RPC_CHUNK_SIZE = 50;
         const pageSize = Math.max(1, Math.min(24, request.pageSize || 8));
 
         // Always know exact total published count (anonymous RLS read-only)
@@ -753,11 +761,15 @@ export function createSupabaseDataContext(): DataContext {
         let truncated = false;
 
         if (request.hasActiveSearchFilters) {
-          // Stage 1A: Reuse search_public_opportunities RPC in chunks to collect matching IDs
+          // Stage 1A: Reuse search_public_opportunities RPC in 50-row chunks to match RPC clamp
           const matchedIds: string[] = [];
           let totalMatchingFilter = 0;
 
-          for (let offset = 0; offset < MAX_FULL_DATABASE_MATCH_SCAN; offset += CHUNK_SIZE) {
+          for (
+            let offset = 0;
+            offset < MAX_FULL_DATABASE_MATCH_SCAN;
+            offset += RPC_CHUNK_SIZE
+          ) {
             const { data: rpcRows, error: rpcError } = await client.rpc(
               "search_public_opportunities",
               {
@@ -779,16 +791,21 @@ export function createSupabaseDataContext(): DataContext {
                 p_category: request.query.category || null,
                 p_posted_within: request.query.postedWithin || null,
                 p_sort: "recent",
-                p_limit: CHUNK_SIZE,
+                p_limit: RPC_CHUNK_SIZE,
                 p_offset: offset,
               }
             );
-            if (rpcError || !rpcRows) break;
+            if (rpcError || !rpcRows) {
+              if (rpcError) {
+                console.error("Supabase matchPersonalized RPC error:", rpcError.code);
+              }
+              break;
+            }
             const rows = rpcRows as Array<{ id: string; total_count: number }>;
             if (rows.length === 0) break;
             if (offset === 0) totalMatchingFilter = Number(rows[0]?.total_count ?? 0);
             matchedIds.push(...rows.map((r) => r.id));
-            if (rows.length < CHUNK_SIZE || matchedIds.length >= totalMatchingFilter) break;
+            if (rows.length < RPC_CHUNK_SIZE || matchedIds.length >= totalMatchingFilter) break;
           }
 
           truncated = totalMatchingFilter > matchedIds.length;
@@ -956,6 +973,7 @@ export function createSupabaseDataContext(): DataContext {
         return fetchPublicOpportunities(client, {
           sort: "deadline",
           requireDeadline: true,
+          activeOnly: true,
           limit,
         });
       },
@@ -964,7 +982,7 @@ export function createSupabaseDataContext(): DataContext {
         const { data, error } = await client
           .from("opportunities")
           .select("slug")
-          .in("status", PUBLIC_STATUSES)
+          .in("status", ["published", "closing_soon"])
           .limit(500);
         if (error || !data) return [];
         return data.map((row) => row.slug as string);
@@ -993,7 +1011,7 @@ export function createSupabaseDataContext(): DataContext {
             client
               .from("opportunities")
               .select("company_id")
-              .in("status", PUBLIC_STATUSES),
+              .in("status", ["published", "closing_soon"]),
             client.from("hiring_events").select("company_id"),
           ]);
 
@@ -1087,9 +1105,19 @@ export function createSupabaseDataContext(): DataContext {
       },
 
       async listAllSlugs() {
+        const { data: activeOpps, error: oppErr } = await client
+          .from("opportunities")
+          .select("company_id")
+          .in("status", ["published", "closing_soon"])
+          .limit(2000);
+        if (oppErr || !activeOpps || activeOpps.length === 0) return [];
+        const companyIds = Array.from(
+          new Set(activeOpps.map((r) => r.company_id as string).filter(Boolean))
+        ).slice(0, 500);
         const { data, error } = await client
           .from("companies")
           .select("slug")
+          .in("id", companyIds)
           .limit(500);
         if (error || !data) return [];
         return data.map((row) => row.slug as string);
@@ -1132,7 +1160,14 @@ export function createSupabaseDataContext(): DataContext {
 
       async getUpcoming(limit) {
         const all = await this.list();
-        return all.slice(0, limit);
+        const nowMs = Date.now();
+        return all
+          .filter((e) => {
+            const endOrStart = e.event.endsAt ?? e.event.startsAt;
+            const ms = new Date(endOrStart).getTime();
+            return Number.isFinite(ms) && ms >= nowMs;
+          })
+          .slice(0, limit);
       },
     },
 

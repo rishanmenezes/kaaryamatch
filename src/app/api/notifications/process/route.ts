@@ -35,10 +35,7 @@ export async function POST(request: Request) {
   const secCfg = getNotificationSecurityConfig();
   if (!secCfg.hasCronSecret || !secCfg.cronSecret) {
     return NextResponse.json(
-      {
-        error:
-          "Scheduled notification processing is disabled until NOTIFICATION_CRON_SECRET is configured.",
-      },
+      { error: "Notification processing is currently disabled." },
       { status: 503, headers: { "Cache-Control": "no-store" } }
     );
   }
@@ -55,10 +52,7 @@ export async function POST(request: Request) {
   const store = createSupabaseNotificationEngineStore();
   if (!store) {
     return NextResponse.json(
-      {
-        error:
-          "SUPABASE_SERVICE_ROLE_KEY is required on the server to process notifications.",
-      },
+      { error: "Notification processing service is currently unavailable." },
       { status: 503, headers: { "Cache-Control": "no-store" } }
     );
   }
@@ -83,24 +77,45 @@ export async function POST(request: Request) {
   }
 
   const dataCtx = getDataContext();
-  const opportunitiesRes = await dataCtx.opportunities.search({
+  const isDeadlineMode = parsed.data.mode === "deadline_reminders";
+  const collected: Awaited<ReturnType<typeof dataCtx.opportunities.search>>["items"] = [];
+  const baseQuery = {
     ...createEmptyOpportunityQuery(),
     postedWithin:
       parsed.data.mode === "weekly_digest"
-        ? "7d"
-        : parsed.data.mode === "deadline_reminders"
-          ? ""
-          : "24h",
-    page: 1,
-    pageSize: 100,
-  });
+        ? ("7d" as const)
+        : isDeadlineMode
+          ? ("" as const)
+          : ("24h" as const),
+    sort: isDeadlineMode ? ("deadline" as const) : ("recent" as const),
+    pageSize: 50,
+  };
+
+  for (let page = 1; page <= 10; page += 1) {
+    const pageRes = await dataCtx.opportunities.search({ ...baseQuery, page });
+    collected.push(...pageRes.items);
+    if (page >= pageRes.totalPages || pageRes.items.length < 50) break;
+  }
+
+  const nowMs = Date.now();
+  const windowEndMs = nowMs + parsed.data.deadlineWindowDays * 24 * 60 * 60 * 1000;
+  const opportunitiesForMode = isDeadlineMode
+    ? collected.filter((o) => {
+        if (o.status === "closed" || o.status === "expired" || o.status === "archived") {
+          return false;
+        }
+        if (!o.applicationDeadline) return false;
+        const dMs = new Date(o.applicationDeadline).getTime();
+        return Number.isFinite(dMs) && dMs >= nowMs && dMs <= windowEndMs;
+      })
+    : collected;
 
   const provider = getConfiguredEmailProvider();
   const result = await processNotifications({
     siteName: siteConfig.name,
     siteUrl: siteConfig.url,
     mode: parsed.data.mode,
-    opportunities: opportunitiesRes.items,
+    opportunities: opportunitiesForMode,
     store,
     provider,
     deadlineWindowDays: parsed.data.deadlineWindowDays,

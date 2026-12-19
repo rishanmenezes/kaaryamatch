@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
-import { Bell, Building2, ShieldCheck } from "lucide-react";
+import Link from "next/link";
+import { ArrowRight, Bell, Building2, ShieldCheck } from "lucide-react";
 import { getAiExtractionConfig } from "@/lib/env";
 import { Badge } from "@/components/ui/badge";
 import { ReadinessChecklist } from "@/components/tools/readiness-checklist";
@@ -15,12 +16,6 @@ export const metadata: Metadata = {
 };
 
 const plannedTools = [
-  {
-    title: "Government & PSU Notice Calendar Export",
-    description:
-      "Export upcoming exam windows, walk-in interview dates, and application close timestamps as standard .ics calendar files.",
-    icon: Bell,
-  },
   {
     title: "Official Domain Verification Helper",
     description:
@@ -95,12 +90,31 @@ export default function CareerToolsPage() {
         </h2>
         <p className="mt-1 text-sm text-foreground-muted">
           Remaining lightweight candidate helpers scoped for future releases.
-          Eligibility matching, resume checks, skills gap analysis, and side-by-side
-          comparison are already available above and on{" "}
-          <span className="font-medium text-foreground">/jobs</span>.
+          Calendar <code className="font-mono text-xs">.ics</code> export is
+          already live on the Hiring Calendar, and eligibility matching lives on
+          Jobs.
         </p>
 
         <div className="mt-5 grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
+          <Link
+            href="/hiring-calendar"
+            className="group flex flex-col rounded-lg border border-accent-border/70 bg-surface p-5 transition-colors hover:border-accent"
+          >
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex h-9 w-9 items-center justify-center rounded-md border border-accent-border bg-accent-soft text-accent">
+                <Bell className="h-4 w-4" aria-hidden="true" />
+              </div>
+              <Badge variant="accent">Available</Badge>
+            </div>
+            <h3 className="mt-4 flex items-center gap-1.5 text-sm font-semibold text-foreground group-hover:text-accent">
+              <span>Hiring Calendar Export (.ics)</span>
+              <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+            </h3>
+            <p className="mt-1.5 text-xs leading-relaxed text-foreground-muted">
+              Export upcoming exam windows, walk-in interview dates, and
+              application close timestamps as standard .ics calendar files.
+            </p>
+          </Link>
           {plannedTools.map((tool) => {
             const Icon = tool.icon;
             return (

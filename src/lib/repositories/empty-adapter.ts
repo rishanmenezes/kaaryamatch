@@ -8,13 +8,31 @@ import type {
   ReferenceDataRepository,
 } from "@/lib/repositories/types";
 
+const REGION_BY_SLUG: Record<string, Location["region"]> = {
+  bengaluru: "South",
+  hyderabad: "South",
+  chennai: "South",
+  kochi: "South",
+  coimbatore: "South",
+  pune: "West",
+  mumbai: "West",
+  ahmedabad: "West",
+  "delhi-ncr": "North",
+  noida: "North",
+  gurugram: "North",
+  jaipur: "North",
+  kolkata: "East",
+  indore: "Central",
+  "remote-india": "Pan-India",
+};
+
 const staticLocations: Location[] = siteConfig.popularLocations.map((loc, index) => ({
   id: `loc-${index + 1}`,
   slug: loc.slug,
   city: loc.name,
   state: loc.state,
   country: "IN",
-  region: loc.slug === "remote-india" ? "Pan-India" : "South",
+  region: REGION_BY_SLUG[loc.slug] ?? "Pan-India",
   isRemoteProxy: loc.slug === "remote-india",
 }));
 

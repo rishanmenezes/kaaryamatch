@@ -146,6 +146,7 @@ export async function safeProviderFetchJson(
         body: options.body,
         signal: controller.signal,
         cache: "no-store",
+        redirect: "error",
       });
 
       clearTimeout(timer);
