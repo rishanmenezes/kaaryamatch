@@ -118,7 +118,11 @@ export default async function AdminEditJobPage({
       </div>
 
       <div className="mt-6 space-y-6">
-        <OpportunityForm initial={record} reference={reference} />
+        <OpportunityForm
+          initial={record}
+          reference={reference}
+          canDelete={session.role === "super_admin"}
+        />
 
         <WorkplaceLocationPanel
           opportunityId={record.id}

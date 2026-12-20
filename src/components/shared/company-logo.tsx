@@ -1,7 +1,6 @@
 "use client";
 
 import * as React from "react";
-import { Building2 } from "lucide-react";
 import { cn, isSafeExternalUrl } from "@/lib/utils";
 
 interface CompanyLogoProps {
@@ -12,16 +11,32 @@ interface CompanyLogoProps {
 }
 
 const sizeClasses = {
-  sm: "h-7 w-7 rounded-sm",
-  md: "h-10 w-10 rounded-md",
-  lg: "h-14 w-14 rounded-lg",
+  sm: "h-7 w-7 rounded-sm text-[11px]",
+  md: "h-10 w-10 rounded-md text-xs",
+  lg: "h-14 w-14 rounded-lg text-base",
 } as const;
 
-const iconClasses = {
-  sm: "h-3.5 w-3.5",
-  md: "h-5 w-5",
-  lg: "h-6 w-6",
-} as const;
+const AVATAR_TONES = [
+  "bg-accent-soft text-accent border-accent-border",
+  "bg-surface-muted text-foreground border-border-strong",
+] as const;
+
+function getCompanyMonogram(name: string): string {
+  const cleaned = name.replace(/\(.*?\)/g, "").trim();
+  const words = cleaned.split(/\s+/).filter(Boolean);
+  if (words.length === 0) return "?";
+  if (words.length === 1) return words[0]!.slice(0, 1).toUpperCase();
+  if (words.length >= 3 && /\bweb services\b/i.test(cleaned)) return "AW";
+  return `${words[0]![0] ?? ""}${words[1]![0] ?? ""}`.toUpperCase();
+}
+
+function getToneClass(name: string): string {
+  let hash = 0;
+  for (let i = 0; i < name.length; i += 1) {
+    hash = (hash * 31 + name.charCodeAt(i)) >>> 0;
+  }
+  return AVATAR_TONES[hash % AVATAR_TONES.length]!;
+}
 
 export function CompanyLogo({
   name,
@@ -31,14 +46,18 @@ export function CompanyLogo({
 }: CompanyLogoProps) {
   const [failed, setFailed] = React.useState(false);
   const validUrl = isSafeExternalUrl(logoUrl) ? logoUrl : null;
+  const monogram = getCompanyMonogram(name);
+  const toneClass = getToneClass(name);
 
   return (
     <div
       className={cn(
-        "flex shrink-0 items-center justify-center overflow-hidden border border-border bg-surface-muted text-foreground-subtle",
+        "flex shrink-0 items-center justify-center overflow-hidden border font-semibold tracking-tight select-none",
+        validUrl && !failed ? "border-border bg-white" : toneClass,
         sizeClasses[size],
         className
       )}
+      aria-label={validUrl && !failed ? undefined : `${name} monogram`}
     >
       {validUrl && !failed ? (
         // eslint-disable-next-line @next/next/no-img-element
@@ -51,7 +70,7 @@ export function CompanyLogo({
           onError={() => setFailed(true)}
         />
       ) : (
-        <Building2 className={iconClasses[size]} aria-hidden="true" />
+        <span aria-hidden="true">{monogram}</span>
       )}
     </div>
   );

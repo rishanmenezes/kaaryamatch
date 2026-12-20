@@ -67,6 +67,7 @@ import { AppSelect } from "@/components/ui/select";
 interface OpportunityFormProps {
   initial?: AdminOpportunityDetailRecord | null;
   reference: AdminReferenceBundle;
+  canDelete?: boolean;
 }
 
 const COMP_KINDS: Array<{ value: CompensationKind; label: string }> = [
@@ -88,7 +89,11 @@ function toDateInputValue(iso: string | null | undefined): string {
   return iso.slice(0, 10);
 }
 
-export function OpportunityForm({ initial, reference }: OpportunityFormProps) {
+export function OpportunityForm({
+  initial,
+  reference,
+  canDelete = false,
+}: OpportunityFormProps) {
   const router = useRouter();
 
   const [companyId, setCompanyId] = React.useState(
@@ -254,6 +259,7 @@ export function OpportunityForm({ initial, reference }: OpportunityFormProps) {
 
   const [submitting, setSubmitting] = React.useState(false);
   const [deleteDialogOpen, setDeleteDialogOpen] = React.useState(false);
+  const [deleteReason, setDeleteReason] = React.useState("");
   const [deleting, setDeleting] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
   const [success, setSuccess] = React.useState<string | null>(null);
@@ -1216,16 +1222,19 @@ export function OpportunityForm({ initial, reference }: OpportunityFormProps) {
           >
             Back to list
           </Button>
-          {initial ? (
+          {initial && canDelete && initial.status === "draft" ? (
             <Button
               type="button"
               variant="ghost"
               disabled={submitting || deleting}
-              onClick={() => setDeleteDialogOpen(true)}
+              onClick={() => {
+                setDeleteReason("");
+                setDeleteDialogOpen(true);
+              }}
               className="text-danger hover:bg-danger-soft hover:text-danger"
             >
               <Trash2 className="h-4 w-4" aria-hidden="true" />
-              <span>Delete</span>
+              <span>Delete draft</span>
             </Button>
           ) : null}
         </div>
@@ -1266,17 +1275,27 @@ export function OpportunityForm({ initial, reference }: OpportunityFormProps) {
         </div>
       </div>
 
-      {initial ? (
+      {initial && canDelete && initial.status === "draft" ? (
         <Dialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
           <DialogContent className="max-w-md">
             <DialogHeader>
-              <DialogTitle>Delete opportunity permanently?</DialogTitle>
+              <DialogTitle>Delete draft permanently?</DialogTitle>
               <DialogDescription>
-                This permanently deletes “{initial.title}” along with its source
-                references, skills, locations, and status history. This cannot be
-                undone.
+                Only draft opportunities can be permanently deleted. An audit
+                record of “{initial.title}” (company, reference IDs, actor, and
+                timestamp) will be preserved.
               </DialogDescription>
             </DialogHeader>
+            <div className="space-y-1.5">
+              <Label htmlFor="delete-opp-reason">Reason (optional)</Label>
+              <Input
+                id="delete-opp-reason"
+                value={deleteReason}
+                onChange={(e) => setDeleteReason(e.target.value)}
+                placeholder="e.g. Duplicate draft created by mistake"
+                maxLength={300}
+              />
+            </div>
             <DialogFooter>
               <Button
                 type="button"
@@ -1293,11 +1312,11 @@ export function OpportunityForm({ initial, reference }: OpportunityFormProps) {
                 onClick={async () => {
                   setDeleting(true);
                   setError(null);
-                  const res = await deleteOpportunityAction(initial.id);
+                  const res = await deleteOpportunityAction(initial.id, deleteReason);
                   setDeleting(false);
                   if (!res.ok) {
                     setDeleteDialogOpen(false);
-                    setError(res.error ?? "Failed to delete opportunity.");
+                    setError(res.error ?? "Failed to delete draft opportunity.");
                     return;
                   }
                   setDeleteDialogOpen(false);
@@ -1305,7 +1324,7 @@ export function OpportunityForm({ initial, reference }: OpportunityFormProps) {
                   router.refresh();
                 }}
               >
-                {deleting ? "Deleting…" : "Delete permanently"}
+                {deleting ? "Deleting…" : "Delete draft"}
               </Button>
             </DialogFooter>
           </DialogContent>

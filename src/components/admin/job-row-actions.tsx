@@ -27,6 +27,7 @@ interface JobRowActionsProps {
   slug: string;
   status: OpportunityStatus;
   needsReverification: boolean;
+  canDelete?: boolean;
 }
 
 export function JobRowActions({
@@ -34,6 +35,7 @@ export function JobRowActions({
   slug,
   status,
   needsReverification,
+  canDelete = false,
 }: JobRowActionsProps) {
   const router = useRouter();
   const [busy, setBusy] = React.useState(false);
@@ -41,6 +43,7 @@ export function JobRowActions({
   const [closeDialogOpen, setCloseDialogOpen] = React.useState(false);
   const [closeReason, setCloseReason] = React.useState("");
   const [deleteDialogOpen, setDeleteDialogOpen] = React.useState(false);
+  const [deleteReason, setDeleteReason] = React.useState("");
 
   const isPublic =
     status === "published" || status === "closing_soon" || status === "closed";
@@ -87,13 +90,14 @@ export function JobRowActions({
   async function handleConfirmDelete() {
     setBusy(true);
     setActionError(null);
-    const res = await deleteOpportunityAction(id);
+    const res = await deleteOpportunityAction(id, deleteReason);
     setBusy(false);
     if (!res.ok) {
       setActionError(res.error ?? "Could not delete listing.");
       return;
     }
     setDeleteDialogOpen(false);
+    setDeleteReason("");
     router.refresh();
   }
 
@@ -147,21 +151,24 @@ export function JobRowActions({
           )}
         </Button>
 
-        <Button
-          type="button"
-          variant="ghost"
-          size="icon"
-          disabled={busy}
-          onClick={() => {
-            setActionError(null);
-            setDeleteDialogOpen(true);
-          }}
-          title="Delete listing permanently"
-          aria-label="Delete listing permanently"
-          className="text-foreground-subtle hover:text-danger"
-        >
-          <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
-        </Button>
+        {canDelete && status === "draft" ? (
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon"
+            disabled={busy}
+            onClick={() => {
+              setActionError(null);
+              setDeleteReason("");
+              setDeleteDialogOpen(true);
+            }}
+            title="Delete draft permanently"
+            aria-label="Delete draft permanently"
+            className="text-foreground-subtle hover:text-danger"
+          >
+            <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+          </Button>
+        ) : null}
 
         {status === "draft" ? (
           <Button
@@ -259,14 +266,23 @@ export function JobRowActions({
       <Dialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
         <DialogContent className="max-w-md">
           <DialogHeader>
-            <DialogTitle>Delete opportunity permanently?</DialogTitle>
+            <DialogTitle>Delete draft permanently?</DialogTitle>
             <DialogDescription>
-              This removes the listing along with its source references, skills,
-              locations, and status history. Linked intake records will remain
-              without a linked listing. This cannot be undone — use Close or
-              Archive if you want to keep history.
+              Only draft opportunities can be permanently deleted. An audit
+              record of the title, company, reference IDs, actor, and timestamp
+              will be preserved. Linked intake records remain intact.
             </DialogDescription>
           </DialogHeader>
+          <div className="space-y-1.5">
+            <Label htmlFor={`delete-reason-${id}`}>Reason (optional)</Label>
+            <Input
+              id={`delete-reason-${id}`}
+              value={deleteReason}
+              onChange={(e) => setDeleteReason(e.target.value)}
+              placeholder="e.g. Duplicate draft created by mistake"
+              maxLength={300}
+            />
+          </div>
           {actionError ? (
             <p role="alert" className="text-xs text-danger">
               {actionError}
@@ -287,7 +303,7 @@ export function JobRowActions({
               onClick={() => void handleConfirmDelete()}
               className="bg-danger text-white hover:bg-danger/90"
             >
-              {busy ? "Deleting…" : "Delete permanently"}
+              {busy ? "Deleting…" : "Delete draft"}
             </Button>
           </DialogFooter>
         </DialogContent>

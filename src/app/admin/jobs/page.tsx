@@ -172,6 +172,7 @@ export default async function AdminJobsPage({
                         slug={job.slug}
                         status={job.status}
                         needsReverification={job.needsReverification}
+                        canDelete={session.role === "super_admin"}
                       />
                     </td>
                   </tr>

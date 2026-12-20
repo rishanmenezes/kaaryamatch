@@ -123,6 +123,7 @@ export function IntakeWorkspace({
   >(null);
   const [confirmFields, setConfirmFields] = React.useState<string[]>([]);
   const [duplicates, setDuplicates] = React.useState<DuplicateMatchCandidate[]>([]);
+  const [intakeWarnings, setIntakeWarnings] = React.useState<string[]>([]);
   const [decisionReason, setDecisionReason] = React.useState("");
 
   // Conversion preview
@@ -211,6 +212,7 @@ export function IntakeWorkspace({
     setEvidenceMap(null);
     setConfirmFields([]);
     setDuplicates([]);
+    setIntakeWarnings([]);
     setExtractionResult(null);
     setEditingStatus(null);
     setConvertSummary("");
@@ -301,14 +303,19 @@ export function IntakeWorkspace({
       return;
     }
 
-    const { intakeId, extraction, duplicateMatches } = res.data;
+    const { intakeId, extraction, duplicateMatches, intakeDuplicateWarnings } = res.data;
     setEditingId(intakeId);
-    setEditingStatus(duplicateMatches.length > 0 ? "duplicate_flagged" : "awaiting_review");
+    setEditingStatus(
+      duplicateMatches.length > 0 || intakeDuplicateWarnings.length > 0
+        ? "duplicate_flagged"
+        : "awaiting_review"
+    );
     setExtractionResult(extraction);
     setExtractedSnapshot(extraction.data as unknown as Record<string, unknown>);
     setEvidenceMap(extraction.data.evidence);
     setConfirmFields(extraction.data.fieldsNeedingConfirmation);
     setDuplicates(duplicateMatches);
+    setIntakeWarnings(intakeDuplicateWarnings);
 
     // Populate empty fields ONLY (never overwrite manual admin entries)
     if (!title && extraction.data.position.title) {
@@ -334,7 +341,9 @@ export function IntakeWorkspace({
     }
 
     setSuccess(
-      `Extraction completed (${extraction.mode === "ai" ? `AI-assisted · ${extraction.model}` : "Rule-based extraction"}). Review fields before saving.`
+      intakeDuplicateWarnings.length > 0
+        ? `Extraction completed, with ${intakeDuplicateWarnings.length} possible duplicate intake record(s) flagged below.`
+        : `Extraction completed (${extraction.mode === "ai" ? `AI-assisted · ${extraction.model}` : "Rule-based extraction"}). Review fields before saving.`
     );
     router.refresh();
   }
@@ -867,6 +876,30 @@ export function IntakeWorkspace({
           </Button>
         </div>
       </section>
+
+      {intakeWarnings.length > 0 ? (
+        <section
+          role="alert"
+          className="rounded-lg border border-warning-border bg-warning-soft/60 p-4 text-xs"
+        >
+          <div className="flex items-start gap-2">
+            <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-warning" aria-hidden="true" />
+            <div className="space-y-1">
+              <p className="font-semibold text-foreground">
+                Possible duplicate intake record{intakeWarnings.length === 1 ? "" : "s"} in queue
+              </p>
+              <p className="text-foreground-muted">
+                Review existing saved intake records before converting this entry to avoid creating two separate listings for the same requisition.
+              </p>
+              <ul className="list-disc space-y-0.5 pl-4 text-foreground-muted">
+                {intakeWarnings.map((w, i) => (
+                  <li key={i}>{w}</li>
+                ))}
+              </ul>
+            </div>
+          </div>
+        </section>
+      ) : null}
 
       {/* Duplicate Warning & Auditable Decisions */}
       {duplicates.length > 0 ? (

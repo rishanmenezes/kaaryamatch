@@ -1580,6 +1580,7 @@ export async function runIntakeExtractionAction(
     intakeId: string;
     extraction: ExtractionExecutionResult;
     duplicateMatches: DuplicateMatchCandidate[];
+    intakeDuplicateWarnings: string[];
   }>
 > {
   const guard = await requireAdminActionAccess(["super_admin", "curator"]);
@@ -1620,23 +1621,66 @@ export async function runIntakeExtractionAction(
 
   // Duplicate check using both header values and extracted signals.
   const records = await listDuplicateProbeRecords(supabase);
-  const duplicateMatches = findPotentialDuplicates(
-    {
-      companyId: input.companyId,
-      companyName: input.proposedCompanyName ?? extraction.data.company.name,
-      title: input.title ?? extraction.data.position.title ?? "",
-      locationIds: input.locationIds,
-      employmentType: input.employmentType ?? extraction.data.position.employmentType,
-      descriptionText: input.rawDescription,
-      externalJobId: input.externalJobId ?? extraction.data.application.externalJobId,
-      sourceUrl: input.sourceUrl,
-      applicationUrl: input.officialApplicationUrl,
-    },
-    records
+  const probeInput = {
+    companyId: input.companyId,
+    companyName: input.proposedCompanyName ?? extraction.data.company.name,
+    title: input.title ?? extraction.data.position.title ?? "",
+    locationIds: input.locationIds,
+    employmentType: input.employmentType ?? extraction.data.position.employmentType,
+    descriptionText: input.rawDescription,
+    externalJobId: input.externalJobId ?? extraction.data.application.externalJobId,
+    sourceUrl: input.sourceUrl,
+    applicationUrl: input.officialApplicationUrl,
+  };
+  const duplicateMatches = findPotentialDuplicates(probeInput, records);
+
+  // Cross-intake duplicate check: warn if another active intake record looks identical
+  // (separate from canonical opportunities so attach_source only targets opportunities).
+  const { data: siblingIntakes } = await supabase
+    .from("job_intake_records")
+    .select(
+      "id, title, company_id, proposed_company_name, external_job_id, source_url, official_application_url, intake_status, employment_type, companies ( name )"
+    )
+    .in("intake_status", ["draft_intake", "extracted", "awaiting_review", "duplicate_flagged"])
+    .limit(300);
+
+  const intakeProbeCandidates = ((siblingIntakes ?? []) as unknown as Array<{
+    id: string;
+    title: string | null;
+    company_id: string | null;
+    proposed_company_name: string | null;
+    external_job_id: string | null;
+    source_url: string | null;
+    official_application_url: string | null;
+    employment_type: EmploymentType | null;
+    companies: { name: string } | null;
+  }>)
+    .filter((row) => row.id !== input.id)
+    .map((row) => ({
+      id: row.id,
+      companyId: row.company_id ?? "",
+      companyName: row.companies?.name ?? row.proposed_company_name ?? "",
+      title: row.title ?? "",
+      status: "draft" as OpportunityStatus,
+      employmentType: row.employment_type ?? undefined,
+      locationIds: [] as string[],
+      externalJobIds: row.external_job_id ? [row.external_job_id] : [],
+      urls: [
+        ...(row.source_url ? [row.source_url] : []),
+        ...(row.official_application_url ? [row.official_application_url] : []),
+      ],
+    }));
+
+  const crossIntakeMatches = findPotentialDuplicates(probeInput, intakeProbeCandidates);
+  const intakeDuplicateWarnings = crossIntakeMatches.map(
+    (m) =>
+      `Possible duplicate intake record: "${m.title}" (${m.companyName || "Unknown company"}) — ${m.reasons[0] ?? "similar signals"}`
   );
 
   const nextStatus: IntakeStatus =
-    duplicateMatches.length > 0 ? "duplicate_flagged" : "awaiting_review";
+    duplicateMatches.length > 0 || crossIntakeMatches.length > 0
+      ? "duplicate_flagged"
+      : "awaiting_review";
 
   const intakePayload = {
     title: input.title ?? extraction.data.position.title,
@@ -1711,7 +1755,10 @@ export async function runIntakeExtractionAction(
   });
 
   revalidatePublicCatalog();
-  return { ok: true, data: { intakeId, extraction, duplicateMatches } };
+  return {
+    ok: true,
+    data: { intakeId, extraction, duplicateMatches, intakeDuplicateWarnings },
+  };
 }
 
 export async function resolveIntakeDuplicateAction(
@@ -2176,35 +2223,90 @@ const ACTION_UUID_RE =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export async function deleteOpportunityAction(
-  opportunityId: string
+  opportunityId: string,
+  reason?: string
 ): Promise<ActionResult> {
-  const guard = await requireAdminActionAccess(["super_admin", "curator"]);
+  const guard = await requireAdminActionAccess(["super_admin"]);
   if (!guard.ok) return { ok: false, error: guard.error };
 
   if (!ACTION_UUID_RE.test(opportunityId)) {
     return { ok: false, error: "Invalid opportunity ID." };
   }
 
-  const { supabase } = guard.ctx;
-  const { data: existing } = await supabase
+  const { supabase, session } = guard.ctx;
+  const { data: existing, error: readErr } = await supabase
     .from("opportunities")
-    .select("slug")
+    .select(
+      "id, title, slug, status, company_id, companies ( name ), source_references ( external_job_id )"
+    )
     .eq("id", opportunityId)
     .maybeSingle();
 
-  const { error } = await supabase
-    .from("opportunities")
-    .delete()
-    .eq("id", opportunityId);
+  if (readErr || !existing) {
+    return { ok: false, error: "Opportunity not found." };
+  }
 
-  if (error) {
+  const currentStatus = existing.status as OpportunityStatus;
+  if (currentStatus !== "draft") {
     return {
       ok: false,
-      error: formatAdminDbError(error, "Failed to delete opportunity."),
+      error:
+        "Only draft opportunities can be permanently deleted. Use Close or Archive for published, closing, closed, or archived listings to preserve history.",
     };
   }
 
-  const extraPaths = existing?.slug
+  const joinedCompany = existing.companies as unknown as { name: string } | null;
+  const joinedRefs = (existing.source_references ?? []) as unknown as Array<{
+    external_job_id: string | null;
+  }>;
+  const externalJobIds = Array.from(
+    new Set(
+      joinedRefs
+        .map((r) => r.external_job_id?.trim())
+        .filter((v): v is string => Boolean(v))
+    )
+  );
+  const cleanReason = reason?.trim().slice(0, 300) || null;
+
+  // Preserve an append-only deletion audit record before removing the draft row.
+  const { error: auditErr } = await supabase
+    .from("opportunity_deletion_audit")
+    .insert({
+      opportunity_id: existing.id as string,
+      title: existing.title as string,
+      slug: existing.slug as string,
+      company_id: (existing.company_id as string | null) ?? null,
+      company_name: joinedCompany?.name ?? "Unknown company",
+      former_status: currentStatus,
+      external_job_ids: externalJobIds,
+      reason: cleanReason,
+      deleted_by_admin_id: session.adminId,
+    });
+
+  if (auditErr) {
+    return {
+      ok: false,
+      error: formatAdminDbError(
+        auditErr,
+        "Deletion aborted because the audit record could not be saved."
+      ),
+    };
+  }
+
+  const { error: deleteErr } = await supabase
+    .from("opportunities")
+    .delete()
+    .eq("id", opportunityId)
+    .eq("status", "draft");
+
+  if (deleteErr) {
+    return {
+      ok: false,
+      error: formatAdminDbError(deleteErr, "Failed to delete draft opportunity."),
+    };
+  }
+
+  const extraPaths = existing.slug
     ? [`/opportunities/${existing.slug as string}`]
     : [];
   revalidatePublicCatalog(extraPaths);
