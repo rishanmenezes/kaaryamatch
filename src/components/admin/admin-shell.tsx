@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import Link from "next/link";
+import Link, { useLinkStatus } from "next/link";
 import { usePathname } from "next/navigation";
 import {
   Briefcase,
@@ -12,6 +12,7 @@ import {
   Inbox,
   LayoutDashboard,
   Link2,
+  Loader2,
   LogOut,
   Mail,
   Menu,
@@ -56,6 +57,37 @@ function isNavActive(pathname: string, href: string, exact: boolean): boolean {
   return pathname === href || pathname.startsWith(`${href}/`);
 }
 
+function formatAdminRole(role: AdminRole): string {
+  switch (role) {
+    case "super_admin":
+      return "Super admin";
+    case "curator":
+      return "Curator";
+    case "reviewer":
+      return "Reviewer";
+  }
+}
+
+function AdminNavLinkContent({
+  label,
+  icon: Icon,
+}: {
+  label: string;
+  icon: React.ComponentType<{ className?: string; "aria-hidden"?: boolean }>;
+}) {
+  const { pending } = useLinkStatus();
+  return (
+    <>
+      {pending ? (
+        <Loader2 className="h-4 w-4 shrink-0 animate-spin text-accent" aria-hidden={true} />
+      ) : (
+        <Icon className="h-4 w-4 shrink-0" aria-hidden={true} />
+      )}
+      <span className={pending ? "text-foreground" : undefined}>{label}</span>
+    </>
+  );
+}
+
 function SidebarNavLinks({
   pathname,
   asSheetClose,
@@ -66,7 +98,6 @@ function SidebarNavLinks({
   return (
     <nav aria-label="Admin navigation" className="space-y-1">
       {ADMIN_NAV.map((item) => {
-        const Icon = item.icon;
         const active = isNavActive(pathname, item.href, item.exact);
         const linkEl = (
           <Link
@@ -79,8 +110,7 @@ function SidebarNavLinks({
                 : "border border-transparent text-foreground-muted hover:bg-muted hover:text-foreground"
             )}
           >
-            <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
-            <span>{item.label}</span>
+            <AdminNavLinkContent label={item.label} icon={item.icon} />
           </Link>
         );
 
@@ -139,8 +169,8 @@ export function AdminShell({ email, role, children }: AdminShellProps) {
                 <Shield className="h-3 w-3 text-accent" aria-hidden="true" />
                 Signed in
               </span>
-              <Badge variant="outline" className="text-[10px] uppercase">
-                {role.replace("_", " ")}
+              <Badge variant="outline" className="text-[10px]">
+                {formatAdminRole(role)}
               </Badge>
             </div>
             <p className="mt-1 truncate font-mono text-xs text-foreground">
@@ -183,7 +213,7 @@ export function AdminShell({ email, role, children }: AdminShellProps) {
                     <BrandWordmark markClassName="h-6 w-6" textClassName="text-base" />
                   </SheetTitle>
                   <SheetDescription className="truncate font-mono text-[11px]">
-                    {email} ({role})
+                    {email} · {formatAdminRole(role)}
                   </SheetDescription>
                 </SheetHeader>
                 <div className="flex-1 overflow-y-auto p-4">

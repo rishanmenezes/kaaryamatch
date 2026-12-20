@@ -280,8 +280,8 @@ export function IntegrationBoardsPanel({
           </h2>
         </div>
         <p className="mt-1 text-xs text-foreground-muted">
-          Secrets live strictly in server environment variables and are never
-          stored in PostgreSQL or sent to browser code.
+          Credentials are kept server-side only and are never saved in the
+          database or sent to the browser.
         </p>
         <div className="mt-3 grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
           {credentials.map((cred) => (
@@ -641,8 +641,8 @@ export function IntegrationBoardsPanel({
         <div className="mt-4 space-y-2.5 rounded-md border border-border bg-surface-muted/50 p-4 text-xs">
           {selectedCred?.requiresCredentials && !selectedCred.configured ? (
             <p className="font-medium text-warning">
-              Server credentials missing ({selectedCred.envHint}). Configuration
-              will be saved as paused / awaiting credentials.
+              This provider is not currently connected. Configuration will be
+              saved as paused until access is enabled.
             </p>
           ) : null}
 

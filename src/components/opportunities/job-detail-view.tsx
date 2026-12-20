@@ -884,12 +884,12 @@ export function JobDetailView({ detail }: JobDetailViewProps) {
                     <p className="flex items-start gap-1.5 text-[11px] leading-relaxed text-warning">
                       <Info className="mt-0.5 h-3 w-3 shrink-0" aria-hidden="true" />
                       <span>
-                        Inactive placeholder URL (
+                        Sample preview link (
                         <span className="font-mono">
                           {officialHostLabel}
                         </span>
-                        ). Real listings open the verified employer or official
-                        application destination directly.
+                        ). Published listings open the official application
+                        page directly.
                       </span>
                     </p>
                   </div>

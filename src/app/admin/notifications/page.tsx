@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { requireAdminPageAccess } from "@/lib/admin-auth";
 import { getAlertServiceStatus } from "@/lib/notifications/supabase-store";
 import { maskEmailForLog } from "@/lib/notifications/tokens";
+import { AdminShell } from "@/components/admin/admin-shell";
 import {
   NotificationsAdminPanel,
   type NotificationsAdminData,
@@ -23,12 +24,9 @@ export default async function AdminNotificationsPage() {
   const [
     subsRes,
     eventsRes,
+    eventStatusesRes,
     digestsRes,
     suppressedRes,
-    sentCountRes,
-    failedCountRes,
-    queuedCountRes,
-    testModeCountRes,
     suppressedCountRes,
   ] = await Promise.all([
     supabase
@@ -40,6 +38,9 @@ export default async function AdminNotificationsPage() {
       .order("created_at", { ascending: false })
       .limit(40),
     supabase
+      .from("notification_delivery_events")
+      .select("status"),
+    supabase
       .from("notification_digests")
       .select("id, digest_type, period_key, status, recipient_count, sent_count, failed_count, skipped_count, started_at, finished_at")
       .order("started_at", { ascending: false })
@@ -49,22 +50,6 @@ export default async function AdminNotificationsPage() {
       .select("id, email_normalized, reason, notes, created_at")
       .order("created_at", { ascending: false })
       .limit(30),
-    supabase
-      .from("notification_delivery_events")
-      .select("id", { count: "exact", head: true })
-      .eq("status", "sent"),
-    supabase
-      .from("notification_delivery_events")
-      .select("id", { count: "exact", head: true })
-      .eq("status", "failed"),
-    supabase
-      .from("notification_delivery_events")
-      .select("id", { count: "exact", head: true })
-      .eq("status", "queued"),
-    supabase
-      .from("notification_delivery_events")
-      .select("id", { count: "exact", head: true })
-      .eq("status", "test_mode"),
     supabase
       .from("email_suppression_list")
       .select("id", { count: "exact", head: true }),
@@ -82,6 +67,17 @@ export default async function AdminNotificationsPage() {
     if (st in statusCounts) statusCounts[st] += 1;
   }
 
+  let sentEvents = 0;
+  let failedEvents = 0;
+  let queuedEvents = 0;
+  let testModeEvents = 0;
+  for (const row of eventStatusesRes.data ?? []) {
+    if (row.status === "sent") sentEvents += 1;
+    else if (row.status === "failed") failedEvents += 1;
+    else if (row.status === "queued") queuedEvents += 1;
+    else if (row.status === "test_mode") testModeEvents += 1;
+  }
+
   const data: NotificationsAdminData = {
     stats: {
       active: statusCounts.active,
@@ -89,10 +85,10 @@ export default async function AdminNotificationsPage() {
       paused: statusCounts.paused,
       unsubscribed: statusCounts.unsubscribed,
       bounced: statusCounts.bounced,
-      sentEvents: sentCountRes.count ?? 0,
-      failedEvents: failedCountRes.count ?? 0,
-      queuedEvents: queuedCountRes.count ?? 0,
-      testModeEvents: testModeCountRes.count ?? 0,
+      sentEvents,
+      failedEvents,
+      queuedEvents,
+      testModeEvents,
       suppressedCount: suppressedCountRes.count ?? 0,
     },
     serviceStatus,
@@ -128,5 +124,9 @@ export default async function AdminNotificationsPage() {
     })),
   };
 
-  return <NotificationsAdminPanel data={data} />;
+  return (
+    <AdminShell email={session.email} role={session.role}>
+      <NotificationsAdminPanel data={data} />
+    </AdminShell>
+  );
 }

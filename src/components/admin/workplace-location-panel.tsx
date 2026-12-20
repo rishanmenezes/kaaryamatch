@@ -149,7 +149,8 @@ export function WorkplaceLocationPanel({
 
       {migrationPending ? (
         <p className="mt-3 rounded-md border border-warning/40 bg-warning-soft/50 px-3 py-2 text-xs text-foreground">
-          Apply migration <code className="font-mono">20261220120000_canonical_slugs_and_nearby_locations.sql</code> in Supabase before saving workplace coordinates.
+          Workplace coordinate storage is not enabled in the database yet.
+          Nearby distance search will activate once database setup is complete.
         </p>
       ) : null}
 

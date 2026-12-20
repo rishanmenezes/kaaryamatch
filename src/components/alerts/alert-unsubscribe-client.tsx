@@ -11,7 +11,7 @@ export function AlertUnsubscribeClient({ token }: { token: string }) {
   );
   const [message, setMessage] = React.useState(
     token
-      ? "Click below to unsubscribe immediately. No login is required."
+      ? "Click below to unsubscribe immediately."
       : "No unsubscribe token was provided in this link."
   );
 

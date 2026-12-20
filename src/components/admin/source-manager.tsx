@@ -267,9 +267,8 @@ export function SourceManager({
           imply permission to copy or republish full job descriptions. Automated
           scraping of LinkedIn, Indeed, Glassdoor, Naukri, Apna, Foundit, and
           Internshala is strictly prohibited without explicit written
-          authorization. Administrator notes are stored privately inside{" "}
-          <code className="font-mono">source_permission_reviews</code> (never
-          exposed publicly).
+          authorization. Administrator review notes are kept strictly private
+          and never shown publicly.
         </p>
       </div>
 
@@ -277,9 +276,7 @@ export function SourceManager({
       <div className="overflow-hidden rounded-lg border border-border bg-surface">
         {sources.length === 0 ? (
           <div className="px-4 py-8 text-center text-sm text-foreground-subtle">
-            No job sources registered yet. Run{" "}
-            <code className="font-mono">supabase/seed_reference_data.sql</code>{" "}
-            or add a source below.
+            No job sources registered yet. Add a source below to get started.
           </div>
         ) : (
           <>
@@ -622,8 +619,7 @@ export function SourceManager({
           Private permission review log ({reviews.length})
         </h2>
         <p className="mt-0.5 text-xs text-foreground-muted">
-          Append-only governance history visible exclusively to AAL2-verified
-          administrators.
+          History of permission reviews visible only to verified administrators.
         </p>
 
         {reviews.length === 0 ? (

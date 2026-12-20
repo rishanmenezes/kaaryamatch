@@ -98,11 +98,8 @@ export function SyncMonitoringPanel({
           aria-hidden="true"
         />
         <p>
-          All counts reflect live PostgreSQL ingestion telemetry strictly from{" "}
-          <code className="font-mono">source_sync_runs</code> and{" "}
-          <code className="font-mono">job_intake_records</code>. External
-          platform inventory totals are never reported as KaaryaMatch
-          coverage.
+          Counts reflect recorded synchronization runs and intake items only.
+          External platform totals are never reported as KaaryaMatch coverage.
         </p>
       </div>
 
@@ -146,15 +143,13 @@ export function SyncMonitoringPanel({
         <p className="mt-2 text-xs leading-relaxed text-foreground-muted">
           Continuous background polling is intentionally{" "}
           <strong className="text-foreground">disabled</strong> by default to
-          avoid unauthorized API calls or unnecessary paid infrastructure. Each
-          authorized board stores its configured sync interval (60–10080 min) and
-          single-flight lock (<code className="font-mono">idx_source_sync_runs_single_running</code>)
-          so future scheduled runs via Supabase <code className="font-mono">pg_cron</code>{" "}
-          or platform cron remain idempotent.
+          avoid unauthorized API calls or unnecessary infrastructure usage. Each
+          authorized board stores its preferred sync interval (60–10080 min) and
+          prevents overlapping runs.
         </p>
         <p className="mt-2 flex items-center gap-1.5 text-[11px] text-foreground-subtle">
           <ShieldCheck className="h-3.5 w-3.5 text-accent" aria-hidden="true" />
-          Run history revokes DELETE from authenticated roles so sync records stay auditable.
+          Past sync logs cannot be deleted, keeping run history auditable.
         </p>
       </div>
 

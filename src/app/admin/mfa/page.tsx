@@ -62,8 +62,8 @@ export default async function AdminMfaPage() {
           <div className="surface-shadow rounded-xl border border-border-strong bg-surface/95 p-6 backdrop-blur-sm sm:p-7">
             <div className="flex items-center justify-between gap-2">
               <BrandWordmark markClassName="h-7 w-7" textClassName="text-base" />
-              <Badge variant="outline" className="font-mono text-[10px] uppercase">
-                MFA Gate
+              <Badge variant="outline" className="text-[10px] uppercase">
+                Verification
               </Badge>
             </div>
 
@@ -74,8 +74,8 @@ export default async function AdminMfaPage() {
             </h1>
             <p className="mt-1.5 text-xs leading-relaxed text-foreground-muted">
               {verifiedFactors.length > 0
-                ? "Complete AAL2 verification to unlock the private Admin CMS and database write access."
-                : "Enroll a TOTP authenticator app before accessing the Admin CMS. Password-only sessions are rejected."}
+                ? "Enter the 6-digit code from your authenticator app to continue to the Admin CMS."
+                : "Set up an authenticator app before opening the Admin CMS. Password sign-in alone is not enough."}
             </p>
 
             <div className="mt-6">
@@ -92,9 +92,8 @@ export default async function AdminMfaPage() {
                 aria-hidden="true"
               />
               <span>
-                Enforced at three layers: proxy routing, server-side session
-                guards, and PostgreSQL Row Level Security requiring{" "}
-                <code className="font-mono">aal = &apos;aal2&apos;</code>.
+                Administrator access requires both your password and a verified
+                authenticator code.
               </span>
             </div>
           </div>

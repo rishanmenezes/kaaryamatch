@@ -1,4 +1,5 @@
 import "server-only";
+import { cache } from "react";
 import { cookies } from "next/headers";
 import { createServerClient } from "@supabase/ssr";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
@@ -24,40 +25,43 @@ export function createSupabasePublicServerClient(): SupabaseClient | null {
 
 /**
  * Cookie-backed Supabase SSR client used exclusively by the private Admin CMS,
- * admin login/logout, and protected Server Actions.
+ * admin login/logout, and protected Server Actions. Memoized per request via
+ * React `cache()` so nested guards reuse a single client instance.
  *
  * Always operates under the signed-in administrator's JWT so PostgreSQL Row
  * Level Security (RLS) enforces authorization at the database layer.
  */
-export async function createSupabaseAuthServerClient(): Promise<SupabaseClient | null> {
-  const config = getSupabasePublicConfig();
-  if (!config) return null;
+export const createSupabaseAuthServerClient = cache(
+  async (): Promise<SupabaseClient | null> => {
+    const config = getSupabasePublicConfig();
+    if (!config) return null;
 
-  const cookieStore = await cookies();
+    const cookieStore = await cookies();
 
-  return createServerClient(config.url, config.anonKey, {
-    cookies: {
-      getAll() {
-        return cookieStore.getAll();
-      },
-      setAll(cookiesToSet) {
-        try {
-          for (const { name, value, options } of cookiesToSet) {
-            cookieStore.set(name, value, {
-              ...options,
-              httpOnly: true,
-              sameSite: "lax",
-              secure: process.env.NODE_ENV === "production",
-            });
+    return createServerClient(config.url, config.anonKey, {
+      cookies: {
+        getAll() {
+          return cookieStore.getAll();
+        },
+        setAll(cookiesToSet) {
+          try {
+            for (const { name, value, options } of cookiesToSet) {
+              cookieStore.set(name, value, {
+                ...options,
+                httpOnly: true,
+                sameSite: "lax",
+                secure: process.env.NODE_ENV === "production",
+              });
+            }
+          } catch {
+            // Server Components cannot mutate cookies during rendering;
+            // cookie refreshes happen inside src/proxy.ts and Server Actions.
           }
-        } catch {
-          // Server Components cannot mutate cookies during rendering;
-          // cookie refreshes happen inside src/proxy.ts and Server Actions.
-        }
+        },
       },
-    },
-  });
-}
+    });
+  }
+);
 
 /**
  * Server-only privileged Supabase client for trusted backend jobs or future

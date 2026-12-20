@@ -57,9 +57,9 @@ export default async function AdminSetPasswordPage({
               Set administrator password
             </h1>
             <p className="mt-1.5 text-xs leading-relaxed text-foreground-muted">
-              Complete your private administrator invitation. After saving your
-              password, you will be redirected to enroll TOTP two-factor
-              authentication before CMS access is unlocked.
+              Complete your administrator invitation. After saving your
+              password, you will set up an authenticator app before entering
+              the CMS.
             </p>
 
             <div className="mt-6">
@@ -72,10 +72,7 @@ export default async function AdminSetPasswordPage({
                 aria-hidden="true"
               />
               <span>
-                Only pre-authorized accounts listed in{" "}
-                <code className="font-mono">public.admin_accounts</code> and{" "}
-                <code className="font-mono">ADMIN_EMAIL_ALLOWLIST</code> can
-                complete setup.
+                Only pre-authorized administrator accounts can complete setup.
               </span>
             </div>
           </div>

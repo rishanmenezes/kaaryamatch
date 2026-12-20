@@ -293,7 +293,7 @@ export function IntakeWorkspace({
     }
 
     setSuccess(
-      `Extraction completed (${extraction.mode === "ai" ? `AI · ${extraction.model}` : "Deterministic heuristic"}). Review fields before saving.`
+      `Extraction completed (${extraction.mode === "ai" ? `AI-assisted · ${extraction.model}` : "Rule-based extraction"}). Review fields before saving.`
     );
     router.refresh();
   }

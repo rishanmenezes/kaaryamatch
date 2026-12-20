@@ -124,13 +124,12 @@ export default async function AdminDashboardPage() {
             Daily Curation Dashboard
           </h1>
           <p className="mt-1 text-sm text-foreground-muted">
-            Live database queues from Supabase PostgreSQL. Zero estimated or
-            fabricated coverage metrics.
+            Live queue counts and upcoming deadlines for manual review.
           </p>
           {session.currentAal === "aal2" ? (
             <div className="mt-2 inline-flex flex-wrap items-center gap-1.5">
-              <Badge variant="accent" className="font-mono text-[10px] uppercase">
-                MFA Verified · AAL2
+              <Badge variant="accent" className="text-[10px]">
+                2FA verified
               </Badge>
               {(stats.requiresCorrectionCount ?? 0) > 0 ? (
                 <Link href="/admin/verification?view=requires_correction">

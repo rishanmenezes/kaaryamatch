@@ -81,6 +81,32 @@ export interface ActionResult<T = undefined> {
   data?: T;
 }
 
+function formatAdminDbError(
+  error: { code?: string | null; message?: string | null } | null | undefined,
+  fallback: string
+): string {
+  if (!error) return fallback;
+  const code = error.code ?? "";
+  if (code) {
+    console.error("Admin action DB error:", code);
+  }
+  switch (code) {
+    case "23505":
+      return "A record with this unique identifier already exists.";
+    case "23503":
+      return "This record references missing or related data and cannot be updated.";
+    case "42501":
+      return "You do not have permission to perform this action. Please re-verify your session.";
+    case "22P02":
+      return "One or more fields have an invalid format.";
+    case "PGRST202":
+    case "42883":
+      return "This feature is not enabled in the database yet.";
+    default:
+      return fallback;
+  }
+}
+
 function revalidatePublicCatalog(extraPaths: string[] = []) {
   const paths = [
     "/",
@@ -119,7 +145,7 @@ export async function adminSignInAction(
   if (!getSupabasePublicConfig()) {
     return {
       ok: false,
-      error: "Supabase credentials are not configured on this server.",
+      error: "Administrator sign-in is currently unavailable.",
     };
   }
 
@@ -138,7 +164,7 @@ export async function adminSignInAction(
 
   const supabase = await createSupabaseAuthServerClient();
   if (!supabase) {
-    return { ok: false, error: "Authentication client unavailable." };
+    return { ok: false, error: "Administrator sign-in is currently unavailable." };
   }
 
   const { error } = await supabase.auth.signInWithPassword({
@@ -199,7 +225,7 @@ export async function acceptAdminInviteAndSetPasswordAction(
   if (!getSupabasePublicConfig()) {
     return {
       ok: false,
-      error: "Supabase credentials are not configured on this server.",
+      error: "Administrator setup is currently unavailable.",
     };
   }
 
@@ -225,7 +251,7 @@ export async function acceptAdminInviteAndSetPasswordAction(
 
   const supabase = await createSupabaseAuthServerClient();
   if (!supabase) {
-    return { ok: false, error: "Authentication client unavailable." };
+    return { ok: false, error: "Administrator setup is currently unavailable." };
   }
 
   if (parsed.data.code) {
@@ -276,7 +302,7 @@ export async function acceptAdminInviteAndSetPasswordAction(
   if (updateError) {
     return {
       ok: false,
-      error: updateError.message || "Could not save your password. Try again.",
+      error: "Could not save your password. Try again or request a fresh invite link.",
     };
   }
 
@@ -359,7 +385,7 @@ export async function startAdminTotpEnrollmentAction(): Promise<
   if (error || !data || data.type !== "totp") {
     return {
       ok: false,
-      error: error?.message ?? "Could not start authenticator enrollment.",
+      error: "Could not start authenticator setup. Clear any incomplete setup and try again.",
     };
   }
 
@@ -488,7 +514,7 @@ export async function verifyAdminTotpAction(
   if (!upgraded.authorized) {
     return {
       ok: false,
-      error: "Session could not be upgraded to AAL2. Please sign in again.",
+      error: "Two-factor verification could not be completed. Please sign in again.",
     };
   }
 
@@ -541,7 +567,7 @@ export async function upsertCompanyAction(
       .update(payload)
       .eq("id", companyId);
     if (error) {
-      return { ok: false, error: error.message };
+      return { ok: false, error: formatAdminDbError(error, "Failed to update company.") };
     }
   } else {
     const { data, error } = await supabase
@@ -550,7 +576,10 @@ export async function upsertCompanyAction(
       .select("id")
       .single();
     if (error || !data) {
-      return { ok: false, error: error?.message ?? "Failed to create company." };
+      return {
+        ok: false,
+        error: formatAdminDbError(error, "Failed to create company."),
+      };
     }
     companyId = data.id as string;
   }
@@ -565,7 +594,10 @@ export async function upsertCompanyAction(
       }))
     );
     if (locErr) {
-      return { ok: false, error: `Company saved, but locations failed: ${locErr.message}` };
+      return {
+        ok: false,
+        error: formatAdminDbError(locErr, "Company saved, but updating locations failed."),
+      };
     }
   }
 
@@ -714,7 +746,7 @@ export async function upsertOpportunityAction(
       .update(payload)
       .eq("id", opportunityId);
     if (error) {
-      return { ok: false, error: error.message };
+      return { ok: false, error: formatAdminDbError(error, "Failed to update opportunity.") };
     }
   } else {
     const insertId = canonicalId ?? crypto.randomUUID();
@@ -726,7 +758,7 @@ export async function upsertOpportunityAction(
     if (error || !data) {
       return {
         ok: false,
-        error: error?.message ?? "Failed to create opportunity.",
+        error: formatAdminDbError(error, "Failed to create opportunity."),
       };
     }
     opportunityId = data.id as string;
@@ -750,7 +782,7 @@ export async function upsertOpportunityAction(
     if (locErr) {
       return {
         ok: false,
-        error: `Opportunity saved, but locations sync failed: ${locErr.message}`,
+        error: formatAdminDbError(locErr, "Opportunity saved, but updating locations failed."),
       };
     }
   }
@@ -869,7 +901,12 @@ export async function transitionOpportunityStatusAction(
     })
     .eq("id", opportunityId);
 
-  if (updErr) return { ok: false, error: updErr.message };
+  if (updErr) {
+    return {
+      ok: false,
+      error: formatAdminDbError(updErr, "Failed to update listing status."),
+    };
+  }
 
   await supabase.from("opportunity_status_history").insert({
     opportunity_id: opportunityId,
@@ -924,7 +961,12 @@ export async function setOpportunityReverificationAction(
     .select("slug")
     .maybeSingle();
 
-  if (error) return { ok: false, error: error.message };
+  if (error) {
+    return {
+      ok: false,
+      error: formatAdminDbError(error, "Failed to update verification flag."),
+    };
+  }
 
   revalidatePublicCatalog([
     ...(existing?.slug
@@ -1010,8 +1052,8 @@ export async function saveAdminOpportunityLocationAction(input: {
     return {
       ok: false,
       error: isMissingRpc
-        ? "Location coordinates table migration has not been applied to Supabase yet."
-        : error.message,
+        ? "Workplace coordinate storage is not enabled in the database yet."
+        : formatAdminDbError(error, "Could not save workplace coordinates."),
     };
   }
 
@@ -1034,8 +1076,8 @@ export async function clearAdminOpportunityLocationAction(
     return {
       ok: false,
       error: isMissingRpc
-        ? "Location coordinates table migration has not been applied to Supabase yet."
-        : error.message,
+        ? "Workplace coordinate storage is not enabled in the database yet."
+        : formatAdminDbError(error, "Could not clear workplace coordinates."),
     };
   }
 
@@ -1088,7 +1130,12 @@ export async function addSourceReferenceAction(
     last_verified_at: nowIso,
   });
 
-  if (error) return { ok: false, error: error.message };
+  if (error) {
+    return {
+      ok: false,
+      error: formatAdminDbError(error, "Failed to add source reference."),
+    };
+  }
 
   revalidatePublicCatalog([`/admin/jobs/${input.opportunityId}/edit`]);
   return { ok: true };
@@ -1113,7 +1160,12 @@ export async function setPrimarySourceReferenceAction(
     .eq("id", referenceId)
     .eq("opportunity_id", opportunityId);
 
-  if (error) return { ok: false, error: error.message };
+  if (error) {
+    return {
+      ok: false,
+      error: formatAdminDbError(error, "Failed to update primary source."),
+    };
+  }
 
   revalidatePublicCatalog([`/admin/jobs/${opportunityId}/edit`]);
   return { ok: true };
@@ -1132,7 +1184,12 @@ export async function removeSourceReferenceAction(
     .eq("id", referenceId)
     .eq("opportunity_id", opportunityId);
 
-  if (error) return { ok: false, error: error.message };
+  if (error) {
+    return {
+      ok: false,
+      error: formatAdminDbError(error, "Failed to delete source reference."),
+    };
+  }
 
   revalidatePublicCatalog([`/admin/jobs/${opportunityId}/edit`]);
   return { ok: true };
@@ -1179,7 +1236,12 @@ export async function upsertJobSourceAction(
       .from("job_sources")
       .update(payload)
       .eq("id", sourceId);
-    if (error) return { ok: false, error: error.message };
+    if (error) {
+      return {
+        ok: false,
+        error: formatAdminDbError(error, "Failed to update source."),
+      };
+    }
   } else {
     const { data, error } = await supabase
       .from("job_sources")
@@ -1187,7 +1249,10 @@ export async function upsertJobSourceAction(
       .select("id")
       .single();
     if (error || !data) {
-      return { ok: false, error: error?.message ?? "Failed to create source." };
+      return {
+        ok: false,
+        error: formatAdminDbError(error, "Failed to create source."),
+      };
     }
     sourceId = data.id as string;
   }
@@ -1219,7 +1284,12 @@ export async function toggleJobSourceActiveAction(
     .update({ is_active: nextActive })
     .eq("id", sourceId);
 
-  if (error) return { ok: false, error: error.message };
+  if (error) {
+    return {
+      ok: false,
+      error: formatAdminDbError(error, "Failed to update source status."),
+    };
+  }
 
   revalidatePublicCatalog();
   return { ok: true };
@@ -1298,10 +1368,15 @@ export async function updateOpportunityVerificationAction(
     .update(updatePayload)
     .eq("id", input.opportunityId);
 
-  if (error) return { ok: false, error: error.message };
+  if (error) {
+    return {
+      ok: false,
+      error: formatAdminDbError(error, "Failed to update verification details."),
+    };
+  }
 
   revalidatePublicCatalog([
-    `/jobs/${existing.slug as string}`,
+    `/opportunities/${existing.slug as string}`,
     `/admin/jobs/${input.opportunityId}/edit`,
   ]);
   return { ok: true };
@@ -1357,7 +1432,10 @@ export async function createQuickCompanyAction(input: {
     .single();
 
   if (error || !data) {
-    return { ok: false, error: error?.message ?? "Failed to create company." };
+    return {
+      ok: false,
+      error: formatAdminDbError(error, "Failed to create company."),
+    };
   }
 
   revalidatePublicCatalog();
@@ -1435,7 +1513,12 @@ export async function saveIntakeRecordAction(
       .from("job_intake_records")
       .update(payload)
       .eq("id", input.id);
-    if (error) return { ok: false, error: error.message };
+    if (error) {
+      return {
+        ok: false,
+        error: formatAdminDbError(error, "Failed to update intake record."),
+      };
+    }
     revalidatePublicCatalog();
     return { ok: true, data: { id: input.id, duplicateMatches } };
   }
@@ -1447,7 +1530,10 @@ export async function saveIntakeRecordAction(
     .single();
 
   if (error || !data) {
-    return { ok: false, error: error?.message ?? "Failed to save intake record." };
+    return {
+      ok: false,
+      error: formatAdminDbError(error, "Failed to save intake record."),
+    };
   }
 
   revalidatePublicCatalog();
@@ -1549,7 +1635,12 @@ export async function runIntakeExtractionAction(
       .from("job_intake_records")
       .update(intakePayload)
       .eq("id", intakeId);
-    if (error) return { ok: false, error: error.message };
+    if (error) {
+      return {
+        ok: false,
+        error: formatAdminDbError(error, "Failed to save extracted intake."),
+      };
+    }
   } else {
     const { data, error } = await supabase
       .from("job_intake_records")
@@ -1557,7 +1648,10 @@ export async function runIntakeExtractionAction(
       .select("id")
       .single();
     if (error || !data) {
-      return { ok: false, error: error?.message ?? "Failed to save extracted intake." };
+      return {
+        ok: false,
+        error: formatAdminDbError(error, "Failed to save extracted intake."),
+      };
     }
     intakeId = data.id as string;
   }
@@ -1643,7 +1737,10 @@ export async function resolveIntakeDuplicateAction(
       .single();
 
     if (refErr) {
-      return { ok: false, error: `Could not attach source reference: ${refErr.message}` };
+      return {
+        ok: false,
+        error: formatAdminDbError(refErr, "Could not attach source reference."),
+      };
     }
 
     sourceReferenceId = refRow.id as string;
@@ -1902,7 +1999,12 @@ export async function archiveIntakeRecordAction(
     .update({ intake_status: "archived" })
     .eq("id", intakeId);
 
-  if (error) return { ok: false, error: error.message };
+  if (error) {
+    return {
+      ok: false,
+      error: formatAdminDbError(error, "Failed to archive intake record."),
+    };
+  }
   revalidatePublicCatalog();
   return { ok: true };
 }
@@ -1983,7 +2085,10 @@ export async function createCsvImportBatchAction(input: {
     .single();
 
   if (batchErr || !batch) {
-    return { ok: false, error: batchErr?.message ?? "Failed to save import batch." };
+    return {
+      ok: false,
+      error: formatAdminDbError(batchErr, "Failed to save import batch."),
+    };
   }
 
   const batchId = batch.id as string;
@@ -2008,7 +2113,10 @@ export async function createCsvImportBatchAction(input: {
         .from("job_import_batches")
         .update({ status: "failed" })
         .eq("id", batchId);
-      return { ok: false, error: `Failed to store import rows: ${rowErr.message}` };
+      return {
+        ok: false,
+        error: formatAdminDbError(rowErr, "Failed to store import rows."),
+      };
     }
   }
 
@@ -2126,7 +2234,10 @@ export async function commitCsvImportBatchAction(input: {
         .from("job_import_rows")
         .update({
           disposition: "skipped_invalid",
-          validation_errors: [...row.validationErrors, insErr?.message ?? "Insert failed"],
+          validation_errors: [
+            ...row.validationErrors,
+            formatAdminDbError(insErr, "Could not import this row."),
+          ],
         })
         .eq("id", row.id);
       continue;
@@ -2263,7 +2374,12 @@ export async function upsertSourceIntegrationConfigAction(
       .from("source_integration_configs")
       .update(payload)
       .eq("id", savedId);
-    if (error) return { ok: false, error: sanitizeProviderError(error.message) };
+    if (error) {
+      return {
+        ok: false,
+        error: formatAdminDbError(error, "Failed to update integration configuration."),
+      };
+    }
   } else {
     const { data, error } = await supabase
       .from("source_integration_configs")
@@ -2273,9 +2389,7 @@ export async function upsertSourceIntegrationConfigAction(
     if (error || !data) {
       return {
         ok: false,
-        error: sanitizeProviderError(
-          error?.message ?? "Failed to save integration configuration."
-        ),
+        error: formatAdminDbError(error, "Failed to save integration configuration."),
       };
     }
     savedId = data.id as string;
@@ -2319,7 +2433,7 @@ export async function toggleSourceIntegrationActiveAction(
     if (credStatus?.requiresCredentials && !credStatus.configured) {
       return {
         ok: false,
-        error: `Missing server-only credentials (${credStatus.envHint}).`,
+        error: "This provider is not currently connected. Keep it paused until access is enabled.",
       };
     }
   }
@@ -2334,7 +2448,12 @@ export async function toggleSourceIntegrationActiveAction(
     })
     .eq("id", configId);
 
-  if (error) return { ok: false, error: sanitizeProviderError(error.message) };
+  if (error) {
+    return {
+      ok: false,
+      error: formatAdminDbError(error, "Failed to update integration status."),
+    };
+  }
   revalidatePublicCatalog();
   return { ok: true };
 }
@@ -2548,7 +2667,7 @@ export async function sendAdminTestEmailAction(input: {
       data: {
         mode: "test_mode",
         message:
-          "Diagnostic event logged in test mode. Live email provider (RESEND_API_KEY / EMAIL_FROM) is NOT configured, so no email was actually dispatched.",
+          "Diagnostic event logged in preview mode. Outbound email delivery is disabled, so no email was sent.",
       },
     };
   }

@@ -80,9 +80,7 @@ export default async function AdminLoginPage({
               Administrator sign in
             </h1>
             <p className="mt-1.5 text-xs leading-relaxed text-foreground-muted">
-              Authorized operators only. Public candidate registration is
-              disabled—visitors browse all published opportunities without an
-              account.
+              Authorized administrators only.
             </p>
 
             {!config.isAdminReady ? (
@@ -92,14 +90,11 @@ export default async function AdminLoginPage({
               >
                 <p className="flex items-center gap-1.5 font-semibold">
                   <Info className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                  <span>Supabase admin setup required</span>
+                  <span>Administrator sign-in unavailable</span>
                 </p>
                 <p className="leading-relaxed">
-                  Private sign-in is safely disabled until your Supabase project
-                  credentials are configured and administrator authentication is
-                  enabled in your environment. See{" "}
-                  <code className="font-mono">README.md</code> for required
-                  environment variables.
+                  Sign-in is currently disabled. Please try again later or
+                  contact the site operator.
                 </p>
               </div>
             ) : null}
@@ -117,8 +112,8 @@ export default async function AdminLoginPage({
                 aria-hidden="true"
               />
               <span>
-                Sessions are verified server-side via Supabase Auth and enforced
-                by PostgreSQL Row Level Security.
+                Protected by two-factor verification for authorized
+                administrators.
               </span>
             </div>
           </div>

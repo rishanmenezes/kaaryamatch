@@ -122,8 +122,8 @@ export function AdminMfaPanel({
           </p>
           <p className="truncate font-mono text-xs text-foreground">{email}</p>
         </div>
-        <Badge variant="warning" className="shrink-0 font-mono text-[10px] uppercase">
-          AAL1 → AAL2
+        <Badge variant="warning" className="shrink-0 text-[10px]">
+          Step 2 of 2
         </Badge>
       </div>
 
@@ -206,10 +206,9 @@ export function AdminMfaPanel({
               <span>Authenticator enrollment required</span>
             </p>
             <p className="mt-1.5">
-              Your administrator account requires multi-factor authentication
-              (AAL2). Until a TOTP authenticator is verified, CMS pages, Server
-              Actions, and PostgreSQL RLS policies block all administrative
-              operations.
+              Your account requires two-factor verification. Until an
+              authenticator app is verified, administrative pages and actions
+              remain locked.
             </p>
           </div>
 

@@ -145,14 +145,14 @@ export function NotificationsAdminPanel({
         <div>
           <Badge variant="outline" className="mb-2 gap-1">
             <ShieldCheck className="h-3 w-3 text-accent" aria-hidden="true" />
-            <span>MFA Verified · AAL2</span>
+            <span>2FA verified</span>
           </Badge>
           <h1 className="text-2xl font-semibold tracking-[-0.025em] text-foreground">
             Notifications &amp; Email Alerts
           </h1>
           <p className="mt-1 text-sm text-foreground-muted">
-            Live database metrics only. Verification tokens and secret hashes are
-            isolated from administrator queries.
+            Current subscriber and delivery counts. Verification tokens remain
+            hidden from administrator views.
           </p>
         </div>
       </div>
@@ -169,18 +169,20 @@ export function NotificationsAdminPanel({
             )}
             <span className="text-sm font-semibold text-foreground">
               {serviceStatus.emailProviderReady
-                ? "Resend configured"
-                : "Unconfigured (test mode)"}
+                ? "Email delivery configured"
+                : "Disabled (preview mode)"}
             </span>
           </div>
           <p className="mt-1 text-xs text-foreground-muted">
-            Requires `RESEND_API_KEY` + verified domain `EMAIL_FROM`.
+            {serviceStatus.emailProviderReady
+              ? "Outbound email delivery is active."
+              : "Outbound email delivery is currently turned off."}
           </p>
         </div>
 
         <div className="rounded-xl border border-border bg-surface p-4">
           <p className="text-xs font-medium text-foreground-subtle">
-            Public Opt-In Persistence
+            Public Opt-In Storage
           </p>
           <div className="mt-1.5 flex items-center gap-2">
             {serviceStatus.serviceRoleReady ? (
@@ -189,11 +191,11 @@ export function NotificationsAdminPanel({
               <AlertTriangle className="h-4 w-4 text-warning" aria-hidden="true" />
             )}
             <span className="text-sm font-semibold text-foreground">
-              {serviceStatus.serviceRoleReady ? "Service key present" : "Service key missing"}
+              {serviceStatus.serviceRoleReady ? "Ready" : "Not enabled"}
             </span>
           </div>
           <p className="mt-1 text-xs text-foreground-muted">
-            Anonymous users never touch subscriber tables directly.
+            Public visitors cannot read subscriber records directly.
           </p>
         </div>
 
@@ -203,13 +205,12 @@ export function NotificationsAdminPanel({
             <ShieldAlert className="h-4 w-4 text-warning" aria-hidden="true" />
             <span className="text-sm font-semibold text-foreground">
               {serviceStatus.cronSecretReady
-                ? "Endpoint armed (external cron needed)"
-                : "Not active (secret unset)"}
+                ? "Ready for scheduler"
+                : "Disabled"}
             </span>
           </div>
           <p className="mt-1 text-xs text-foreground-muted">
-            Continuous polling is disabled. Configure an external cron calling{" "}
-            <code className="font-mono text-[11px]">/api/notifications/process</code>.
+            Automated digest sending is currently disabled.
           </p>
         </div>
       </section>

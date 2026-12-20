@@ -813,7 +813,7 @@ export function createSupabaseDataContext(): DataContext {
             radiusKm: request.radiusKm,
             missingCoordsCount: 0,
             unavailableReason: isMissingRpc
-              ? "Nearby distance indexing is not enabled in the database yet. Use city search meanwhile; remote opportunities across India are still shown below."
+              ? "Nearby distance search is not available yet. Use city search meanwhile; remote opportunities across India are still shown below."
               : "Nearby distance search is temporarily unavailable. Use city search meanwhile.",
           };
         }

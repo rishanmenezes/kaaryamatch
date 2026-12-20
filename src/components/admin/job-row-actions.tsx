@@ -3,13 +3,23 @@
 import * as React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { CheckCircle2, Eye, Flag, Loader2, Pencil } from "lucide-react";
+import { AlertCircle, CheckCircle2, Eye, Flag, Loader2, Pencil } from "lucide-react";
 import type { OpportunityStatus } from "@/types/domain";
 import {
   setOpportunityReverificationAction,
   transitionOpportunityStatusAction,
 } from "@/app/admin/actions";
 import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 
 interface JobRowActionsProps {
   id: string;
@@ -26,107 +36,194 @@ export function JobRowActions({
 }: JobRowActionsProps) {
   const router = useRouter();
   const [busy, setBusy] = React.useState(false);
+  const [actionError, setActionError] = React.useState<string | null>(null);
+  const [closeDialogOpen, setCloseDialogOpen] = React.useState(false);
+  const [closeReason, setCloseReason] = React.useState("");
 
   const isPublic =
     status === "published" || status === "closing_soon" || status === "closed";
 
-  async function transition(target: OpportunityStatus) {
+  async function transition(target: OpportunityStatus, reason?: string) {
     setBusy(true);
-    await transitionOpportunityStatusAction(id, target);
+    setActionError(null);
+    const res = await transitionOpportunityStatusAction(id, target, reason);
     setBusy(false);
+    if (!res.ok) {
+      setActionError(res.error ?? "Could not update listing status.");
+      return false;
+    }
     router.refresh();
+    return true;
+  }
+
+  async function handleConfirmClose(event: React.FormEvent) {
+    event.preventDefault();
+    const trimmed = closeReason.trim();
+    if (!trimmed) {
+      setActionError("Enter a confirmation reason before closing this listing.");
+      return;
+    }
+    const ok = await transition("closed", trimmed);
+    if (ok) {
+      setCloseDialogOpen(false);
+      setCloseReason("");
+    }
   }
 
   async function toggleVerify() {
     setBusy(true);
-    await setOpportunityReverificationAction(id, !needsReverification);
+    setActionError(null);
+    const res = await setOpportunityReverificationAction(id, !needsReverification);
     setBusy(false);
+    if (!res.ok) {
+      setActionError(res.error ?? "Could not update verification status.");
+      return;
+    }
     router.refresh();
   }
 
   return (
-    <div className="flex flex-wrap items-center justify-end gap-1.5">
-      <Button asChild variant="ghost" size="icon" title="Edit listing">
-        <Link href={`/admin/jobs/${id}/edit`} aria-label="Edit listing">
-          <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
-        </Link>
-      </Button>
+    <div className="flex flex-col items-end gap-1">
+      <div className="flex flex-wrap items-center justify-end gap-1.5">
+        <Button asChild variant="ghost" size="icon" title="Edit listing">
+          <Link href={`/admin/jobs/${id}/edit`} aria-label="Edit listing">
+            <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
+          </Link>
+        </Button>
 
-      <Button
-        asChild
-        variant="ghost"
-        size="icon"
-        title={isPublic ? "View live listing" : "Preview draft"}
-      >
-        <Link
-          href={isPublic ? `/opportunities/${slug}` : `/admin/jobs/${id}/preview`}
-          aria-label={isPublic ? "View live listing" : "Preview draft"}
+        <Button
+          asChild
+          variant="ghost"
+          size="icon"
+          title={isPublic ? "View live listing" : "Preview draft"}
         >
-          <Eye className="h-3.5 w-3.5" aria-hidden="true" />
-        </Link>
-      </Button>
+          <Link
+            href={isPublic ? `/opportunities/${slug}` : `/admin/jobs/${id}/preview`}
+            aria-label={isPublic ? "View live listing" : "Preview draft"}
+          >
+            <Eye className="h-3.5 w-3.5" aria-hidden="true" />
+          </Link>
+        </Button>
 
-      <Button
-        type="button"
-        variant="ghost"
-        size="icon"
-        disabled={busy}
-        onClick={toggleVerify}
-        title={
-          needsReverification
-            ? "Mark verified now"
-            : "Flag for re-verification"
-        }
-        aria-label={
-          needsReverification
-            ? "Mark verified now"
-            : "Flag for re-verification"
-        }
-        className={needsReverification ? "text-warning" : undefined}
-      >
-        {busy ? (
-          <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
-        ) : needsReverification ? (
-          <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
+        <Button
+          type="button"
+          variant="ghost"
+          size="icon"
+          disabled={busy}
+          onClick={toggleVerify}
+          title={
+            needsReverification
+              ? "Mark verified now"
+              : "Flag for re-verification"
+          }
+          aria-label={
+            needsReverification
+              ? "Mark verified now"
+              : "Flag for re-verification"
+          }
+          className={needsReverification ? "text-warning" : undefined}
+        >
+          {busy ? (
+            <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+          ) : needsReverification ? (
+            <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
+          ) : (
+            <Flag className="h-3.5 w-3.5" aria-hidden="true" />
+          )}
+        </Button>
+
+        {status === "draft" ? (
+          <Button
+            type="button"
+            size="sm"
+            variant="accent"
+            disabled={busy}
+            onClick={() => void transition("published")}
+            className="h-7 px-2.5 text-xs"
+          >
+            Publish
+          </Button>
+        ) : status === "published" || status === "closing_soon" ? (
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            disabled={busy}
+            onClick={() => {
+              setActionError(null);
+              setCloseDialogOpen(true);
+            }}
+            className="h-7 px-2.5 text-xs"
+          >
+            Close
+          </Button>
         ) : (
-          <Flag className="h-3.5 w-3.5" aria-hidden="true" />
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            disabled={busy}
+            onClick={() => void transition("draft")}
+            className="h-7 px-2.5 text-xs"
+          >
+            To draft
+          </Button>
         )}
-      </Button>
+      </div>
 
-      {status === "draft" ? (
-        <Button
-          type="button"
-          size="sm"
-          variant="accent"
-          disabled={busy}
-          onClick={() => transition("published")}
-          className="h-7 px-2.5 text-xs"
+      {actionError && !closeDialogOpen ? (
+        <p
+          role="alert"
+          className="inline-flex max-w-[260px] items-center gap-1 text-right text-[11px] text-danger"
         >
-          Publish
-        </Button>
-      ) : status === "published" || status === "closing_soon" ? (
-        <Button
-          type="button"
-          size="sm"
-          variant="outline"
-          disabled={busy}
-          onClick={() => transition("closed")}
-          className="h-7 px-2.5 text-xs"
-        >
-          Close
-        </Button>
-      ) : (
-        <Button
-          type="button"
-          size="sm"
-          variant="outline"
-          disabled={busy}
-          onClick={() => transition("draft")}
-          className="h-7 px-2.5 text-xs"
-        >
-          To draft
-        </Button>
-      )}
+          <AlertCircle className="h-3 w-3 shrink-0" aria-hidden="true" />
+          <span>{actionError}</span>
+        </p>
+      ) : null}
+
+      <Dialog open={closeDialogOpen} onOpenChange={setCloseDialogOpen}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle>Close opportunity</DialogTitle>
+            <DialogDescription>
+              Record why this opportunity is being marked closed. Listings are
+              never closed automatically without confirmation.
+            </DialogDescription>
+          </DialogHeader>
+          <form onSubmit={handleConfirmClose} className="space-y-4">
+            <div className="space-y-1.5">
+              <Label htmlFor={`close-reason-${id}`}>Confirmation reason</Label>
+              <Input
+                id={`close-reason-${id}`}
+                value={closeReason}
+                onChange={(e) => setCloseReason(e.target.value)}
+                placeholder="e.g. Confirmed closed on official employer portal"
+                required
+                autoFocus
+                maxLength={300}
+              />
+            </div>
+            {actionError ? (
+              <p role="alert" className="text-xs text-danger">
+                {actionError}
+              </p>
+            ) : null}
+            <DialogFooter>
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => setCloseDialogOpen(false)}
+                disabled={busy}
+              >
+                Cancel
+              </Button>
+              <Button type="submit" disabled={busy}>
+                {busy ? "Closing…" : "Confirm close"}
+              </Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
