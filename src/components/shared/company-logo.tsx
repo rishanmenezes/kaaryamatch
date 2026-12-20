@@ -38,6 +38,23 @@ function getToneClass(name: string): string {
   return AVATAR_TONES[hash % AVATAR_TONES.length]!;
 }
 
+const LOCAL_LOGO_RE = /^\/company-logos\/[a-z0-9-]+\.(?:png|svg|webp)$/i;
+
+function resolveLogoUrl(url: string | null | undefined): {
+  src: string | null;
+  isLocalAsset: boolean;
+} {
+  if (!url) return { src: null, isLocalAsset: false };
+  const trimmed = url.trim();
+  if (LOCAL_LOGO_RE.test(trimmed)) {
+    return { src: trimmed, isLocalAsset: true };
+  }
+  if (isSafeExternalUrl(trimmed)) {
+    return { src: trimmed, isLocalAsset: false };
+  }
+  return { src: null, isLocalAsset: false };
+}
+
 export function CompanyLogo({
   name,
   logoUrl,
@@ -45,7 +62,7 @@ export function CompanyLogo({
   className,
 }: CompanyLogoProps) {
   const [failed, setFailed] = React.useState(false);
-  const validUrl = isSafeExternalUrl(logoUrl) ? logoUrl : null;
+  const { src: validUrl, isLocalAsset } = resolveLogoUrl(logoUrl);
   const monogram = getCompanyMonogram(name);
   const toneClass = getToneClass(name);
 
@@ -64,7 +81,10 @@ export function CompanyLogo({
         <img
           src={validUrl}
           alt={`${name} logo`}
-          className="h-full w-full object-contain bg-white p-1"
+          className={cn(
+            "h-full w-full object-contain bg-white",
+            !isLocalAsset && "p-1"
+          )}
           loading="lazy"
           referrerPolicy="no-referrer"
           onError={() => setFailed(true)}

@@ -106,6 +106,23 @@ export const adminSetPasswordSchema = z
     message: "Passwords do not match.",
   });
 
+const safeOptionalLogoUrl = z
+  .string()
+  .trim()
+  .nullable()
+  .optional()
+  .transform((val) => (val && val.length > 0 ? val : null))
+  .refine(
+    (val) =>
+      val === null ||
+      isSafeExternalUrl(val) ||
+      /^\/company-logos\/[a-z0-9-]+\.(?:png|svg|webp)$/i.test(val),
+    {
+      message:
+        "Enter a full URL starting with https:// or http://, or a /company-logos/<file>.png path.",
+    }
+  );
+
 export const companyFormSchema = z.object({
   id: z.string().uuid().optional().nullable(),
   name: z.string().trim().min(2, "Company name is required").max(160),
@@ -121,7 +138,7 @@ export const companyFormSchema = z.object({
     .max(80)
     .optional()
     .transform((v) => (v && v.length > 0 ? v : null)),
-  logoUrl: safeOptionalUrl,
+  logoUrl: safeOptionalLogoUrl,
   websiteUrl: safeOptionalUrl,
   careersUrl: safeOptionalUrl,
   isVerified: z.boolean().default(false),
