@@ -451,7 +451,7 @@ export function JobDetailView({ detail }: JobDetailViewProps) {
                         ? " (Soon)"
                         : ""
                   }`
-                : "Rolling / unspecified"}
+                : "Not specified"}
             </dd>
           </div>
         </dl>
@@ -1045,7 +1045,7 @@ export function JobDetailView({ detail }: JobDetailViewProps) {
                   value={
                     opportunity.applicationDeadline
                       ? formatDateTimeIST(opportunity.applicationDeadline)
-                      : "Rolling / not specified"
+                      : "Not specified"
                   }
                   muted={!opportunity.applicationDeadline}
                 />

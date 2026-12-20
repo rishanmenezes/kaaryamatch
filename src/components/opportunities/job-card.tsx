@@ -211,7 +211,7 @@ export function JobCard({
             <dd className="truncate tabular-nums">
               {item.applicationDeadline
                 ? `Closes ${formatDateIST(item.applicationDeadline)}`
-                : "Rolling / unspecified"}
+                : "Not specified"}
             </dd>
           </div>
 

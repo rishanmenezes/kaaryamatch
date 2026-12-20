@@ -207,7 +207,7 @@ function SplitPreviewPane({ item }: { item: OpportunityCardView }) {
           <span className="tabular-nums">
             {item.applicationDeadline
               ? `Closes ${formatDateIST(item.applicationDeadline)}`
-              : "Rolling / unspecified deadline"}
+              : "Deadline not specified"}
           </span>
         </div>
         {item.originalPostedAt ? (

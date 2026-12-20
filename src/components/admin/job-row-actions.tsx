@@ -3,9 +3,10 @@
 import * as React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { AlertCircle, CheckCircle2, Eye, Flag, Loader2, Pencil } from "lucide-react";
+import { AlertCircle, CheckCircle2, Eye, Flag, Loader2, Pencil, Trash2 } from "lucide-react";
 import type { OpportunityStatus } from "@/types/domain";
 import {
+  deleteOpportunityAction,
   setOpportunityReverificationAction,
   transitionOpportunityStatusAction,
 } from "@/app/admin/actions";
@@ -39,6 +40,7 @@ export function JobRowActions({
   const [actionError, setActionError] = React.useState<string | null>(null);
   const [closeDialogOpen, setCloseDialogOpen] = React.useState(false);
   const [closeReason, setCloseReason] = React.useState("");
+  const [deleteDialogOpen, setDeleteDialogOpen] = React.useState(false);
 
   const isPublic =
     status === "published" || status === "closing_soon" || status === "closed";
@@ -79,6 +81,19 @@ export function JobRowActions({
       setActionError(res.error ?? "Could not update verification status.");
       return;
     }
+    router.refresh();
+  }
+
+  async function handleConfirmDelete() {
+    setBusy(true);
+    setActionError(null);
+    const res = await deleteOpportunityAction(id);
+    setBusy(false);
+    if (!res.ok) {
+      setActionError(res.error ?? "Could not delete listing.");
+      return;
+    }
+    setDeleteDialogOpen(false);
     router.refresh();
   }
 
@@ -132,6 +147,22 @@ export function JobRowActions({
           )}
         </Button>
 
+        <Button
+          type="button"
+          variant="ghost"
+          size="icon"
+          disabled={busy}
+          onClick={() => {
+            setActionError(null);
+            setDeleteDialogOpen(true);
+          }}
+          title="Delete listing permanently"
+          aria-label="Delete listing permanently"
+          className="text-foreground-subtle hover:text-danger"
+        >
+          <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+        </Button>
+
         {status === "draft" ? (
           <Button
             type="button"
@@ -171,7 +202,7 @@ export function JobRowActions({
         )}
       </div>
 
-      {actionError && !closeDialogOpen ? (
+      {actionError && !closeDialogOpen && !deleteDialogOpen ? (
         <p
           role="alert"
           className="inline-flex max-w-[260px] items-center gap-1 text-right text-[11px] text-danger"
@@ -222,6 +253,43 @@ export function JobRowActions({
               </Button>
             </DialogFooter>
           </form>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle>Delete opportunity permanently?</DialogTitle>
+            <DialogDescription>
+              This removes the listing along with its source references, skills,
+              locations, and status history. Linked intake records will remain
+              without a linked listing. This cannot be undone — use Close or
+              Archive if you want to keep history.
+            </DialogDescription>
+          </DialogHeader>
+          {actionError ? (
+            <p role="alert" className="text-xs text-danger">
+              {actionError}
+            </p>
+          ) : null}
+          <DialogFooter>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => setDeleteDialogOpen(false)}
+              disabled={busy}
+            >
+              Cancel
+            </Button>
+            <Button
+              type="button"
+              disabled={busy}
+              onClick={() => void handleConfirmDelete()}
+              className="bg-danger text-white hover:bg-danger/90"
+            >
+              {busy ? "Deleting…" : "Delete permanently"}
+            </Button>
+          </DialogFooter>
         </DialogContent>
       </Dialog>
     </div>

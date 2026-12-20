@@ -229,26 +229,65 @@ function checkDegreeMatch(candidateDegree: string, requiredList: string[]): bool
     return true;
   }
   const candidateTerms = expandSynonyms(candidateDegree, DEGREE_SYNONYM_GROUPS);
+  const candNorm = norm(candidateDegree);
+  const isCandBachelor =
+    candidateTerms.has("b tech") ||
+    candidateTerms.has("b sc") ||
+    candidateTerms.has("bca") ||
+    candidateTerms.has("b com") ||
+    candidateTerms.has("bba") ||
+    candidateTerms.has("b pharm") ||
+    /\bbachelor\b|\bundergraduate\b|\bb\.?\s*a\b|\bllb\b|\bb\.?\s*des\b/.test(candNorm);
+  const isCandMaster =
+    candidateTerms.has("m tech") ||
+    candidateTerms.has("m sc") ||
+    candidateTerms.has("mca") ||
+    candidateTerms.has("mba") ||
+    candidateTerms.has("m pharm") ||
+    /\bmaster\b|\bpostgraduate\b|\bm\.?\s*a\b|\bllm\b|\bm\.?\s*des\b/.test(candNorm);
+  const isCandPhd = /\bph\.?\s*d\b|\bdoctorate\b/.test(candNorm);
+
   return requiredList.some((req) => {
     const reqNorm = norm(req);
+    if (isCandBachelor && /^(?:bachelor(?:\s+s|s)?(?:\s+degree)?|undergraduate(?:\s+degree)?)$/.test(reqNorm)) {
+      return true;
+    }
+    if (isCandMaster && /^(?:master(?:\s+s|s)?(?:\s+degree)?|postgraduate(?:\s+degree)?|graduate\s+degree)$/.test(reqNorm)) {
+      return true;
+    }
+    if (isCandPhd && /^(?:ph\.?\s*d|doctorate)(?:\s+degree)?$/.test(reqNorm)) {
+      return true;
+    }
     return Array.from(candidateTerms).some(
       (term) => term.length >= 2 && (matchesTerm(reqNorm, term) || matchesTerm(term, reqNorm))
     );
   });
 }
 
-function checkBranchMatch(candidateBranch: string, acceptedBranches: string[]): boolean {
+function checkBranchMatch(
+  candidateBranch: string,
+  acceptedBranches: string[]
+): "satisfied" | "needs_confirmation" | "not_satisfied" {
   const joined = norm(acceptedBranches.join(" "));
   if (/\bany branch\b|\ball branches\b|\bany stream\b|\ball disciplines\b/.test(joined)) {
-    return true;
+    return "satisfied";
   }
   const candidateTerms = expandSynonyms(candidateBranch, BRANCH_SYNONYM_GROUPS);
-  return acceptedBranches.some((req) => {
+  const exactOrSynonym = acceptedBranches.some((req) => {
     const reqNorm = norm(req);
     return Array.from(candidateTerms).some(
       (term) => term.length >= 2 && (matchesTerm(reqNorm, term) || matchesTerm(term, reqNorm))
     );
   });
+  if (exactOrSynonym) {
+    return "satisfied";
+  }
+  if (
+    /\brelated\b|\bequivalent\b|\bcircuital\b|\bstem\b/.test(joined)
+  ) {
+    return "needs_confirmation";
+  }
+  return "not_satisfied";
 }
 
 function parseMinPercentOrCgpa(text: string): { percentage: number | null; cgpa: number | null } {
@@ -264,11 +303,70 @@ function parseMinPercentOrCgpa(text: string): { percentage: number | null; cgpa:
   };
 }
 
+function hasSkillWordMatch(haystack: string, needle: string): boolean {
+  if (!haystack || !needle) return false;
+  // Guard +, #, and _ so "c" never matches "c++" or "c#".
+  const re = new RegExp(
+    `(?<![a-z0-9_+#])${escapeRegExp(needle)}(?![a-z0-9_+#])`,
+    "i"
+  );
+  return re.test(haystack);
+}
+
+function parseSkillRequirement(jobSkillName: string): {
+  isOrGroup: boolean;
+  options: string[];
+} {
+  const orMatch = jobSkillName
+    .trim()
+    .match(
+      /^(?:proficiency in |knowledge of )?(?:at least one of|any one of|one of)\s*:?\s*(.+)$/i
+    );
+  if (!orMatch) {
+    return { isOrGroup: false, options: [jobSkillName] };
+  }
+  const body = orMatch[1]!.replace(/\.$/, "").trim();
+  const rawParts = body
+    .split(/\s*(?:,|;|\bor\b)\s*/i)
+    .map((p) => p.trim())
+    .filter(Boolean);
+  const options: string[] = [];
+  for (const part of rawParts) {
+    options.push(part);
+    if (part.includes("/") && !part.includes(" ") && part.length <= 20) {
+      for (const sub of part.split("/")) {
+        const cleaned = sub.trim();
+        if (cleaned) options.push(cleaned);
+      }
+    }
+  }
+  const unique = Array.from(new Set(options));
+  return { isOrGroup: unique.length >= 2, options: unique };
+}
+
 function skillMatches(candidateSkill: string, jobSkillName: string): boolean {
   const c = norm(candidateSkill);
   const j = norm(jobSkillName);
   if (!c || !j) return false;
-  return c === j || (c.length >= 2 && hasWordMatch(j, c)) || (j.length >= 2 && hasWordMatch(c, j));
+  if (c === j) return true;
+  if (c.length === 1 && j.length === 1) return false;
+  return (
+    (c.length >= 1 && hasSkillWordMatch(j, c)) ||
+    (j.length >= 1 && hasSkillWordMatch(c, j))
+  );
+}
+
+function candidateMatchesSkillRequirement(
+  candSkills: string[],
+  jobSkillName: string
+): boolean {
+  const req = parseSkillRequirement(jobSkillName);
+  if (req.isOrGroup) {
+    return candSkills.some((cs) =>
+      req.options.some((opt) => skillMatches(cs, opt))
+    );
+  }
+  return candSkills.some((cs) => skillMatches(cs, jobSkillName));
 }
 
 function formatExperienceLevelText(
@@ -295,7 +393,7 @@ function experienceCheck(
       field: "experience",
       label: "Experience requirement",
       status: "not_disclosed",
-      detail: "Employer accepts any experience level or did not restrict years.",
+      detail: "Employer did not specify a minimum experience requirement.",
       isMandatory: true,
     };
   }
@@ -518,22 +616,33 @@ export function evaluateOpportunityMatch(
       detail: `Accepted: ${opp.acceptedBranches.join(", ")}. Add your branch to check.`,
       isMandatory: true,
     });
-  } else if (checkBranchMatch(prefs.branch, opp.acceptedBranches)) {
-    checks.push({
-      field: "branch",
-      label: "Accepted branches",
-      status: "satisfied",
-      detail: `Branch "${prefs.branch}" is compatible with: ${opp.acceptedBranches.join(", ")}.`,
-      isMandatory: true,
-    });
   } else {
-    checks.push({
-      field: "branch",
-      label: "Accepted branches",
-      status: "not_satisfied",
-      detail: `Accepted branches list "${opp.acceptedBranches.join(", ")}", which does not include "${prefs.branch}".`,
-      isMandatory: true,
-    });
+    const branchStatus = checkBranchMatch(prefs.branch, opp.acceptedBranches);
+    if (branchStatus === "satisfied") {
+      checks.push({
+        field: "branch",
+        label: "Accepted branches",
+        status: "satisfied",
+        detail: `Branch "${prefs.branch}" is compatible with: ${opp.acceptedBranches.join(", ")}.`,
+        isMandatory: true,
+      });
+    } else if (branchStatus === "needs_confirmation") {
+      checks.push({
+        field: "branch",
+        label: "Accepted branches",
+        status: "needs_confirmation",
+        detail: `Accepted branches include "${opp.acceptedBranches.join(", ")}". "${prefs.branch}" is not an exact match — confirm whether it qualifies as a related field on the official listing.`,
+        isMandatory: true,
+      });
+    } else {
+      checks.push({
+        field: "branch",
+        label: "Accepted branches",
+        status: "not_satisfied",
+        detail: `Accepted branches list "${opp.acceptedBranches.join(", ")}", which does not include "${prefs.branch}".`,
+        isMandatory: true,
+      });
+    }
   }
 
   // 3. Graduation batch (mandatory when disclosed)
@@ -674,7 +783,7 @@ export function evaluateOpportunityMatch(
   const matchingRequired: string[] = [];
   const missingRequired: string[] = [];
   for (const s of opp.requiredSkills) {
-    if (candSkills.some((cs) => skillMatches(cs, s.name))) {
+    if (candidateMatchesSkillRequirement(candSkills, s.name)) {
       matchingRequired.push(s.name);
     } else {
       missingRequired.push(s.name);
@@ -684,7 +793,7 @@ export function evaluateOpportunityMatch(
   const matchingPreferred: string[] = [];
   const missingPreferred: string[] = [];
   for (const s of opp.preferredSkills) {
-    if (candSkills.some((cs) => skillMatches(cs, s.name))) {
+    if (candidateMatchesSkillRequirement(candSkills, s.name)) {
       matchingPreferred.push(s.name);
     } else {
       missingPreferred.push(s.name);

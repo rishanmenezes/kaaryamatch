@@ -2073,11 +2073,7 @@ export async function convertIntakeToDraftOpportunityAction(input: {
   ]);
 
   const experienceBand =
-    extracted.position?.experienceMinYears === 0 ||
-    (extracted.position?.experienceMinYears == null &&
-      input.employmentType === "internship")
-      ? "fresher"
-      : "any";
+    extracted.position?.experienceMinYears === 0 ? "fresher" : "any";
 
   const created = await upsertOpportunityAction({
     companyId: input.companyId,
@@ -2170,6 +2166,70 @@ export async function archiveIntakeRecordAction(
     return {
       ok: false,
       error: formatAdminDbError(error, "Failed to archive intake record."),
+    };
+  }
+  revalidatePublicCatalog();
+  return { ok: true };
+}
+
+const ACTION_UUID_RE =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+export async function deleteOpportunityAction(
+  opportunityId: string
+): Promise<ActionResult> {
+  const guard = await requireAdminActionAccess(["super_admin", "curator"]);
+  if (!guard.ok) return { ok: false, error: guard.error };
+
+  if (!ACTION_UUID_RE.test(opportunityId)) {
+    return { ok: false, error: "Invalid opportunity ID." };
+  }
+
+  const { supabase } = guard.ctx;
+  const { data: existing } = await supabase
+    .from("opportunities")
+    .select("slug")
+    .eq("id", opportunityId)
+    .maybeSingle();
+
+  const { error } = await supabase
+    .from("opportunities")
+    .delete()
+    .eq("id", opportunityId);
+
+  if (error) {
+    return {
+      ok: false,
+      error: formatAdminDbError(error, "Failed to delete opportunity."),
+    };
+  }
+
+  const extraPaths = existing?.slug
+    ? [`/opportunities/${existing.slug as string}`]
+    : [];
+  revalidatePublicCatalog(extraPaths);
+  return { ok: true };
+}
+
+export async function deleteIntakeRecordAction(
+  intakeId: string
+): Promise<ActionResult> {
+  const guard = await requireAdminActionAccess(["super_admin", "curator"]);
+  if (!guard.ok) return { ok: false, error: guard.error };
+
+  if (!ACTION_UUID_RE.test(intakeId)) {
+    return { ok: false, error: "Invalid intake record ID." };
+  }
+
+  const { error } = await guard.ctx.supabase
+    .from("job_intake_records")
+    .delete()
+    .eq("id", intakeId);
+
+  if (error) {
+    return {
+      ok: false,
+      error: formatAdminDbError(error, "Failed to delete intake record."),
     };
   }
   revalidatePublicCatalog();

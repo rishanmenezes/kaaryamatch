@@ -10,6 +10,7 @@ import {
   Loader2,
   SearchCheck,
   Sparkles,
+  Trash2,
 } from "lucide-react";
 import type {
   CompensationKind,
@@ -45,11 +46,20 @@ import {
 import {
   checkPotentialDuplicatesAction,
   createQuickSkillAction,
+  deleteOpportunityAction,
   upsertOpportunityAction,
 } from "@/app/admin/actions";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { AppSelect } from "@/components/ui/select";
@@ -243,6 +253,8 @@ export function OpportunityForm({ initial, reference }: OpportunityFormProps) {
   );
 
   const [submitting, setSubmitting] = React.useState(false);
+  const [deleteDialogOpen, setDeleteDialogOpen] = React.useState(false);
+  const [deleting, setDeleting] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
   const [success, setSuccess] = React.useState<string | null>(null);
 
@@ -1035,7 +1047,7 @@ export function OpportunityForm({ initial, reference }: OpportunityFormProps) {
 
           <div className="space-y-1.5">
             <Label htmlFor="job-deadline">
-              Application deadline (blank if rolling/unspecified)
+              Application deadline (leave blank if not specified)
             </Label>
             <Input
               id="job-deadline"
@@ -1196,13 +1208,27 @@ export function OpportunityForm({ initial, reference }: OpportunityFormProps) {
 
       {/* Sticky Action Bar */}
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border bg-surface p-4">
-        <Button
-          type="button"
-          variant="outline"
-          onClick={() => router.push("/admin/jobs")}
-        >
-          Back to list
-        </Button>
+        <div className="flex flex-wrap items-center gap-2">
+          <Button
+            type="button"
+            variant="outline"
+            onClick={() => router.push("/admin/jobs")}
+          >
+            Back to list
+          </Button>
+          {initial ? (
+            <Button
+              type="button"
+              variant="ghost"
+              disabled={submitting || deleting}
+              onClick={() => setDeleteDialogOpen(true)}
+              className="text-danger hover:bg-danger-soft hover:text-danger"
+            >
+              <Trash2 className="h-4 w-4" aria-hidden="true" />
+              <span>Delete</span>
+            </Button>
+          ) : null}
+        </div>
 
         <div className="flex flex-wrap items-center gap-2">
           {initial ? (
@@ -1239,6 +1265,52 @@ export function OpportunityForm({ initial, reference }: OpportunityFormProps) {
           </Button>
         </div>
       </div>
+
+      {initial ? (
+        <Dialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
+          <DialogContent className="max-w-md">
+            <DialogHeader>
+              <DialogTitle>Delete opportunity permanently?</DialogTitle>
+              <DialogDescription>
+                This permanently deletes “{initial.title}” along with its source
+                references, skills, locations, and status history. This cannot be
+                undone.
+              </DialogDescription>
+            </DialogHeader>
+            <DialogFooter>
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => setDeleteDialogOpen(false)}
+                disabled={deleting}
+              >
+                Cancel
+              </Button>
+              <Button
+                type="button"
+                disabled={deleting}
+                className="bg-danger text-white hover:bg-danger/90"
+                onClick={async () => {
+                  setDeleting(true);
+                  setError(null);
+                  const res = await deleteOpportunityAction(initial.id);
+                  setDeleting(false);
+                  if (!res.ok) {
+                    setDeleteDialogOpen(false);
+                    setError(res.error ?? "Failed to delete opportunity.");
+                    return;
+                  }
+                  setDeleteDialogOpen(false);
+                  router.push("/admin/jobs");
+                  router.refresh();
+                }}
+              >
+                {deleting ? "Deleting…" : "Delete permanently"}
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
+      ) : null}
     </form>
   );
 }

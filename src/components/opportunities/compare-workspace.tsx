@@ -235,7 +235,7 @@ export function CompareWorkspace() {
                       >
                         {item.applicationDeadline
                           ? formatDateIST(item.applicationDeadline)
-                          : "Rolling / unspecified"}
+                          : "Not specified"}
                       </td>
                     ))}
                   </tr>

@@ -14,6 +14,7 @@ import {
   Plus,
   Save,
   Sparkles,
+  Trash2,
 } from "lucide-react";
 import type {
   DuplicateAuditEvent,
@@ -41,6 +42,7 @@ import {
   archiveIntakeRecordAction,
   convertIntakeToDraftOpportunityAction,
   createQuickCompanyAction,
+  deleteIntakeRecordAction,
   resolveIntakeDuplicateAction,
   runIntakeExtractionAction,
   saveIntakeRecordAction,
@@ -48,6 +50,14 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { AppSelect } from "@/components/ui/select";
@@ -120,6 +130,10 @@ export function IntakeWorkspace({
   const [convertSummary, setConvertSummary] = React.useState("");
 
   const [busy, setBusy] = React.useState<string | null>(null);
+  const [deleteTarget, setDeleteTarget] = React.useState<{
+    id: string;
+    title: string;
+  } | null>(null);
   const convertingRef = React.useRef(false);
   const [error, setError] = React.useState<string | null>(null);
   const [fieldErrors, setFieldErrors] = React.useState<Record<string, string[]>>({});
@@ -418,6 +432,22 @@ export function IntakeWorkspace({
     router.refresh();
   }
 
+  async function handleConfirmDelete() {
+    if (!deleteTarget) return;
+    setBusy(`del-${deleteTarget.id}`);
+    setError(null);
+    const res = await deleteIntakeRecordAction(deleteTarget.id);
+    setBusy(null);
+    if (!res.ok) {
+      setError(res.error ?? "Delete failed.");
+      setDeleteTarget(null);
+      return;
+    }
+    if (editingId === deleteTarget.id) clearEditor();
+    setDeleteTarget(null);
+    router.refresh();
+  }
+
   function toggleLocation(locId: string) {
     setLocationIds((prev) =>
       prev.includes(locId) ? prev.filter((id) => id !== locId) : [...prev, locId]
@@ -484,9 +514,27 @@ export function IntakeWorkspace({
             </p>
           </div>
           {editingId ? (
-            <Button type="button" variant="outline" size="sm" onClick={clearEditor}>
-              Start new intake
-            </Button>
+            <div className="flex items-center gap-2">
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                disabled={busy !== null}
+                onClick={() =>
+                  setDeleteTarget({
+                    id: editingId,
+                    title: title || "Untitled intake",
+                  })
+                }
+                className="text-danger hover:bg-danger-soft hover:text-danger"
+              >
+                <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>Delete</span>
+              </Button>
+              <Button type="button" variant="outline" size="sm" onClick={clearEditor}>
+                Start new intake
+              </Button>
+            </div>
           ) : null}
         </div>
 
@@ -1150,11 +1198,29 @@ export function IntakeWorkspace({
                       variant="ghost"
                       disabled={busy !== null}
                       aria-label="Archive intake record"
+                      title="Archive intake record"
                       onClick={() => handleArchive(rec.id)}
                     >
                       <Archive className="h-4 w-4 text-foreground-subtle" aria-hidden="true" />
                     </Button>
                   ) : null}
+                  <Button
+                    type="button"
+                    size="icon"
+                    variant="ghost"
+                    disabled={busy !== null}
+                    aria-label="Delete intake record"
+                    title="Delete intake record permanently"
+                    onClick={() =>
+                      setDeleteTarget({
+                        id: rec.id,
+                        title: rec.title || "Untitled intake",
+                      })
+                    }
+                    className="text-foreground-subtle hover:text-danger"
+                  >
+                    <Trash2 className="h-4 w-4" aria-hidden="true" />
+                  </Button>
                 </div>
               </li>
             ))}
@@ -1190,6 +1256,42 @@ export function IntakeWorkspace({
           </ul>
         </section>
       ) : null}
+
+      <Dialog
+        open={Boolean(deleteTarget)}
+        onOpenChange={(open) => {
+          if (!open) setDeleteTarget(null);
+        }}
+      >
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle>Delete intake record permanently?</DialogTitle>
+            <DialogDescription>
+              This permanently removes “{deleteTarget?.title}” and its
+              extraction history. Any already-created opportunity listing in the
+              CMS will remain untouched. This cannot be undone.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => setDeleteTarget(null)}
+              disabled={busy !== null}
+            >
+              Cancel
+            </Button>
+            <Button
+              type="button"
+              disabled={busy !== null}
+              onClick={() => void handleConfirmDelete()}
+              className="bg-danger text-white hover:bg-danger/90"
+            >
+              {busy?.startsWith("del-") ? "Deleting…" : "Delete permanently"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

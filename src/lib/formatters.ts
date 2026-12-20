@@ -145,6 +145,9 @@ export function formatExperienceRange(
   if (maxYears !== null) {
     return `Up to ${maxYears} yrs`;
   }
+  if (band === "any") {
+    return "Not specified";
+  }
   return experienceBandLabels[band];
 }
 
@@ -172,7 +175,7 @@ export const experienceBandLabels: Record<ExperienceBand, string> = {
   entry_0_2: "Entry (0–2 yrs)",
   mid_2_5: "Mid-level (2–5 yrs)",
   senior_5_plus: "Senior (5+ yrs)",
-  any: "Any experience",
+  any: "Not specified",
 };
 
 export const statusLabels: Record<OpportunityStatus, string> = {
