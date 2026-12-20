@@ -87,8 +87,9 @@ export default function SourcesAndMethodologyPage() {
             Nearby discovery uses confirmed workplace coordinates when available
             and clearly labels approximate distances derived from city centres,
             localities, or postal areas. Missing coordinates are never
-            fabricated. Manual city or PIN-code lookups outside the built-in
-            Indian city list use{" "}
+            fabricated. Manual lookups for 56 major Indian cities use our
+            built-in approximate city-centre reference without external calls.
+            External lookups for unlisted localities or PIN codes via{" "}
             <a
               href="https://nominatim.openstreetmap.org"
               target="_blank"
@@ -97,8 +98,8 @@ export default function SourcesAndMethodologyPage() {
             >
               OpenStreetMap Nominatim
             </a>{" "}
-            under strict one-shot rate limiting and caching (&copy; OpenStreetMap
-            contributors, ODbL).
+            remain disabled unless shared database-backed rate limiting and
+            caching are active (&copy; OpenStreetMap contributors, ODbL).
           </p>
         </section>
 

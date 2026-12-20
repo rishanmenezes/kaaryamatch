@@ -280,7 +280,7 @@ export function LocationFilterPopover({
                 type="text"
                 value={manualQuery}
                 onChange={(e) => setManualQuery(e.target.value)}
-                placeholder="e.g. Mysuru or 570001"
+                placeholder="e.g. Bengaluru, Mysuru, or Pune"
                 maxLength={120}
                 autoComplete="off"
                 disabled={busy}

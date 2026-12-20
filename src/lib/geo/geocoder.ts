@@ -22,14 +22,36 @@ export interface ResolvedLocationResult {
 
 export interface ResolvedLocationError {
   ok: false;
-  code: "invalid_query" | "not_found" | "rate_limited" | "provider_unavailable" | "outside_india";
+  code:
+    | "invalid_query"
+    | "not_found"
+    | "rate_limited"
+    | "provider_unavailable"
+    | "outside_india";
   message: string;
+}
+
+export interface GeocoderRpcClient {
+  rpc(
+    fn: string,
+    args: Record<string, unknown>
+  ): PromiseLike<{ data: unknown; error: { code?: string; message?: string } | null }>;
+}
+
+export interface GeocoderDeps {
+  getServiceClient?: () => GeocoderRpcClient | null;
+  fetchImpl?: typeof fetch;
+  now?: () => number;
 }
 
 const DEFAULT_NOMINATIM_URL = "https://nominatim.openstreetmap.org";
 const MIN_REQUEST_INTERVAL_MS = 1100;
 const MEMORY_CACHE_TTL_MS = 1000 * 60 * 60 * 24; // 24 hours
 const CACHE_MAX_ENTRIES = 500;
+const RAW_COORDINATE_PAIR_RE = /^-?\d+(?:\.\d+)?\s*,\s*-?\d+(?:\.\d+)?$/;
+
+const UNAVAILABLE_MANUAL_FALLBACK =
+  "PIN code and locality lookup is currently unavailable. Choose a major Indian city (such as Bengaluru, Mysuru, Pune, or Mumbai) to search nearby.";
 
 interface MemoryCacheEntry {
   expiresAt: number;
@@ -37,25 +59,32 @@ interface MemoryCacheEntry {
 }
 
 const memoryCache = new Map<string, MemoryCacheEntry>();
-let nextLocalAllowedAt = 0;
 
 function getCacheKey(query: string): string {
   const trimmed = query.trim().toLowerCase().replace(/\s+/g, " ");
   return isIndianPinCode(trimmed) ? `pin:${trimmed}` : `q:${trimmed}`;
 }
 
-function setMemoryCache(key: string, result: ResolvedLocationResult | ResolvedLocationError) {
+function setMemoryCache(
+  key: string,
+  result: ResolvedLocationResult | ResolvedLocationError,
+  nowMs: number
+) {
   if (memoryCache.size >= CACHE_MAX_ENTRIES) {
     const oldestKey = memoryCache.keys().next().value;
     if (oldestKey) memoryCache.delete(oldestKey);
   }
   memoryCache.set(key, {
-    expiresAt: Date.now() + MEMORY_CACHE_TTL_MS,
+    expiresAt: nowMs + MEMORY_CACHE_TTL_MS,
     result,
   });
 }
 
-function getServiceClient() {
+export function clearGeocoderMemoryCache() {
+  memoryCache.clear();
+}
+
+function getDefaultServiceClient(): GeocoderRpcClient | null {
   const cfg = getSupabaseServiceConfig();
   if (!cfg) return null;
   return createClient(cfg.url, cfg.serviceRoleKey, {
@@ -63,51 +92,61 @@ function getServiceClient() {
   });
 }
 
-async function acquireGlobalSlot(): Promise<boolean> {
-  const now = Date.now();
-  if (now < nextLocalAllowedAt) {
-    return false;
+type SlotOutcome = "acquired" | "denied" | "unavailable";
+
+/**
+ * Strictly fail-closed application-wide rate-limit gate.
+ *
+ * External Nominatim requests are permitted ONLY when the database-backed
+ * `public.acquire_geocode_slot` RPC atomically returns boolean `true`.
+ * There is intentionally NO per-instance in-memory timer fallback.
+ */
+async function acquireSharedRateLimitSlot(
+  sb: GeocoderRpcClient | null
+): Promise<SlotOutcome> {
+  if (!sb) {
+    return "unavailable";
   }
 
-  const sb = getServiceClient();
-  if (sb) {
-    try {
-      const { data, error } = await sb.rpc("acquire_geocode_slot", {
-        p_provider: "nominatim_osm",
-        p_min_interval_ms: MIN_REQUEST_INTERVAL_MS,
-      });
-      if (!error && typeof data === "boolean") {
-        if (data) {
-          nextLocalAllowedAt = now + MIN_REQUEST_INTERVAL_MS;
-        }
-        return data;
-      }
-    } catch {
-      // Fall back to in-process rate guard if DB helper is not deployed yet.
+  try {
+    const { data, error } = await sb.rpc("acquire_geocode_slot", {
+      p_provider: "nominatim_osm",
+      p_min_interval_ms: MIN_REQUEST_INTERVAL_MS,
+    });
+    if (error || typeof data !== "boolean") {
+      return "unavailable";
     }
+    return data ? "acquired" : "denied";
+  } catch {
+    return "unavailable";
   }
-
-  nextLocalAllowedAt = now + MIN_REQUEST_INTERVAL_MS;
-  return true;
 }
 
 /**
- * Policy-compliant, configurable server-side geocoder for explicit ONE-SHOT
+ * Policy-compliant, fail-closed server-side geocoder for explicit ONE-SHOT
  * manual location submissions and admin workplace resolution.
  *
  * Rules enforced:
  * - Zero autocomplete usage (only called on explicit form submit).
- * - Built-in Indian city-centre reference checked first (zero external call).
- * - Caches results in memory (and in Supabase `private.geocoding_cache` when
- *   service role is configured).
- * - Enforces >= 1.1s spacing globally across requests for Nominatim policy.
- * - Sends identifiable User-Agent + Referer headers.
- * - Never receives raw user GPS coordinates.
+ * - Rejects raw latitude/longitude pairs so GPS coordinates are never forwarded.
+ * - Built-in 56-city Indian city-centre reference checked first (zero external
+ *   or database call; always labeled `precisionLevel: "city_center"`).
+ * - Caches results in memory and in Supabase `private.geocoding_cache` when
+ *   configured.
+ * - External OpenStreetMap Nominatim calls are strictly disabled unless an
+ *   atomic, database-backed >= 1.1s shared rate-limit slot is acquired.
+ * - Zero per-instance rate-limit fallback and zero retries.
+ * - Sends identifiable User-Agent + Referer headers with OSM attribution.
  */
-export async function resolveManualLocationQuery(
+export async function resolveManualLocationQueryWithDeps(
   rawQuery: string,
-  options?: { allowExternal?: boolean }
+  options?: { allowExternal?: boolean },
+  deps?: GeocoderDeps
 ): Promise<ResolvedLocationResult | ResolvedLocationError> {
+  const nowMs = (deps?.now ?? Date.now)();
+  const fetchFn = deps?.fetchImpl ?? fetch;
+  const getClient = deps?.getServiceClient ?? getDefaultServiceClient;
+
   const query = rawQuery.trim().replace(/\s+/g, " ");
   if (query.length < 2 || query.length > 120) {
     return {
@@ -117,7 +156,17 @@ export async function resolveManualLocationQuery(
     };
   }
 
-  // 1. Check built-in Indian city-centre dictionary first (fast & zero external call).
+  // Never forward raw latitude/longitude strings (e.g. pasted GPS coordinates) to Nominatim.
+  if (RAW_COORDINATE_PAIR_RE.test(query)) {
+    return {
+      ok: false,
+      code: "invalid_query",
+      message:
+        "Enter a city name or 6-digit Indian PIN code instead of numeric coordinates.",
+    };
+  }
+
+  // 1. Check built-in 56-city Indian reference dictionary first (zero DB / external call).
   if (!isIndianPinCode(query)) {
     const cityMatch = lookupIndianCityCenter(query);
     if (cityMatch) {
@@ -133,15 +182,15 @@ export async function resolveManualLocationQuery(
     }
   }
 
-  // 2. Check server memory cache
+  // 2. Check server memory cache (zero external call on hit).
   const cacheKey = getCacheKey(query);
   const cached = memoryCache.get(cacheKey);
-  if (cached && cached.expiresAt > Date.now()) {
+  if (cached && cached.expiresAt > nowMs) {
     return cached.result;
   }
 
-  // 3. Check persistent Supabase cache (when service role + migration exist)
-  const sb = getServiceClient();
+  // 3. Check persistent Supabase cache (when shared DB client is available).
+  const sb = getClient();
   if (sb) {
     try {
       const { data, error } = await sb.rpc("geocode_cache_lookup", {
@@ -156,7 +205,12 @@ export async function resolveManualLocationQuery(
           precision_level: LocationPrecisionLevel | null;
           source: string;
         };
-        if (row.found && row.latitude !== null && row.longitude !== null && row.display_label) {
+        if (
+          row.found &&
+          row.latitude !== null &&
+          row.longitude !== null &&
+          row.display_label
+        ) {
           const hit: ResolvedLocationResult = {
             ok: true,
             label: row.display_label,
@@ -166,7 +220,7 @@ export async function resolveManualLocationQuery(
             source: "nominatim_osm",
             attribution: "© OpenStreetMap contributors",
           };
-          setMemoryCache(cacheKey, hit);
+          setMemoryCache(cacheKey, hit, nowMs);
           return hit;
         }
         if (!row.found) {
@@ -175,39 +229,51 @@ export async function resolveManualLocationQuery(
             code: "not_found",
             message: "We could not locate that city or PIN code in India.",
           };
-          setMemoryCache(cacheKey, miss);
+          setMemoryCache(cacheKey, miss, nowMs);
           return miss;
         }
       }
     } catch {
-      // Cache table optional if migration not yet applied
+      // Cache lookup failure never authorizes an external call without a shared slot.
     }
   }
 
-  const provider = (process.env.GEOCODING_PROVIDER?.trim().toLowerCase() || "nominatim");
-  if (options?.allowExternal === false || provider === "disabled" || provider === "none") {
+  const provider = (
+    process.env.GEOCODING_PROVIDER?.trim().toLowerCase() || "nominatim"
+  );
+  if (
+    options?.allowExternal === false ||
+    provider === "disabled" ||
+    provider === "none"
+  ) {
     return {
       ok: false,
       code: "provider_unavailable",
-      message:
-        "Pick a major Indian city name (such as Bengaluru, Mysuru, Pune, or Mumbai) to search nearby.",
+      message: UNAVAILABLE_MANUAL_FALLBACK,
     };
   }
 
-  // 4. Enforce global >= 1.1s rate-limit slot before calling public Nominatim
-  const slotAcquired = await acquireGlobalSlot();
-  if (!slotAcquired) {
+  // 4. Fail closed unless the atomic database-backed >= 1.1s slot is acquired.
+  const slotOutcome = await acquireSharedRateLimitSlot(sb);
+  if (slotOutcome === "unavailable") {
+    return {
+      ok: false,
+      code: "provider_unavailable",
+      message: UNAVAILABLE_MANUAL_FALLBACK,
+    };
+  }
+  if (slotOutcome === "denied") {
     return {
       ok: false,
       code: "rate_limited",
-      message: "Location lookup is busy. Wait 2 seconds and try again.",
+      message:
+        "Location lookup is busy. Wait a moment and try again, or pick a major Indian city.",
     };
   }
 
-  const baseUrl = (process.env.NOMINATIM_BASE_URL?.trim() || DEFAULT_NOMINATIM_URL).replace(
-    /\/+$/,
-    ""
-  );
+  const baseUrl = (
+    process.env.NOMINATIM_BASE_URL?.trim() || DEFAULT_NOMINATIM_URL
+  ).replace(/\/+$/, "");
   const url = new URL(`${baseUrl}/search`);
   url.searchParams.set("format", "jsonv2");
   url.searchParams.set("countrycodes", "in");
@@ -227,7 +293,7 @@ export async function resolveManualLocationQuery(
   const timeout = setTimeout(() => controller.abort(), 8000);
 
   try {
-    const res = await fetch(url.toString(), {
+    const res = await fetchFn(url.toString(), {
       method: "GET",
       headers: {
         "User-Agent": userAgent,
@@ -242,7 +308,8 @@ export async function resolveManualLocationQuery(
       return {
         ok: false,
         code: "rate_limited",
-        message: "Location lookup is temporarily rate-limited. Please try again shortly.",
+        message:
+          "Location lookup is temporarily rate-limited. Please try again shortly.",
       };
     }
 
@@ -250,7 +317,7 @@ export async function resolveManualLocationQuery(
       return {
         ok: false,
         code: "provider_unavailable",
-        message: "Unable to resolve that location right now. Try entering a major Indian city.",
+        message: UNAVAILABLE_MANUAL_FALLBACK,
       };
     }
 
@@ -276,9 +343,10 @@ export async function resolveManualLocationQuery(
       const miss: ResolvedLocationError = {
         ok: false,
         code: "not_found",
-        message: "No matching location found in India. Try another city or 6-digit PIN code.",
+        message:
+          "No matching location found in India. Try another city or 6-digit PIN code.",
       };
-      setMemoryCache(cacheKey, miss);
+      setMemoryCache(cacheKey, miss, nowMs);
       if (sb) {
         await sb.rpc("geocode_cache_upsert", {
           p_query_key: cacheKey,
@@ -311,7 +379,8 @@ export async function resolveManualLocationQuery(
       addr.village ||
       addr.state_district ||
       addr.county ||
-      (first.display_name?.split(",")[0] ?? query);
+      first.display_name?.split(",")[0] ||
+      query;
     const label = isIndianPinCode(query)
       ? `${primaryPlace} (${query})`
       : addr.state && primaryPlace.toLowerCase() !== addr.state.toLowerCase()
@@ -322,7 +391,9 @@ export async function resolveManualLocationQuery(
       ? "postal_code"
       : first.class === "place" && (first.type === "city" || first.type === "town")
         ? "city_center"
-        : first.class === "amenity" || first.class === "office" || first.class === "building"
+        : first.class === "amenity" ||
+            first.class === "office" ||
+            first.class === "building"
           ? "exact_workplace"
           : "locality";
 
@@ -336,7 +407,7 @@ export async function resolveManualLocationQuery(
       attribution: "© OpenStreetMap contributors",
     };
 
-    setMemoryCache(cacheKey, okResult);
+    setMemoryCache(cacheKey, okResult, nowMs);
     if (sb) {
       await sb.rpc("geocode_cache_upsert", {
         p_query_key: cacheKey,
@@ -354,9 +425,16 @@ export async function resolveManualLocationQuery(
     return {
       ok: false,
       code: "provider_unavailable",
-      message: "Location lookup timed out or is unavailable. Try entering a major Indian city.",
+      message: UNAVAILABLE_MANUAL_FALLBACK,
     };
   } finally {
     clearTimeout(timeout);
   }
+}
+
+export async function resolveManualLocationQuery(
+  rawQuery: string,
+  options?: { allowExternal?: boolean }
+): Promise<ResolvedLocationResult | ResolvedLocationError> {
+  return resolveManualLocationQueryWithDeps(rawQuery, options);
 }

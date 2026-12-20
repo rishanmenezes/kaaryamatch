@@ -27,6 +27,11 @@
 --        `public.acquire_geocode_slot(...)` (service_role only).
 -- =============================================================================
 
+begin;
+
+-- Ensure private schema usage exists for authenticated & service_role (never anon/public)
+grant usage on schema private to authenticated, service_role;
+
 -- 1. Canonical immutable slug tracking
 alter table public.opportunities
   add column if not exists slug_locked_at timestamptz;
@@ -100,8 +105,8 @@ begin
       return new;
     end if;
 
-    -- Transitioning into a public state for the first time: ensure suffix and lock.
-    if new.status in ('published', 'closing_soon') then
+    -- Transitioning into any publicly readable state for the first time: ensure suffix and lock.
+    if new.status in ('published', 'closing_soon', 'closed') then
       if coalesce(new.slug, '') = '' or right(new.slug, 9) <> ('-' || v_suffix) then
         v_base := private.slugify_segment(coalesce(nullif(new.slug, ''), new.title), 72);
         if v_base = '' then
@@ -152,12 +157,13 @@ create trigger trg_opportunities_canonical_slug
   before insert or update on public.opportunities
   for each row execute function private.enforce_opportunity_canonical_slug();
 
--- Safe backfill for any existing rows (currently 0 on production)
+-- Safe backfill for any existing rows (guards against punctuation-only slugs)
 update public.opportunities o
 set
   slug = case
     when right(o.slug, 9) = '-' || left(replace(o.id::text, '-', ''), 8) then o.slug
-    else private.slugify_segment(o.slug, 72) || '-' || left(replace(o.id::text, '-', ''), 8)
+    else coalesce(nullif(private.slugify_segment(o.slug, 72), ''), 'opportunity')
+      || '-' || left(replace(o.id::text, '-', ''), 8)
   end,
   slug_locked_at = case
     when o.status in ('published', 'closing_soon', 'closed', 'expired', 'archived')
@@ -277,7 +283,9 @@ begin
     raise exception 'Unauthorized' using errcode = '42501';
   end if;
 
-  if p_latitude < -90 or p_latitude > 90 or p_longitude < -180 or p_longitude > 180 then
+  if p_latitude is null or p_longitude is null
+     or not (p_latitude between -90 and 90)
+     or not (p_longitude between -180 and 180) then
     raise exception 'Coordinates out of range' using errcode = '22003';
   end if;
 
@@ -360,7 +368,7 @@ begin
 
   if v_now >= v_next then
     update private.geocoding_rate_limit
-    set next_allowed_at = v_now + (greatest(1000, p_min_interval_ms) || ' milliseconds')::interval
+    set next_allowed_at = v_now + (greatest(1000, coalesce(p_min_interval_ms, 1100)) || ' milliseconds')::interval
     where provider = p_provider;
     return true;
   end if;
@@ -418,7 +426,7 @@ as $$
   values (
     p_query_key, p_found, p_latitude, p_longitude, p_display_label,
     p_precision_level, p_source, now(),
-    now() + (greatest(60, p_ttl_seconds) || ' seconds')::interval
+    now() + (greatest(60, coalesce(p_ttl_seconds, 2592000)) || ' seconds')::interval
   )
   on conflict (query_key) do update set
     found = excluded.found,
@@ -477,13 +485,24 @@ stable
 security definer
 set search_path = ''
 as $$
-  with params as (
+  with raw_guard as (
     select
-      greatest(1::double precision, least(coalesce(p_radius_km, 25), 250::double precision)) as rad_km,
-      greatest(-90::double precision, p_lat - (least(coalesce(p_radius_km, 25), 250::double precision) / 111.045)) as lat_min,
-      least(90::double precision, p_lat + (least(coalesce(p_radius_km, 25), 250::double precision) / 111.045)) as lat_max,
-      p_lon - (least(coalesce(p_radius_km, 25), 250::double precision) / (111.045 * greatest(0.01::double precision, cos(radians(p_lat))))) as lon_min,
-      p_lon + (least(coalesce(p_radius_km, 25), 250::double precision) / (111.045 * greatest(0.01::double precision, cos(radians(p_lat))))) as lon_max,
+      coalesce(p_lat between -90 and 90 and p_lon between -180 and 180, false) as coords_valid,
+      case
+        when p_radius_km between 1 and 250 then p_radius_km
+        when p_radius_km < 1 then 1::double precision
+        when p_radius_km > 250 and p_radius_km < 'Infinity'::double precision then 250::double precision
+        else 25::double precision
+      end as rad_km
+  ),
+  params as (
+    select
+      g.coords_valid,
+      g.rad_km,
+      case when g.coords_valid then greatest(-90::double precision, p_lat - (g.rad_km / 111.045)) end as lat_min,
+      case when g.coords_valid then least(90::double precision, p_lat + (g.rad_km / 111.045)) end as lat_max,
+      case when g.coords_valid then p_lon - (g.rad_km / (111.045 * greatest(0.01::double precision, cos(radians(p_lat))))) end as lon_min,
+      case when g.coords_valid then p_lon + (g.rad_km / (111.045 * greatest(0.01::double precision, cos(radians(p_lat))))) end as lon_max,
       nullif(btrim(coalesce(p_q, '')), '') as q_raw,
       case
         when nullif(btrim(coalesce(p_q, '')), '') is not null
@@ -496,7 +515,7 @@ as $$
         else null::text
       end as q_like,
       greatest(1, least(coalesce(p_limit, 8), 50)) as lim,
-      greatest(0, coalesce(p_offset, 0)) as off,
+      least(greatest(0, coalesce(p_offset, 0)), 10000) as off,
       greatest(1, least(coalesce(p_remote_limit, 12), 50)) as r_lim,
       case p_posted_within
         when '24h' then now() - interval '24 hours'
@@ -505,6 +524,7 @@ as $$
         when '30d' then now() - interval '30 days'
         else null::timestamptz
       end as min_date
+    from raw_guard g
   ),
   filtered as (
     select
@@ -537,8 +557,9 @@ as $$
     left join private.opportunity_coordinates oc on oc.opportunity_id = o.id
     cross join params prm
     where
+      prm.coords_valid = true
       -- Active public opportunities only (closed/expired/draft never shown as nearby active roles)
-      o.status in ('published', 'closing_soon')
+      and o.status in ('published', 'closing_soon')
       and (o.application_deadline is null or o.application_deadline >= now())
       -- Full-text + keyword search
       and (
@@ -725,7 +746,14 @@ as $$
   cross join counts cnt;
 $$;
 
+revoke all on function public.search_nearby_opportunities(
+  double precision, double precision, double precision, text, text[], text[], text, text[],
+  text, numeric, numeric, integer[], text[], text[], boolean, text, text, text, integer, integer, integer
+) from public;
+
 grant execute on function public.search_nearby_opportunities(
   double precision, double precision, double precision, text, text[], text[], text, text[],
   text, numeric, numeric, integer[], text[], text[], boolean, text, text, text, integer, integer, integer
 ) to anon, authenticated;
+
+commit;

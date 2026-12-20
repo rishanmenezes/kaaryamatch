@@ -170,11 +170,13 @@ export default function PrivacyPage() {
               <code className="font-mono text-xs">localStorage</code>,{" "}
               <code className="font-mono text-xs">sessionStorage</code>, cookies,
               or URL query parameters, are not logged by application code, and are
-              never sent to Groq or OpenStreetMap. If you manually submit a city
-              name or PIN code not present in the built-in Indian city table, that
-              one-shot query text (without GPS coordinates or personal
-              identifiers) may be sent to OpenStreetMap Nominatim to resolve an
-              approximate location.
+              never sent to Groq or OpenStreetMap. Manual lookups for major
+              Indian cities are resolved locally from a built-in city list with
+              zero external requests. External lookups for unlisted localities
+              or PIN codes via OpenStreetMap Nominatim remain disabled unless
+              shared application-wide rate limiting and caching are active; when
+              enabled, only the submitted query text (never GPS coordinates or
+              personal identifiers) is sent.
             </li>
           </ul>
         </section>
