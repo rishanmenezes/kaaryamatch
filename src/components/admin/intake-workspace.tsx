@@ -120,7 +120,24 @@ export function IntakeWorkspace({
 
   const [busy, setBusy] = React.useState<string | null>(null);
   const [error, setError] = React.useState<string | null>(null);
+  const [fieldErrors, setFieldErrors] = React.useState<Record<string, string[]>>({});
   const [success, setSuccess] = React.useState<string | null>(null);
+  const alertRef = React.useRef<HTMLDivElement | null>(null);
+
+  const clearFieldError = React.useCallback((key: string) => {
+    setFieldErrors((prev) => {
+      if (!prev[key]) return prev;
+      const next = { ...prev };
+      delete next[key];
+      return next;
+    });
+  }, []);
+
+  React.useEffect(() => {
+    if (error) {
+      alertRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    }
+  }, [error]);
 
   const selectedSource = reference.sources.find((s) => s.id === sourceId) ?? null;
   const sourcePolicy = evaluateIntakeSourcePolicy(
@@ -180,6 +197,7 @@ export function IntakeWorkspace({
     setExtractionResult(null);
     setConvertSummary("");
     setError(null);
+    setFieldErrors({});
     setSuccess(null);
   }
 
@@ -233,10 +251,12 @@ export function IntakeWorkspace({
   async function handleSaveIntake() {
     setBusy("save");
     setError(null);
+    setFieldErrors({});
     setSuccess(null);
     const res = await saveIntakeRecordAction(buildFormPayload());
     setBusy(null);
     if (!res.ok || !res.data) {
+      setFieldErrors(res.fieldErrors ?? {});
       setError(res.error ?? "Unable to save intake record.");
       return;
     }
@@ -253,10 +273,12 @@ export function IntakeWorkspace({
   async function handleRunExtraction() {
     setBusy("extract");
     setError(null);
+    setFieldErrors({});
     setSuccess(null);
     const res = await runIntakeExtractionAction(buildFormPayload());
     setBusy(null);
     if (!res.ok || !res.data) {
+      setFieldErrors(res.fieldErrors ?? {});
       setError(res.error ?? "Extraction failed.");
       return;
     }
@@ -409,11 +431,21 @@ export function IntakeWorkspace({
 
       {error ? (
         <div
+          ref={alertRef}
           role="alert"
           className="flex items-start gap-2 rounded-md border border-danger-border bg-danger-soft px-4 py-3 text-xs text-danger"
         >
           <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-          <span>{error}</span>
+          <div className="space-y-1">
+            <p className="font-medium">{error}</p>
+            {Object.keys(fieldErrors).length > 1 ? (
+              <ul className="list-disc space-y-0.5 pl-4 text-[11px]">
+                {Object.entries(fieldErrors).map(([key, msgs]) =>
+                  msgs?.[0] ? <li key={key}>{msgs[0]}</li> : null
+                )}
+              </ul>
+            ) : null}
+          </div>
         </div>
       ) : null}
 
@@ -452,9 +484,16 @@ export function IntakeWorkspace({
             <Input
               id="intake-title"
               value={title}
-              onChange={(e) => setTitle(e.target.value)}
+              aria-invalid={Boolean(fieldErrors.title)}
+              onChange={(e) => {
+                clearFieldError("title");
+                setTitle(e.target.value);
+              }}
               placeholder="e.g. Graduate Engineer Trainee — Electrical"
             />
+            {fieldErrors.title?.[0] ? (
+              <p className="text-[11px] text-danger">{fieldErrors.title[0]}</p>
+            ) : null}
           </div>
 
           <div className="space-y-1.5">
@@ -560,9 +599,16 @@ export function IntakeWorkspace({
               id="intake-src-url"
               type="url"
               value={sourceUrl}
-              onChange={(e) => setSourceUrl(e.target.value)}
+              aria-invalid={Boolean(fieldErrors.sourceUrl)}
+              onChange={(e) => {
+                clearFieldError("sourceUrl");
+                setSourceUrl(e.target.value);
+              }}
               placeholder="https://..."
             />
+            {fieldErrors.sourceUrl?.[0] ? (
+              <p className="text-[11px] text-danger">{fieldErrors.sourceUrl[0]}</p>
+            ) : null}
           </div>
 
           <div className="space-y-1.5">
@@ -573,9 +619,18 @@ export function IntakeWorkspace({
               id="intake-app-url"
               type="url"
               value={officialApplicationUrl}
-              onChange={(e) => setOfficialApplicationUrl(e.target.value)}
+              aria-invalid={Boolean(fieldErrors.officialApplicationUrl)}
+              onChange={(e) => {
+                clearFieldError("officialApplicationUrl");
+                setOfficialApplicationUrl(e.target.value);
+              }}
               placeholder="https://careers.company.in/..."
             />
+            {fieldErrors.officialApplicationUrl?.[0] ? (
+              <p className="text-[11px] text-danger">
+                {fieldErrors.officialApplicationUrl[0]}
+              </p>
+            ) : null}
           </div>
 
           <div className="space-y-1.5">
@@ -583,9 +638,18 @@ export function IntakeWorkspace({
             <Input
               id="intake-req-id"
               value={externalJobId}
-              onChange={(e) => setExternalJobId(e.target.value)}
+              aria-invalid={Boolean(fieldErrors.externalJobId)}
+              onChange={(e) => {
+                clearFieldError("externalJobId");
+                setExternalJobId(e.target.value);
+              }}
               placeholder="Optional Req ID for deduplication"
             />
+            {fieldErrors.externalJobId?.[0] ? (
+              <p className="text-[11px] text-danger">
+                {fieldErrors.externalJobId[0]}
+              </p>
+            ) : null}
           </div>
 
           <div className="grid grid-cols-2 gap-3">
@@ -628,9 +692,18 @@ export function IntakeWorkspace({
             <Input
               id="intake-loc-text"
               value={locationText}
-              onChange={(e) => setLocationText(e.target.value)}
+              aria-invalid={Boolean(fieldErrors.locationText)}
+              onChange={(e) => {
+                clearFieldError("locationText");
+                setLocationText(e.target.value);
+              }}
               placeholder="e.g. Bengaluru, Hybrid (Remote eligible within India)"
             />
+            {fieldErrors.locationText?.[0] ? (
+              <p className="text-[11px] text-danger">
+                {fieldErrors.locationText[0]}
+              </p>
+            ) : null}
             {reference.locations.length > 0 ? (
               <div className="mt-2 flex flex-wrap gap-2">
                 {reference.locations.map((loc) => (
@@ -650,17 +723,37 @@ export function IntakeWorkspace({
           </div>
 
           <div className="space-y-1.5 sm:col-span-2">
-            <Label htmlFor="intake-raw-jd">
-              Complete job description (private admin paste — never scraped)
-            </Label>
+            <div className="flex items-center justify-between gap-2">
+              <Label htmlFor="intake-raw-jd">
+                Complete job description (private admin paste — never scraped)
+              </Label>
+              {rawDescription.length > 20000 || fieldErrors.rawDescription ? (
+                <span
+                  className={`text-[11px] tabular-nums ${
+                    rawDescription.length > 60000 ? "text-danger" : "text-foreground-subtle"
+                  }`}
+                >
+                  {rawDescription.length.toLocaleString()} / 60,000
+                </span>
+              ) : null}
+            </div>
             <textarea
               id="intake-raw-jd"
               rows={9}
               value={rawDescription}
-              onChange={(e) => setRawDescription(e.target.value)}
+              aria-invalid={Boolean(fieldErrors.rawDescription)}
+              onChange={(e) => {
+                clearFieldError("rawDescription");
+                setRawDescription(e.target.value);
+              }}
               placeholder="Paste the complete job description text you manually reviewed here..."
               className="w-full rounded-md border border-border-strong bg-surface px-3 py-2 font-mono text-xs leading-relaxed text-foreground"
             />
+            {fieldErrors.rawDescription?.[0] ? (
+              <p className="text-[11px] text-danger">
+                {fieldErrors.rawDescription[0]}
+              </p>
+            ) : null}
           </div>
 
           <div className="space-y-1.5 sm:col-span-2">
@@ -668,9 +761,18 @@ export function IntakeWorkspace({
             <Input
               id="intake-notes"
               value={adminNotes}
-              onChange={(e) => setAdminNotes(e.target.value)}
+              aria-invalid={Boolean(fieldErrors.adminNotes)}
+              onChange={(e) => {
+                clearFieldError("adminNotes");
+                setAdminNotes(e.target.value);
+              }}
               placeholder="Source context, verification questions, follow-up notes..."
             />
+            {fieldErrors.adminNotes?.[0] ? (
+              <p className="text-[11px] text-danger">
+                {fieldErrors.adminNotes[0]}
+              </p>
+            ) : null}
           </div>
         </div>
 

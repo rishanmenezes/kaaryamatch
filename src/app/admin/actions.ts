@@ -1449,6 +1449,38 @@ export async function createQuickCompanyAction(input: {
   };
 }
 
+const INTAKE_FIELD_LABELS: Record<string, string> = {
+  title: "Job title",
+  companyId: "Company",
+  proposedCompanyName: "Employer name",
+  sourceId: "Discovery source",
+  sourceUrl: "Original source URL",
+  officialApplicationUrl: "Official employer apply URL",
+  externalJobId: "Requisition / External ID",
+  employmentType: "Employment type",
+  workMode: "Work mode",
+  locationText: "Location notes",
+  locationIds: "Locations",
+  rawDescription: "Job description",
+  adminNotes: "Private administrator notes",
+};
+
+function formatIntakeFieldErrorSummary(
+  fieldErrors: Record<string, string[] | undefined>,
+  fallback: string
+): string {
+  const parts = Object.entries(fieldErrors)
+    .map(([key, msgs]) => {
+      const msg = msgs?.[0];
+      if (!msg) return null;
+      const label = INTAKE_FIELD_LABELS[key] ?? key;
+      return `${label}: ${msg}`;
+    })
+    .filter((v): v is string => Boolean(v));
+  if (parts.length === 0) return fallback;
+  return `Please fix ${parts.length === 1 ? "this field" : "these fields"} — ${parts.join(" · ")}`;
+}
+
 export async function saveIntakeRecordAction(
   rawInput: unknown
 ): Promise<ActionResult<{ id: string; duplicateMatches: DuplicateMatchCandidate[] }>> {
@@ -1457,10 +1489,11 @@ export async function saveIntakeRecordAction(
 
   const parsed = intakeRecordFormSchema.safeParse(rawInput);
   if (!parsed.success) {
+    const fieldErrors = parsed.error.flatten().fieldErrors;
     return {
       ok: false,
-      error: "Please fix the intake fields.",
-      fieldErrors: parsed.error.flatten().fieldErrors,
+      error: formatIntakeFieldErrorSummary(fieldErrors, "Please fix the intake fields."),
+      fieldErrors,
     };
   }
 
@@ -1554,10 +1587,14 @@ export async function runIntakeExtractionAction(
 
   const parsed = intakeRecordFormSchema.safeParse(rawInput);
   if (!parsed.success) {
+    const fieldErrors = parsed.error.flatten().fieldErrors;
     return {
       ok: false,
-      error: "Please fix the intake fields before extracting.",
-      fieldErrors: parsed.error.flatten().fieldErrors,
+      error: formatIntakeFieldErrorSummary(
+        fieldErrors,
+        "Please fix the intake fields before extracting."
+      ),
+      fieldErrors,
     };
   }
 

@@ -13,7 +13,7 @@ const safeOptionalUrl = z
   .optional()
   .transform((val) => (val && val.length > 0 ? val : null))
   .refine((val) => val === null || isSafeExternalUrl(val), {
-    message: "URL must start with https:// or http://",
+    message: "Enter a full URL starting with https:// or http:// (or leave blank).",
   });
 
 const safeRequiredUrl = z
@@ -361,13 +361,13 @@ export const intakeRecordFormSchema = z.object({
   title: z
     .string()
     .trim()
-    .max(200)
+    .max(200, "Job title must be 200 characters or fewer.")
     .nullable()
     .optional()
     .transform((v) => (v && v.length > 0 ? v : null)),
   companyId: z
     .string()
-    .uuid()
+    .uuid("Select a valid company or leave blank.")
     .nullable()
     .optional()
     .or(z.literal(""))
@@ -375,13 +375,13 @@ export const intakeRecordFormSchema = z.object({
   proposedCompanyName: z
     .string()
     .trim()
-    .max(160)
+    .max(160, "Employer name must be 160 characters or fewer.")
     .nullable()
     .optional()
     .transform((v) => (v && v.length > 0 ? v : null)),
   sourceId: z
     .string()
-    .uuid()
+    .uuid("Select a valid discovery source.")
     .nullable()
     .optional()
     .or(z.literal(""))
@@ -391,7 +391,7 @@ export const intakeRecordFormSchema = z.object({
   externalJobId: z
     .string()
     .trim()
-    .max(120)
+    .max(120, "Requisition / External ID must be 120 characters or fewer.")
     .nullable()
     .optional()
     .transform((v) => (v && v.length > 0 ? v : null)),
@@ -410,16 +410,19 @@ export const intakeRecordFormSchema = z.object({
   locationText: z
     .string()
     .trim()
-    .max(300)
+    .max(600, "Location notes must be 600 characters or fewer.")
     .nullable()
     .optional()
     .transform((v) => (v && v.length > 0 ? v : null)),
-  locationIds: z.array(z.string().uuid()).default([]),
-  rawDescription: z.string().max(30000).default(""),
+  locationIds: z.array(z.string().uuid("One or more selected locations are invalid.")).default([]),
+  rawDescription: z
+    .string()
+    .max(60000, "Job description must be 60,000 characters or fewer.")
+    .default(""),
   adminNotes: z
     .string()
     .trim()
-    .max(2000)
+    .max(2000, "Private administrator notes must be 2,000 characters or fewer.")
     .nullable()
     .optional()
     .transform((v) => (v && v.length > 0 ? v : null)),
