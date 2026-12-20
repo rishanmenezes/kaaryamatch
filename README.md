@@ -21,6 +21,20 @@ cp .env.example .env.local
 npm run dev
 ```
 
+### Local Sample Preview Mode
+
+Sample fixtures are strictly for local development and isolated QA — production (`CONTEXT=production`) refuses `DATA_MODE=sample` and falls back to `supabase` (when configured) or `empty`. To preview the UI locally with clearly badged fictional records without connecting to Supabase:
+
+```bash
+# In .env.local (local development only)
+DATA_MODE=sample
+
+# Or for an isolated local production-build preview
+DATA_MODE=sample npm run start
+```
+
+Sample listings are marked `noindex, nofollow`, excluded from `/sitemap.xml`, and do not generate opportunity Open Graph preview cards.
+
 ## Production Build
 
 ```bash

@@ -5,5 +5,8 @@
 [build.environment]
   NODE_VERSION = "22"
 
+[context.production.environment]
+  DATA_MODE = "supabase"
+
 [[plugins]]
   package = "@netlify/plugin-nextjs"

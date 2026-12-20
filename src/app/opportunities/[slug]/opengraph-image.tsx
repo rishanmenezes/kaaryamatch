@@ -32,7 +32,7 @@ export default async function OpportunityOpenGraphImage({
   const ctx = getDataContext();
   const detail = await ctx.opportunities.getBySlug(slug);
 
-  if (!detail) {
+  if (!detail || detail.opportunity.isSample) {
     return new ImageResponse(
       (
         <div
