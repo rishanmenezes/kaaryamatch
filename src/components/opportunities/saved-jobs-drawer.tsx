@@ -76,10 +76,10 @@ export function SavedJobsDrawer() {
         <SheetHeader>
           <SheetTitle className="flex items-center gap-2">
             <Bookmark className="h-4 w-4 text-accent" aria-hidden="true" />
-            <span>Your local workspace</span>
+            <span>Saved workspace</span>
           </SheetTitle>
           <SheetDescription>
-            Saved privately in this browser — no account or registration needed.
+            Stored privately in this browser.
           </SheetDescription>
         </SheetHeader>
 
@@ -371,7 +371,7 @@ export function SavedJobsDrawer() {
                 </p>
                 <p className="mt-1 text-xs leading-relaxed text-foreground-muted">
                   Visit any company profile and click Follow company to track its
-                  roles locally without an account.
+                  roles here.
                 </p>
                 <SheetClose asChild>
                   <Button asChild size="sm" variant="outline" className="mt-4">
@@ -446,15 +446,7 @@ export function SavedJobsDrawer() {
                 <span>Clear history</span>
               </Button>
             ) : (
-              <SheetClose asChild>
-                <Link
-                  href="/alerts"
-                  className="inline-flex items-center gap-1.5 text-xs font-medium text-accent hover:underline"
-                >
-                  <Bell className="h-3.5 w-3.5" aria-hidden="true" />
-                  <span>Optional email alerts</span>
-                </Link>
-              </SheetClose>
+              <span />
             )}
 
             {activeTab === "saved" && compareItems.length >= 2 ? (

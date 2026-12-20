@@ -11,7 +11,6 @@ import {
 } from "@/lib/filters";
 import { employmentTypeLabels, workModeLabels } from "@/lib/formatters";
 import { useCandidateWorkspace } from "@/components/opportunities/candidate-workspace-provider";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
@@ -172,16 +171,12 @@ export function AlertsSubscribeClient({
   return (
     <div className="mx-auto max-w-4xl px-4 py-8 sm:px-6 lg:px-8 lg:py-10">
       <div className="border-b border-border pb-6">
-        <Badge variant="outline" className="mb-2">
-          Optional · Double opt-in · Zero candidate account
-        </Badge>
         <h1 className="text-2xl font-semibold tracking-[-0.025em] text-foreground sm:text-3xl">
           Email Job Alerts
         </h1>
         <p className="mt-1.5 max-w-2xl text-sm text-foreground-muted">
-          Browsing, searching, and saving roles are completely free without an email.
-          Subscribe only if you want verified updates for newly published Indian
-          opportunities matching your selected public filters.
+          Optional double-opt-in notifications for newly published opportunities
+          matching your selected filters.
         </p>
       </div>
 
@@ -190,15 +185,13 @@ export function AlertsSubscribeClient({
         <div className="mt-6 flex items-start gap-3 rounded-xl border border-warning/40 bg-warning-soft/50 p-4 text-sm text-foreground">
           <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-warning" aria-hidden="true" />
           <div className="space-y-1">
-            <p className="font-semibold">Email alerts are not active yet</p>
+            <p className="font-semibold">Email alerts are currently disabled</p>
             <p className="text-xs leading-relaxed text-foreground-muted">
-              Optional email notifications are currently paused while delivery
-              verification is being finalized. You can continue browsing every
-              listing and manage your private shortlist in your browser-local{" "}
+              Manage your saved roles and searches in the{" "}
               <Link href="/saved" className="font-medium text-accent hover:underline">
                 Saved Hub
-              </Link>{" "}
-              without providing an email.
+              </Link>
+              .
             </p>
           </div>
         </div>
@@ -470,8 +463,7 @@ export function AlertsSubscribeClient({
             <p className="leading-relaxed">
               We collect only your email address and the public alert filters selected
               above solely to send optional job alerts after double opt-in verification.
-              No candidate account is created. Every email includes an instant one-click
-              unsubscribe link requiring no login. Read our{" "}
+              Every email includes a one-click unsubscribe link. Read our{" "}
               <Link href="/privacy" className="font-medium text-accent hover:underline">
                 Privacy Policy
               </Link>

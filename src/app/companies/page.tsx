@@ -75,7 +75,7 @@ export default async function CompaniesPage({
               type="search"
               defaultValue={q}
               placeholder="Search company, industry, or HQ city..."
-              className="h-10 w-full rounded-md border border-border-strong bg-surface pl-9 pr-3 text-sm text-foreground placeholder:text-foreground-subtle focus-visible:border-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/25"
+              className="h-10 w-full rounded-lg border border-border-strong bg-surface pl-9 pr-3 text-sm text-foreground placeholder:text-foreground-subtle focus-visible:border-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/25"
             />
           </div>
 
@@ -114,7 +114,7 @@ export default async function CompaniesPage({
             }
             description={
               !ctx.isSampleMode && !q && !sector
-                ? "Employer profiles appear here automatically alongside verified published opportunities—no placeholder hiring rosters are shown."
+                ? "Employer profiles appear here automatically alongside published opportunities."
                 : "Try clearing the search query or choosing a different sector."
             }
             actionLabel={q || sector ? "Reset filters" : "Browse jobs"}

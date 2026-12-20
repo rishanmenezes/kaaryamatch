@@ -81,7 +81,6 @@ export const siteConfig = {
     { label: "Walk-In Interviews", href: "/walk-in-jobs" },
     { label: "Companies", href: "/companies" },
     { label: "Saved Hub", href: "/saved" },
-    { label: "Email Alerts", href: "/alerts" },
   ] as const,
   footerPolicyLinks: [
     { label: "About", href: "/about" },

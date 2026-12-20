@@ -62,7 +62,7 @@ export function JobCardActions({ item, compact = false }: JobCardActionsProps) {
         aria-label={
           saved ? `Remove ${item.title} from saved jobs` : `Save ${item.title}`
         }
-        title={saved ? "Saved locally — click to remove" : "Save locally (no login)"}
+        title={saved ? "Remove saved job" : "Save job"}
         className={cn(
           "inline-flex h-9 w-9 items-center justify-center rounded-md border transition-colors cursor-pointer sm:h-8 sm:w-8",
           saved

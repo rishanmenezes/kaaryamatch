@@ -8,7 +8,7 @@ export const dynamic = "force-dynamic";
 export const metadata: Metadata = {
   title: "Email Job Alerts",
   description:
-    "Optional double-opt-in email job alerts for Indian opportunities. No candidate registration or account required.",
+    "Optional double-opt-in email job alerts for Indian opportunities (currently disabled).",
   alternates: { canonical: "/alerts" },
 };
 

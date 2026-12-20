@@ -4,7 +4,6 @@ import * as React from "react";
 import Link from "next/link";
 import {
   ArrowRight,
-  Bell,
   Bookmark,
   Building2,
   Clock,
@@ -235,15 +234,12 @@ export function SavedHubClient() {
     <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6 lg:px-8 lg:py-10">
       <div className="flex flex-col gap-4 border-b border-border pb-6 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <Badge variant="outline" className="mb-2">
-            Browser-local · Zero account required
-          </Badge>
           <h1 className="text-2xl font-semibold tracking-[-0.025em] text-foreground sm:text-3xl">
             Saved Hub
           </h1>
           <p className="mt-1.5 max-w-2xl text-sm text-foreground-muted">
-            Your bookmarked roles, saved searches, viewing history, and followed
-            companies live exclusively in this browser&apos;s storage.
+            Your saved roles, saved searches, viewing history, and followed
+            companies stored in this browser.
           </p>
         </div>
 
@@ -261,21 +257,15 @@ export function SavedHubClient() {
             />
             <span>Refresh status</span>
           </Button>
-          <Button asChild size="sm">
-            <Link href="/alerts">
-              <Bell className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>Optional email alerts</span>
-            </Link>
-          </Button>
         </div>
       </div>
 
       <Tabs defaultValue="saved" className="mt-6">
         <TabsList className="grid h-auto w-full grid-cols-2 gap-1 p-1 sm:w-auto sm:grid-cols-4">
-          <TabsTrigger value="saved" className="py-1.5">Saved ({savedItems.length})</TabsTrigger>
-          <TabsTrigger value="searches" className="py-1.5">Searches ({savedSearches.length})</TabsTrigger>
-          <TabsTrigger value="viewed" className="py-1.5">Viewed ({recentlyViewed.length})</TabsTrigger>
-          <TabsTrigger value="following" className="py-1.5">
+          <TabsTrigger value="saved" className="py-2">Saved ({savedItems.length})</TabsTrigger>
+          <TabsTrigger value="searches" className="py-2">Searches ({savedSearches.length})</TabsTrigger>
+          <TabsTrigger value="viewed" className="py-2">Viewed ({recentlyViewed.length})</TabsTrigger>
+          <TabsTrigger value="following" className="py-2">
             Following ({followedCompanies.length})
           </TabsTrigger>
         </TabsList>
@@ -450,8 +440,7 @@ export function SavedHubClient() {
         <TabsContent value="searches" className="mt-6">
           <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
             <p className="text-xs text-foreground-muted">
-              Only public filters are saved here — private preferences stay out of
-              shareable URLs.
+              Only public search filters are saved here.
             </p>
             <Button type="button" size="sm" onClick={openNewSearch}>
               <Plus className="h-3.5 w-3.5" aria-hidden="true" />
@@ -651,8 +640,7 @@ export function SavedHubClient() {
         <TabsContent value="following" className="mt-6">
           <div className="mb-4 flex items-center justify-between gap-2">
             <p className="text-xs text-foreground-muted">
-              Followed locally on this device — zero candidate profile stored on our
-              servers.
+              Followed locally on this device.
             </p>
             <Button asChild variant="outline" size="sm">
               <Link href="/companies">Explore companies</Link>

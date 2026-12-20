@@ -3,7 +3,15 @@
 import * as React from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Bookmark, Menu, Search, SlidersHorizontal } from "lucide-react";
+import { useTheme } from "next-themes";
+import {
+  Bookmark,
+  Menu,
+  Moon,
+  Search,
+  SlidersHorizontal,
+  Sun,
+} from "lucide-react";
 import { siteConfig } from "@/config/site";
 import { cn } from "@/lib/utils";
 import { BrandWordmark } from "@/components/layout/logo-mark";
@@ -14,7 +22,6 @@ import {
   Sheet,
   SheetClose,
   SheetContent,
-  SheetDescription,
   SheetHeader,
   SheetTitle,
   SheetTrigger,
@@ -25,9 +32,19 @@ function isActiveRoute(pathname: string, href: string): boolean {
   return pathname === href || pathname.startsWith(`${href}/`);
 }
 
+const emptySubscribe = () => () => {};
+
 export function SiteHeader() {
   const pathname = usePathname();
   const [mobileOpen, setMobileOpen] = React.useState(false);
+  const { resolvedTheme, setTheme } = useTheme();
+  const mounted = React.useSyncExternalStore(
+    emptySubscribe,
+    () => true,
+    () => false
+  );
+  const isDark = mounted && resolvedTheme === "dark";
+
   const {
     savedItems,
     setSavedDrawerOpen,
@@ -37,15 +54,19 @@ export function SiteHeader() {
   } = useCandidateWorkspace();
 
   return (
-    <header className="sticky top-0 z-40 border-b border-border bg-background/90 backdrop-blur-md">
-      <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
-        <div className="flex min-w-0 items-center gap-4 xl:gap-6">
+    <header className="sticky top-0 z-40 border-b border-border bg-background/95 backdrop-blur-md">
+      <div className="mx-auto flex h-15 max-w-7xl items-center justify-between gap-3 px-3 sm:h-16 sm:px-6 lg:px-8">
+        {/* Left: Brand + Desktop Navigation */}
+        <div className="flex min-w-0 flex-1 items-center gap-5 xl:gap-7">
           <Link
             href="/"
             aria-label={`${siteConfig.name} home`}
-            className="flex shrink-0 items-center transition-opacity hover:opacity-90"
+            className="flex min-w-0 max-w-full shrink items-center rounded-md py-1 transition-opacity hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
-            <BrandWordmark markClassName="h-7 w-7" textClassName="text-[16.5px]" />
+            <BrandWordmark
+              markClassName="h-7 w-7"
+              textClassName="text-[16px] sm:text-[16.5px]"
+            />
           </Link>
 
           <nav
@@ -60,7 +81,7 @@ export function SiteHeader() {
                   href={item.href}
                   aria-current={active ? "page" : undefined}
                   className={cn(
-                    "relative rounded-md px-2.5 py-1.5 text-[13.5px] font-medium whitespace-nowrap transition-colors xl:px-3",
+                    "relative rounded-lg px-3 py-1.5 text-[13.5px] font-medium whitespace-nowrap transition-colors",
                     active
                       ? "bg-accent-soft text-accent"
                       : "text-foreground-muted hover:bg-surface-muted hover:text-foreground"
@@ -73,39 +94,41 @@ export function SiteHeader() {
           </nav>
         </div>
 
-        <div className="flex items-center gap-1.5 sm:gap-2">
-          {/* Quick Command Search (Cmd+K / Ctrl+K) */}
+        {/* Right: Controls (strictly kept minimal on narrow phones to prevent any overlap) */}
+        <div className="flex shrink-0 items-center gap-1 sm:gap-2">
+          {/* Desktop & Tablet quick search pill */}
           <button
             type="button"
             onClick={() => setCommandOpen(true)}
-            aria-label="Open quick search (Ctrl+K)"
-            className="hidden h-9 shrink-0 items-center gap-2 rounded-md border border-border bg-surface px-3 text-xs whitespace-nowrap text-foreground-subtle transition-colors hover:border-border-strong hover:text-foreground sm:inline-flex cursor-pointer"
+            aria-label="Search jobs and pages (Ctrl+K)"
+            className="hidden h-9 shrink-0 items-center gap-2 rounded-lg border border-border bg-surface px-3 text-xs whitespace-nowrap text-foreground-subtle transition-colors hover:border-border-strong hover:text-foreground sm:inline-flex cursor-pointer"
           >
             <Search className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-            <span className="hidden md:inline">Quick search</span>
+            <span>Search</span>
             <kbd className="rounded border border-border bg-surface-muted px-1.5 py-0.5 font-mono text-[10px] text-foreground-subtle">
               ⌘K
             </kbd>
           </button>
 
+          {/* Mobile search button — large 40px tap target, plenty of room next to wordmark */}
           <Button
             type="button"
             variant="ghost"
             size="icon"
             onClick={() => setCommandOpen(true)}
-            aria-label="Open quick search"
-            className="h-9 w-9 sm:hidden"
+            aria-label="Search jobs and pages"
+            className="h-10 w-10 rounded-lg sm:hidden"
           >
-            <Search className="h-4 w-4" aria-hidden="true" />
+            <Search className="h-[18px] w-[18px]" aria-hidden="true" />
           </Button>
 
-          {/* Account-free Candidate Fit Preferences Trigger */}
+          {/* My Fit preferences (tablet+ in bar; mobile inside menu drawer) */}
           <button
             type="button"
             onClick={() => setPreferencesOpen(true)}
-            aria-label="Open My Fit preferences (stored locally)"
-            title="Set your degree, batch, skills & job preferences locally (no login)"
-            className="relative inline-flex h-9 shrink-0 items-center gap-1.5 rounded-md border border-border bg-surface px-2.5 text-xs font-medium whitespace-nowrap text-foreground-muted transition-colors hover:border-border-strong hover:text-foreground cursor-pointer"
+            aria-label="My Fit preferences"
+            title="My Fit preferences"
+            className="relative hidden h-9 shrink-0 items-center gap-1.5 rounded-lg border border-border bg-surface px-2.5 text-xs font-medium whitespace-nowrap text-foreground-muted transition-colors hover:border-border-strong hover:text-foreground sm:inline-flex cursor-pointer"
           >
             <SlidersHorizontal
               className={cn("h-3.5 w-3.5 shrink-0", hasPreferences && "text-accent")}
@@ -114,19 +137,19 @@ export function SiteHeader() {
             <span className="hidden xl:inline">My Fit</span>
             {hasPreferences ? (
               <span
-                className="h-2 w-2 rounded-full bg-accent"
+                className="h-1.5 w-1.5 rounded-full bg-accent"
                 aria-hidden="true"
               />
             ) : null}
           </button>
 
-          {/* Local Saved Shortlist Drawer Trigger */}
+          {/* Saved shortlist (tablet+ in bar; mobile inside menu drawer) */}
           <button
             type="button"
             onClick={() => setSavedDrawerOpen(true)}
-            aria-label={`Open saved jobs (${savedItems.length})`}
-            title="Saved shortlist (stored locally on this device)"
-            className="relative inline-flex h-9 shrink-0 items-center gap-1.5 rounded-md border border-border bg-surface px-2.5 text-xs font-medium whitespace-nowrap text-foreground-muted transition-colors hover:border-border-strong hover:text-foreground cursor-pointer"
+            aria-label={`Saved jobs (${savedItems.length})`}
+            title="Saved jobs"
+            className="relative hidden h-9 shrink-0 items-center gap-1.5 rounded-lg border border-border bg-surface px-2.5 text-xs font-medium whitespace-nowrap text-foreground-muted transition-colors hover:border-border-strong hover:text-foreground sm:inline-flex cursor-pointer"
           >
             <Bookmark
               className={cn(
@@ -143,18 +166,28 @@ export function SiteHeader() {
             ) : null}
           </button>
 
-          <ThemeToggle />
+          {/* Theme toggle (tablet+ in bar; mobile inside menu drawer) */}
+          <div className="hidden sm:block">
+            <ThemeToggle />
+          </div>
 
+          {/* Mobile / Tablet menu drawer */}
           <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
             <SheetTrigger asChild>
               <Button
                 type="button"
                 variant="outline"
                 size="icon"
-                className="h-9 w-9 lg:hidden"
+                className="relative h-10 w-10 rounded-lg sm:h-9 sm:w-9 lg:hidden"
                 aria-label="Open navigation menu"
               >
-                <Menu className="h-4 w-4" aria-hidden="true" />
+                <Menu className="h-[18px] w-[18px] sm:h-4 sm:w-4" aria-hidden="true" />
+                {savedItems.length > 0 || hasPreferences ? (
+                  <span
+                    aria-hidden="true"
+                    className="absolute right-1.5 top-1.5 h-1.5 w-1.5 rounded-full bg-accent sm:hidden"
+                  />
+                ) : null}
               </Button>
             </SheetTrigger>
             <SheetContent side="right" className="max-w-xs">
@@ -162,9 +195,6 @@ export function SiteHeader() {
                 <SheetTitle className="flex items-center">
                   <BrandWordmark markClassName="h-6 w-6" textClassName="text-base" />
                 </SheetTitle>
-                <SheetDescription>
-                  Open access — no account needed to browse or save roles.
-                </SheetDescription>
               </SheetHeader>
 
               <nav
@@ -179,9 +209,9 @@ export function SiteHeader() {
                         href={item.href}
                         aria-current={active ? "page" : undefined}
                         className={cn(
-                          "rounded-md px-3 py-2.5 text-sm font-medium transition-colors",
+                          "rounded-lg px-3 py-2.5 text-sm font-medium transition-colors",
                           active
-                            ? "bg-muted text-foreground"
+                            ? "bg-accent-soft text-accent"
                             : "text-foreground-muted hover:bg-surface-muted hover:text-foreground"
                         )}
                       >
@@ -191,16 +221,70 @@ export function SiteHeader() {
                   );
                 })}
 
+                {/* Mobile-only quick access to My Fit, Saved, and Theme */}
+                <div className="my-3 h-px bg-border sm:hidden" />
+                <div className="space-y-1 sm:hidden">
+                  <p className="px-3 pb-1 text-[11px] font-semibold uppercase tracking-wider text-foreground-subtle">
+                    Workspace
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMobileOpen(false);
+                      setPreferencesOpen(true);
+                    }}
+                    className="flex w-full items-center justify-between rounded-lg px-3 py-2.5 text-left text-sm font-medium text-foreground-muted transition-colors hover:bg-surface-muted hover:text-foreground cursor-pointer"
+                  >
+                    <span className="inline-flex items-center gap-2.5">
+                      <SlidersHorizontal className="h-4 w-4 text-foreground-subtle" aria-hidden="true" />
+                      <span>My Fit preferences</span>
+                    </span>
+                    {hasPreferences ? (
+                      <span className="h-2 w-2 rounded-full bg-accent" aria-hidden="true" />
+                    ) : null}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMobileOpen(false);
+                      setSavedDrawerOpen(true);
+                    }}
+                    className="flex w-full items-center justify-between rounded-lg px-3 py-2.5 text-left text-sm font-medium text-foreground-muted transition-colors hover:bg-surface-muted hover:text-foreground cursor-pointer"
+                  >
+                    <span className="inline-flex items-center gap-2.5">
+                      <Bookmark className="h-4 w-4 text-foreground-subtle" aria-hidden="true" />
+                      <span>Saved jobs</span>
+                    </span>
+                    {savedItems.length > 0 ? (
+                      <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-accent px-1.5 text-[11px] font-semibold tabular-nums text-accent-foreground">
+                        {savedItems.length}
+                      </span>
+                    ) : null}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setTheme(isDark ? "light" : "dark")}
+                    className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2.5 text-left text-sm font-medium text-foreground-muted transition-colors hover:bg-surface-muted hover:text-foreground cursor-pointer"
+                  >
+                    {mounted && isDark ? (
+                      <Sun className="h-4 w-4 text-foreground-subtle" aria-hidden="true" />
+                    ) : (
+                      <Moon className="h-4 w-4 text-foreground-subtle" aria-hidden="true" />
+                    )}
+                    <span>{mounted && isDark ? "Light theme" : "Dark theme"}</span>
+                  </button>
+                </div>
+
                 <div className="my-3 h-px bg-border" />
 
                 <p className="px-3 pb-1 text-[11px] font-semibold uppercase tracking-wider text-foreground-subtle">
-                  Platform & Policies
+                  Information
                 </p>
                 {siteConfig.footerPolicyLinks.map((item) => (
                   <SheetClose asChild key={item.href}>
                     <Link
                       href={item.href}
-                      className="rounded-md px-3 py-2 text-sm text-foreground-muted transition-colors hover:bg-surface-muted hover:text-foreground"
+                      className="rounded-lg px-3 py-2 text-sm text-foreground-muted transition-colors hover:bg-surface-muted hover:text-foreground"
                     >
                       {item.label}
                     </Link>

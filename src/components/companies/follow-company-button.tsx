@@ -33,7 +33,7 @@ export function FollowCompanyButton({ company }: FollowCompanyButtonProps) {
       title={
         following
           ? "Following locally on this device — click to unfollow"
-          : "Follow company locally (no account required)"
+          : "Follow company locally on this device"
       }
     >
       {following ? (

@@ -746,17 +746,8 @@ export function DiscoveryShell({
     });
   }
 
-  // One-click quick filter pills for rapid iterative narrowing
+  // Concise one-click quick filter pills for rapid narrowing
   const quickFilters = [
-    {
-      label: "Last 7 days",
-      active: query.postedWithin === "7d",
-      onClick: () =>
-        handleUpdate({
-          postedWithin: query.postedWithin === "7d" ? "" : "7d",
-          page: 1,
-        }),
-    },
     {
       label: "Remote",
       active: query.workModes.includes("remote"),
@@ -765,17 +756,6 @@ export function DiscoveryShell({
           workModes: query.workModes.includes("remote")
             ? query.workModes.filter((m) => m !== "remote")
             : [...query.workModes, "remote"],
-          page: 1,
-        }),
-    },
-    {
-      label: "Hybrid",
-      active: query.workModes.includes("hybrid"),
-      onClick: () =>
-        handleUpdate({
-          workModes: query.workModes.includes("hybrid")
-            ? query.workModes.filter((m) => m !== "hybrid")
-            : [...query.workModes, "hybrid"],
           page: 1,
         }),
     },
@@ -789,24 +769,11 @@ export function DiscoveryShell({
         }),
     },
     {
-      label: "Paid internships",
-      active: query.compensation === "paid_internship",
+      label: "Last 7 days",
+      active: query.postedWithin === "7d",
       onClick: () =>
         handleUpdate({
-          compensation:
-            query.compensation === "paid_internship"
-              ? "any"
-              : "paid_internship",
-          page: 1,
-        }),
-    },
-    {
-      label: "Disclosed pay",
-      active: query.compensation === "disclosed_only",
-      onClick: () =>
-        handleUpdate({
-          compensation:
-            query.compensation === "disclosed_only" ? "any" : "disclosed_only",
+          postedWithin: query.postedWithin === "7d" ? "" : "7d",
           page: 1,
         }),
     },
@@ -867,7 +834,7 @@ export function DiscoveryShell({
             </Button>
           </form>
 
-          <div className="flex min-w-0 items-center gap-2">
+          <div className="flex min-w-0 flex-wrap items-center gap-2 sm:flex-nowrap">
             {/* Mobile / Split-View Filter Drawer */}
             <Sheet open={drawerOpen} onOpenChange={setDrawerOpen}>
               <SheetTrigger asChild>
@@ -927,7 +894,7 @@ export function DiscoveryShell({
             <SaveSearchButton query={query} />
 
             {/* Sort control */}
-            <div className="min-w-0 flex-1 sm:w-52 sm:flex-none">
+            <div className="min-w-[148px] flex-1 sm:w-52 sm:flex-none">
               <AppSelect
                 id="sort-select"
                 aria-label="Sort opportunities"
@@ -999,7 +966,7 @@ export function DiscoveryShell({
         </div>
 
         {/* One-click quick filter pill rail */}
-        <div className="no-scrollbar mt-4 flex items-center gap-2 overflow-x-auto pb-0.5">
+        <div className="mt-4 flex flex-wrap items-center gap-2">
           {quickFilters.map((qf) => (
             <button
               key={qf.label}
@@ -1018,8 +985,8 @@ export function DiscoveryShell({
           ))}
         </div>
 
-        {/* Optional Account-Free Personalized Discovery Bar */}
-        <div className="mt-4 flex flex-col gap-2.5 rounded-lg border border-border bg-surface p-3 sm:flex-row sm:items-center sm:justify-between">
+        {/* Optional Personalized Eligibility Matching Bar */}
+        <div className="mt-4 flex flex-col gap-2.5 rounded-lg border border-border bg-surface px-3.5 py-2.5 sm:flex-row sm:items-center sm:justify-between">
           {!hasPreferences ? (
             <>
               <div className="flex items-center gap-2 text-xs text-foreground-muted">
@@ -1028,9 +995,8 @@ export function DiscoveryShell({
                   aria-hidden="true"
                 />
                 <span>
-                  <strong className="text-foreground">Personalize without signing up:</strong>{" "}
-                  add your degree, batch, skills & city preferences locally to see
-                  transparent eligibility checks.
+                  Set your degree, batch, and skills to check eligibility against
+                  published roles.
                 </span>
               </div>
               <Button
@@ -1040,7 +1006,7 @@ export function DiscoveryShell({
                 onClick={() => setPreferencesOpen(true)}
                 className="shrink-0"
               >
-                Set My Fit Preferences
+                Set My Fit
               </Button>
             </>
           ) : (
@@ -1117,7 +1083,7 @@ export function DiscoveryShell({
                     </div>
                   ) : null}
                   <span className="text-foreground-subtle">
-                    Processed privately for this search · never saved or added to links
+                    Processed in browser/session only
                   </span>
                 </div>
               ) : null}
@@ -1200,7 +1166,7 @@ export function DiscoveryShell({
             </p>
             <p className="inline-flex items-center gap-1.5 text-foreground-subtle">
               <Columns2 className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>Save & compare roles without logging in</span>
+              <span>Save &amp; compare up to 3 roles</span>
             </p>
           </div>
 
@@ -1217,8 +1183,8 @@ export function DiscoveryShell({
               }
               description={
                 !isSampleMode && activeFilterCount === 0 && !query.q
-                  ? "Verified government, PSU, and private-sector opportunities across India will appear here once published. No placeholder listings are shown."
-                  : "Try removing one or more filters, broadening the experience level, or searching a different Indian city or skill."
+                  ? "Verified opportunities across India will appear here once published."
+                  : "Try removing one or more filters, broadening the experience level, or searching a different city or skill."
               }
               actionLabel={
                 activeFilterCount > 0 || query.q

@@ -52,12 +52,12 @@ export default function AboutPage() {
 
         <section>
           <h2 className="text-lg font-semibold text-foreground">
-            Zero mandatory candidate accounts
+            Privacy &amp; access
           </h2>
           <p className="mt-2">
-            Candidates never need to register or log in to search opportunities,
-            check eligibility, save jobs, compare shortlisted roles, or follow
-            companies. Optional email job alerts are currently disabled.
+            Search, eligibility checks, saved jobs, comparison, and followed
+            companies work directly in the browser without creating a candidate
+            account. Optional email job alerts are currently disabled.
           </p>
         </section>
 

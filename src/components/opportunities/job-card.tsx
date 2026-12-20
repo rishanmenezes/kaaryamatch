@@ -4,7 +4,6 @@ import {
   Briefcase,
   CalendarClock,
   CheckCircle2,
-  Clock,
   GraduationCap,
   MapPin,
 } from "lucide-react";
@@ -58,9 +57,6 @@ export function JobCard({
   const compensationText = formatCompensation(item.compensation);
   const isUndisclosed = item.compensation.kind === "undisclosed";
   const extraSkills = Math.max(0, item.requiredSkills.length - 3);
-  const postedLabel = item.originalPostedAt
-    ? `Posted ${formatDateIST(item.originalPostedAt)}`
-    : `Discovered ${formatDateIST(item.firstDiscoveredAt)}`;
   const isClosed =
     item.status === "closed" ||
     item.status === "expired" ||
@@ -104,15 +100,6 @@ export function JobCard({
           </div>
 
           <div className="flex shrink-0 items-center gap-1.5">
-            {item.status === "closing_soon" ? (
-              <Badge variant="warning" className="hidden sm:inline-flex">
-                Closing soon
-              </Badge>
-            ) : item.status === "closed" ? (
-              <Badge variant="neutral" className="hidden sm:inline-flex">
-                {statusLabels[item.status]}
-              </Badge>
-            ) : null}
             <JobCardActions item={item} compact={compact} />
           </div>
         </div>
@@ -153,13 +140,9 @@ export function JobCard({
           </Badge>
           <Badge variant="neutral">{workModeLabels[item.workMode]}</Badge>
           {item.status === "closing_soon" ? (
-            <Badge variant="warning" className="sm:hidden">
-              Closing soon
-            </Badge>
+            <Badge variant="warning">Closing soon</Badge>
           ) : isClosed ? (
-            <Badge variant="neutral" className="sm:hidden">
-              {statusLabels[item.status]}
-            </Badge>
+            <Badge variant="neutral">{statusLabels[item.status]}</Badge>
           ) : null}
           {item.needsReverification ? (
             <Badge variant="warning" className="gap-1">
@@ -224,17 +207,8 @@ export function JobCard({
             </dd>
           </div>
 
-          <div className="flex min-w-0 items-center gap-1.5">
-            <Clock
-              className="h-3.5 w-3.5 shrink-0 text-foreground-subtle"
-              aria-hidden="true"
-            />
-            <dt className="sr-only">Posted or discovered date</dt>
-            <dd className="truncate tabular-nums">{postedLabel}</dd>
-          </div>
-
           {!isRow && item.graduationBatches && item.graduationBatches.length > 0 ? (
-            <div className="flex min-w-0 items-center gap-1.5 sm:col-span-2">
+            <div className="flex min-w-0 items-center gap-1.5">
               <GraduationCap
                 className="h-3.5 w-3.5 shrink-0 text-foreground-subtle"
                 aria-hidden="true"

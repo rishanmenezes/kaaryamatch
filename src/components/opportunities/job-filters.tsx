@@ -284,7 +284,11 @@ export function JobFilters({
       ) : null}
 
       {/* Compensation + Custom CTC Range */}
-      <CollapsibleFilterGroup title="Compensation" count={compGroupCount}>
+      <CollapsibleFilterGroup
+        title="Compensation"
+        count={compGroupCount}
+        defaultOpen={false}
+      >
         <div className="space-y-3">
           <AppSelect
             aria-label="Filter by compensation"

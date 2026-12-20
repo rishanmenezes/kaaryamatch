@@ -4,7 +4,7 @@ import { SavedHubClient } from "@/components/opportunities/saved-hub-client";
 export const metadata: Metadata = {
   title: "Saved Hub",
   description:
-    "View your locally saved jobs, saved searches, recently viewed listings, and followed companies without creating an account.",
+    "View your saved jobs, saved searches, recently viewed listings, and followed companies.",
   robots: { index: false, follow: false },
 };
 

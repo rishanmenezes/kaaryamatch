@@ -63,11 +63,11 @@ export function BrandWordmark({
   className,
 }: BrandWordmarkProps) {
   return (
-    <span className={cn("inline-flex items-center gap-2.5", className)}>
+    <span className={cn("inline-flex min-w-0 items-center gap-2 sm:gap-2.5", className)}>
       <LogoMark className={markClassName} />
       <span
         className={cn(
-          "text-[17px] font-bold leading-none tracking-[-0.03em] text-foreground",
+          "truncate text-[16.5px] font-bold leading-none tracking-[-0.03em] text-foreground",
           textClassName
         )}
       >

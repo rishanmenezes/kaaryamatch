@@ -236,28 +236,25 @@ export function CommandPalette() {
           )}
         </div>
 
-        <div className="flex items-center justify-between border-t border-border bg-surface-muted/60 px-4 py-2 text-[11px] text-foreground-subtle">
-          <span className="flex items-center gap-3">
-            <span>
-              <kbd className="rounded border border-border bg-surface px-1 py-0.5 font-mono text-[10px]">
-                ↑↓
-              </kbd>{" "}
-              navigate
-            </span>
-            <span>
-              <kbd className="rounded border border-border bg-surface px-1 py-0.5 font-mono text-[10px]">
-                ↵
-              </kbd>{" "}
-              open
-            </span>
-            <span>
-              <kbd className="rounded border border-border bg-surface px-1 py-0.5 font-mono text-[10px]">
-                Esc
-              </kbd>{" "}
-              close
-            </span>
+        <div className="flex items-center gap-3 border-t border-border bg-surface-muted/60 px-4 py-2 text-[11px] text-foreground-subtle">
+          <span>
+            <kbd className="rounded border border-border bg-surface px-1 py-0.5 font-mono text-[10px]">
+              ↑↓
+            </kbd>{" "}
+            navigate
           </span>
-          <span>No login needed</span>
+          <span>
+            <kbd className="rounded border border-border bg-surface px-1 py-0.5 font-mono text-[10px]">
+              ↵
+            </kbd>{" "}
+            open
+          </span>
+          <span>
+            <kbd className="rounded border border-border bg-surface px-1 py-0.5 font-mono text-[10px]">
+              Esc
+            </kbd>{" "}
+            close
+          </span>
         </div>
       </DialogContent>
     </Dialog>

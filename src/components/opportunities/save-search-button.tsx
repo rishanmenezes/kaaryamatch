@@ -70,11 +70,10 @@ export function SaveSearchButton({ query }: { query: OpportunityQuery }) {
       </DialogTrigger>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle>Save search locally</DialogTitle>
+          <DialogTitle>Save search</DialogTitle>
           <DialogDescription>
-            Stores only public search filters in your browser — no account needed.
-            Private candidate preferences (college, scores, backlogs) are never
-            included in saved search URLs.
+            Stores only these public search filters in your browser. Private
+            My Fit preferences are never included in saved search URLs.
           </DialogDescription>
         </DialogHeader>
         <form onSubmit={handleSave} className="space-y-4">

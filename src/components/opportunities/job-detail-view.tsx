@@ -889,7 +889,7 @@ export function JobDetailView({ detail }: JobDetailViewProps) {
                           {officialHostLabel}
                         </span>
                         ). Real listings open the verified employer or official
-                        application destination directly—no login required.
+                        application destination directly.
                       </span>
                     </p>
                   </div>

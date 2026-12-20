@@ -68,8 +68,8 @@ export function JobEligibilityChecker({ detail }: { detail: OpportunityDetailVie
             Personal Eligibility & Skills Check
           </h2>
           <p className="mt-0.5 text-xs text-foreground-muted">
-            Rule-based comparison using only your local browser preferences — no
-            login, no upload, never guarantees shortlisting.
+            Rule-based comparison using your local browser preferences. Never
+            guarantees shortlisting.
           </p>
         </div>
         <Button

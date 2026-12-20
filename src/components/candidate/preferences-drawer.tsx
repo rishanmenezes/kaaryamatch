@@ -53,8 +53,7 @@ export function PreferencesDrawer() {
             <span>My Fit Preferences</span>
           </SheetTitle>
           <SheetDescription>
-            Account-free matching stored strictly inside this browser. Nothing is
-            uploaded or linked to any user profile.
+            Matching preferences stored locally in this browser.
           </SheetDescription>
         </SheetHeader>
 
@@ -244,9 +243,8 @@ function PreferencesDrawerBody({
           <div className="flex items-start gap-2 rounded-md border border-accent-border bg-accent-soft/60 px-3 py-2.5 text-[11.5px] text-foreground-muted">
             <Lock className="mt-0.5 h-3.5 w-3.5 shrink-0 text-accent" aria-hidden="true" />
             <span>
-              Stored only in local browser storage (<code className="font-mono">localStorage</code>).
-              College, academic score, and backlog status are never put in URLs
-              or sent to third parties.
+              Stored only in this browser. College, academic score, and backlog
+              status are never put in URLs or sent to third parties.
             </span>
           </div>
 
@@ -597,7 +595,7 @@ function PreferencesDrawerBody({
               Save locally
             </Button>
             <Button type="button" size="sm" onClick={() => handleSave(true)}>
-              Save & match /jobs
+              Save &amp; view matches
             </Button>
           </div>
         </div>
