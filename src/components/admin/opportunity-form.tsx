@@ -44,6 +44,7 @@ import {
 } from "@/lib/validation/admin-schemas";
 import {
   checkPotentialDuplicatesAction,
+  createQuickSkillAction,
   upsertOpportunityAction,
 } from "@/app/admin/actions";
 import { Badge } from "@/components/ui/badge";
@@ -94,12 +95,48 @@ export function OpportunityForm({ initial, reference }: OpportunityFormProps) {
   const [responsibilitiesText, setResponsibilitiesText] = React.useState(
     (initial?.responsibilities ?? []).join("\n")
   );
+  const [availableSkills, setAvailableSkills] = React.useState(reference.skills);
+  const [newSkillName, setNewSkillName] = React.useState("");
+  const [skillBusy, setSkillBusy] = React.useState(false);
+  const [skillError, setSkillError] = React.useState<string | null>(null);
   const [requiredSkillIds, setRequiredSkillIds] = React.useState<string[]>(
     initial?.requiredSkillIds ?? []
   );
   const [preferredSkillIds, setPreferredSkillIds] = React.useState<string[]>(
     initial?.preferredSkillIds ?? []
   );
+
+  async function handleAddSkill(target: "required" | "preferred") {
+    const clean = newSkillName.trim();
+    if (clean.length < 2) {
+      setSkillError("Enter at least 2 characters for the skill name.");
+      return;
+    }
+    setSkillBusy(true);
+    setSkillError(null);
+    const res = await createQuickSkillAction(clean);
+    setSkillBusy(false);
+    if (!res.ok || !res.data) {
+      setSkillError(res.error ?? "Could not add skill.");
+      return;
+    }
+    const added = res.data;
+    setAvailableSkills((prev) =>
+      prev.some((s) => s.id === added.id)
+        ? prev
+        : [...prev, added].sort((a, b) => a.name.localeCompare(b.name))
+    );
+    if (target === "required") {
+      setRequiredSkillIds((prev) =>
+        prev.includes(added.id) ? prev : [...prev, added.id]
+      );
+    } else {
+      setPreferredSkillIds((prev) =>
+        prev.includes(added.id) ? prev : [...prev, added.id]
+      );
+    }
+    setNewSkillName("");
+  }
 
   // Eligibility
   const [educationText, setEducationText] = React.useState(
@@ -631,64 +668,122 @@ export function OpportunityForm({ initial, reference }: OpportunityFormProps) {
           </div>
         </div>
 
-        {reference.skills.length > 0 ? (
-          <div className="mt-5 grid grid-cols-1 gap-4 border-t border-border pt-4 sm:grid-cols-2">
-            <div>
-              <p className="mb-2 text-xs font-medium text-foreground-subtle">
-                Required skills
-              </p>
-              <div className="flex flex-wrap gap-1.5">
-                {reference.skills.map((sk) => {
-                  const active = requiredSkillIds.includes(sk.id);
-                  return (
-                    <button
-                      key={sk.id}
-                      type="button"
-                      aria-pressed={active}
-                      onClick={() =>
-                        toggleValue(requiredSkillIds, sk.id, setRequiredSkillIds)
-                      }
-                      className={`rounded-sm border px-2 py-0.5 text-xs transition-colors cursor-pointer ${
-                        active
-                          ? "border-primary bg-primary text-primary-foreground"
-                          : "border-border-strong bg-surface text-foreground-muted hover:bg-surface-muted"
-                      }`}
-                    >
-                      {sk.name}
-                    </button>
-                  );
-                })}
-              </div>
+        <div className="mt-5 space-y-4 border-t border-border pt-4">
+          <div className="flex flex-col gap-2 sm:flex-row sm:items-end">
+            <div className="flex-1 space-y-1">
+              <Label htmlFor="job-new-skill">Add skill</Label>
+              <Input
+                id="job-new-skill"
+                value={newSkillName}
+                onChange={(e) => {
+                  setSkillError(null);
+                  setNewSkillName(e.target.value);
+                }}
+                placeholder="e.g. Python, Data Structures, Operating Systems"
+                maxLength={80}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") {
+                    e.preventDefault();
+                    void handleAddSkill("required");
+                  }
+                }}
+              />
             </div>
-            <div>
-              <p className="mb-2 text-xs font-medium text-foreground-subtle">
-                Preferred skills
-              </p>
-              <div className="flex flex-wrap gap-1.5">
-                {reference.skills.map((sk) => {
-                  const active = preferredSkillIds.includes(sk.id);
-                  return (
-                    <button
-                      key={sk.id}
-                      type="button"
-                      aria-pressed={active}
-                      onClick={() =>
-                        toggleValue(preferredSkillIds, sk.id, setPreferredSkillIds)
-                      }
-                      className={`rounded-sm border px-2 py-0.5 text-xs transition-colors cursor-pointer ${
-                        active
-                          ? "border-accent-border bg-accent-soft text-accent"
-                          : "border-border-strong bg-surface text-foreground-muted hover:bg-surface-muted"
-                      }`}
-                    >
-                      {sk.name}
-                    </button>
-                  );
-                })}
-              </div>
+            <div className="flex gap-2">
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                disabled={skillBusy}
+                onClick={() => void handleAddSkill("required")}
+              >
+                {skillBusy ? <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" /> : null}
+                <span>+ Required</span>
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                disabled={skillBusy}
+                onClick={() => void handleAddSkill("preferred")}
+              >
+                <span>+ Preferred</span>
+              </Button>
             </div>
           </div>
-        ) : null}
+          {skillError ? (
+            <p className="text-[11px] text-danger">{skillError}</p>
+          ) : null}
+
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <div>
+              <p className="mb-2 text-xs font-medium text-foreground-subtle">
+                Required skills ({requiredSkillIds.length})
+              </p>
+              {availableSkills.length === 0 ? (
+                <p className="text-xs italic text-foreground-subtle">
+                  No skills added yet. Use the box above to add one.
+                </p>
+              ) : (
+                <div className="flex flex-wrap gap-1.5">
+                  {availableSkills.map((sk) => {
+                    const active = requiredSkillIds.includes(sk.id);
+                    return (
+                      <button
+                        key={sk.id}
+                        type="button"
+                        aria-pressed={active}
+                        onClick={() =>
+                          toggleValue(requiredSkillIds, sk.id, setRequiredSkillIds)
+                        }
+                        className={`rounded-sm border px-2 py-0.5 text-xs transition-colors cursor-pointer ${
+                          active
+                            ? "border-primary bg-primary text-primary-foreground"
+                            : "border-border-strong bg-surface text-foreground-muted hover:bg-surface-muted"
+                        }`}
+                      >
+                        {sk.name}
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+            <div>
+              <p className="mb-2 text-xs font-medium text-foreground-subtle">
+                Preferred skills ({preferredSkillIds.length})
+              </p>
+              {availableSkills.length === 0 ? (
+                <p className="text-xs italic text-foreground-subtle">
+                  No skills added yet. Use the box above to add one.
+                </p>
+              ) : (
+                <div className="flex flex-wrap gap-1.5">
+                  {availableSkills.map((sk) => {
+                    const active = preferredSkillIds.includes(sk.id);
+                    return (
+                      <button
+                        key={sk.id}
+                        type="button"
+                        aria-pressed={active}
+                        onClick={() =>
+                          toggleValue(preferredSkillIds, sk.id, setPreferredSkillIds)
+                        }
+                        className={`rounded-sm border px-2 py-0.5 text-xs transition-colors cursor-pointer ${
+                          active
+                            ? "border-accent-border bg-accent-soft text-accent"
+                            : "border-border-strong bg-surface text-foreground-muted hover:bg-surface-muted"
+                        }`}
+                      >
+                        {sk.name}
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
       </section>
 
       {/* 2. Eligibility */}

@@ -1704,6 +1704,8 @@ export async function runIntakeExtractionAction(
     output_payload: extraction.data,
     evidence_map: extraction.data.evidence,
     confirmation_fields: extraction.data.fieldsNeedingConfirmation,
+    error_message:
+      extraction.warnings.length > 0 ? extraction.warnings.join(" | ").slice(0, 500) : null,
     duration_ms: extraction.durationMs,
     created_by_admin_id: session.adminId,
   });
@@ -1824,6 +1826,111 @@ export async function resolveIntakeDuplicateAction(
   return { ok: true };
 }
 
+async function ensureSkillsExist(
+  supabase: NonNullable<Awaited<ReturnType<typeof createSupabaseAuthServerClient>>>,
+  rawNames: readonly string[]
+): Promise<string[]> {
+  const cleaned = Array.from(
+    new Map(
+      rawNames
+        .map((n) => n.replace(/\.+$/, "").trim())
+        .filter((n) => n.length >= 2 && n.length <= 80)
+        .map((n) => [slugify(n), n])
+    ).entries()
+  ).filter(([slug]) => slug.length >= 2);
+
+  if (cleaned.length === 0) return [];
+  const slugs = cleaned.map(([slug]) => slug);
+
+  const { data: existingRows } = await supabase
+    .from("skills")
+    .select("id, slug")
+    .in("slug", slugs);
+
+  const bySlug = new Map<string, string>(
+    (existingRows ?? []).map((r) => [r.slug as string, r.id as string])
+  );
+
+  const missing = cleaned
+    .filter(([slug]) => !bySlug.has(slug))
+    .map(([slug, name]) => ({ slug, name, domain: "General" }));
+
+  if (missing.length > 0) {
+    const { data: inserted } = await supabase
+      .from("skills")
+      .upsert(missing, { onConflict: "slug" })
+      .select("id, slug");
+    for (const row of inserted ?? []) {
+      bySlug.set(row.slug as string, row.id as string);
+    }
+  }
+
+  return slugs
+    .map((slug) => bySlug.get(slug))
+    .filter((id): id is string => Boolean(id));
+}
+
+export async function createQuickSkillAction(
+  name: string,
+  domain = "General"
+): Promise<ActionResult<{ id: string; name: string; slug: string; domain: string }>> {
+  const guard = await requireAdminActionAccess(["super_admin", "curator"]);
+  if (!guard.ok) return { ok: false, error: guard.error };
+
+  const cleanName = name.replace(/\.+$/, "").trim();
+  const slug = slugify(cleanName);
+  if (cleanName.length < 2 || cleanName.length > 80 || slug.length < 2) {
+    return { ok: false, error: "Enter a skill name between 2 and 80 characters." };
+  }
+
+  const { supabase } = guard.ctx;
+  const { data: existing } = await supabase
+    .from("skills")
+    .select("id, name, slug, domain")
+    .eq("slug", slug)
+    .maybeSingle();
+
+  if (existing) {
+    return {
+      ok: true,
+      data: {
+        id: existing.id as string,
+        name: existing.name as string,
+        slug: existing.slug as string,
+        domain: existing.domain as string,
+      },
+    };
+  }
+
+  const { data, error } = await supabase
+    .from("skills")
+    .insert({
+      slug,
+      name: cleanName,
+      domain: domain.trim().slice(0, 60) || "General",
+    })
+    .select("id, name, slug, domain")
+    .single();
+
+  if (error || !data) {
+    return {
+      ok: false,
+      error: formatAdminDbError(error, "Could not add skill."),
+    };
+  }
+
+  revalidatePublicCatalog();
+  return {
+    ok: true,
+    data: {
+      id: data.id as string,
+      name: data.name as string,
+      slug: data.slug as string,
+      domain: data.domain as string,
+    },
+  };
+}
+
 export async function convertIntakeToDraftOpportunityAction(input: {
   intakeId: string;
   companyId: string;
@@ -1841,8 +1948,8 @@ export async function convertIntakeToDraftOpportunityAction(input: {
   const { data: intake, error: readErr } = await supabase
     .from("job_intake_records")
     .select(
-      `id, source_id, source_url, official_application_url, external_job_id,
-       raw_description, extracted_payload,
+      `id, intake_status, linked_opportunity_id, source_id, source_url,
+       official_application_url, external_job_id, raw_description, extracted_payload,
        job_sources ( source_category, redistribution_status )`
     )
     .eq("id", input.intakeId)
@@ -1850,6 +1957,14 @@ export async function convertIntakeToDraftOpportunityAction(input: {
 
   if (readErr || !intake) {
     return { ok: false, error: "Intake record not found." };
+  }
+
+  // Prevent accidental duplicate conversions from double-clicks or re-submits.
+  if (intake.intake_status === "converted" && intake.linked_opportunity_id) {
+    return {
+      ok: false,
+      error: "This intake record was already converted into an opportunity.",
+    };
   }
 
   const srcJoin = intake.job_sources as unknown as {
@@ -1875,6 +1990,8 @@ export async function convertIntakeToDraftOpportunityAction(input: {
   const extracted = (intake.extracted_payload ?? {}) as {
     position?: {
       responsibilities?: string[];
+      requiredSkills?: string[];
+      preferredSkills?: string[];
       experienceMinYears?: number | null;
       experienceMaxYears?: number | null;
     };
@@ -1947,8 +2064,20 @@ export async function convertIntakeToDraftOpportunityAction(input: {
           .split(/\n{2,}/)
           .map((p) => p.trim())
           .filter(Boolean)
-          .slice(0, 12)
+          .slice(0, 40)
       : [input.summary];
+
+  const [requiredSkillIds, preferredSkillIds] = await Promise.all([
+    ensureSkillsExist(supabase, extracted.position?.requiredSkills ?? []),
+    ensureSkillsExist(supabase, extracted.position?.preferredSkills ?? []),
+  ]);
+
+  const experienceBand =
+    extracted.position?.experienceMinYears === 0 ||
+    (extracted.position?.experienceMinYears == null &&
+      input.employmentType === "internship")
+      ? "fresher"
+      : "any";
 
   const created = await upsertOpportunityAction({
     companyId: input.companyId,
@@ -1957,14 +2086,15 @@ export async function convertIntakeToDraftOpportunityAction(input: {
     summary: input.summary,
     descriptionParagraphs,
     responsibilities: extracted.position?.responsibilities ?? [],
+    requiredSkillIds,
+    preferredSkillIds,
     education: extracted.eligibility?.qualifications ?? [],
     acceptedBranches: extracted.eligibility?.acceptedBranches ?? [],
     graduationBatches: extracted.eligibility?.graduationBatches ?? [],
     academicRequirements: extracted.eligibility?.academicCriteria ?? null,
     backlogPolicy: extracted.eligibility?.backlogRestrictions ?? null,
     eligibilityNotes: extracted.eligibility?.otherRequirements ?? [],
-    experienceBand:
-      extracted.position?.experienceMinYears === 0 ? "fresher" : "any",
+    experienceBand,
     minExperienceYears: extracted.position?.experienceMinYears ?? null,
     maxExperienceYears: extracted.position?.experienceMaxYears ?? null,
     compensationKind,

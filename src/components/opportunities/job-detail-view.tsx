@@ -84,6 +84,109 @@ function MetadataRow({
   );
 }
 
+function isDescriptionHeadingLine(line: string, nextLine: string | undefined): boolean {
+  const trimmed = line.trim();
+  if (!trimmed || trimmed.length > 64) return false;
+  if (/^[\-\*•▪◦–\d]/.test(trimmed)) return false;
+  if (trimmed.endsWith(":")) return true;
+  if (/[.!?]$/.test(trimmed)) return false;
+  if (!nextLine) return false;
+  return (
+    /^[A-Za-z][A-Za-z0-9\s,&/()'–-]{1,62}$/.test(trimmed) &&
+    trimmed.split(/\s+/).length <= 7
+  );
+}
+
+function FormattedDescription({ paragraphs }: { paragraphs: string[] }) {
+  return (
+    <div className="mt-3 space-y-4 text-sm leading-relaxed text-foreground-muted">
+      {paragraphs.map((rawBlock, blockIdx) => {
+        const lines = rawBlock
+          .split(/\r?\n/)
+          .map((l) => l.trim())
+          .filter(Boolean);
+
+        if (lines.length === 0) return null;
+
+        const nodes: React.ReactNode[] = [];
+        let i = 0;
+
+        while (i < lines.length) {
+          const line = lines[i]!;
+          const next = lines[i + 1];
+
+          if (/^[•▪◦\-\*–]\s+/.test(line)) {
+            const items: string[] = [];
+            while (i < lines.length && /^[•▪◦\-\*–]\s+/.test(lines[i]!)) {
+              items.push(lines[i]!.replace(/^[•▪◦\-\*–]\s+/, "").trim());
+              i += 1;
+            }
+            nodes.push(
+              <ul
+                key={`ul-${blockIdx}-${i}`}
+                className="list-disc space-y-1.5 pl-5 text-sm leading-relaxed text-foreground-muted"
+              >
+                {items.map((item, idx) => (
+                  <li key={idx}>{item}</li>
+                ))}
+              </ul>
+            );
+            continue;
+          }
+
+          if (/^\d+\.\s+/.test(line)) {
+            const items: string[] = [];
+            while (i < lines.length && /^\d+\.\s+/.test(lines[i]!)) {
+              items.push(lines[i]!.replace(/^\d+\.\s+/, "").trim());
+              i += 1;
+            }
+            nodes.push(
+              <ol
+                key={`ol-${blockIdx}-${i}`}
+                className="list-decimal space-y-1.5 pl-5 text-sm leading-relaxed text-foreground-muted"
+              >
+                {items.map((item, idx) => (
+                  <li key={idx}>{item}</li>
+                ))}
+              </ol>
+            );
+            continue;
+          }
+
+          if (i === 0 && isDescriptionHeadingLine(line, next)) {
+            nodes.push(
+              <h3
+                key={`h-${blockIdx}-${i}`}
+                className="text-sm font-semibold text-foreground"
+              >
+                {line.replace(/:$/, "")}
+              </h3>
+            );
+            i += 1;
+            continue;
+          }
+
+          nodes.push(
+            <p
+              key={`p-${blockIdx}-${i}`}
+              className="text-sm leading-relaxed text-foreground-muted"
+            >
+              {line}
+            </p>
+          );
+          i += 1;
+        }
+
+        return (
+          <div key={blockIdx} className="space-y-2">
+            {nodes}
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
 export function JobDetailView({ detail }: JobDetailViewProps) {
   const {
     opportunity,
@@ -388,17 +491,13 @@ export function JobDetailView({ detail }: JobDetailViewProps) {
             >
               Description
             </h2>
-            <div className="mt-3 space-y-3 text-sm leading-relaxed text-foreground-muted">
-              {opportunity.description.length > 0 ? (
-                opportunity.description.map((paragraph, idx) => (
-                  <p key={idx}>{paragraph}</p>
-                ))
-              ) : (
-                <p className="italic text-foreground-subtle">
-                  Detailed description was not disclosed by the source.
-                </p>
-              )}
-            </div>
+            {opportunity.description.length > 0 ? (
+              <FormattedDescription paragraphs={opportunity.description} />
+            ) : (
+              <p className="mt-3 text-sm italic text-foreground-subtle">
+                Detailed description was not disclosed by the source.
+              </p>
+            )}
           </section>
 
           {/* Responsibilities */}
@@ -632,9 +731,7 @@ export function JobDetailView({ detail }: JobDetailViewProps) {
               </Badge>
             </div>
             <p className="mt-1.5 text-sm text-foreground-muted">
-              Original source references are tracked separately from the
-              official application destination so duplicate postings across
-              boards resolve to one record.
+              Original discovery source and official application link.
             </p>
 
             <div className="mt-4 divide-y divide-border rounded-lg border border-border bg-surface">

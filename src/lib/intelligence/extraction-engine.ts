@@ -146,9 +146,13 @@ const KNOWN_SKILLS = [
 
 const QUALIFICATION_PATTERNS: Array<{ label: string; regex: RegExp }> = [
   { label: "B.Tech", regex: /\bb\.?\s*tech\b/i },
-  { label: "B.E.", regex: /\bb\.?\s*e\.?(?=\s|\/|,|\)|$)/i },
+  // Require a period for lowercase `b.e` or uppercase `BE` so the word "be" never matches.
+  { label: "B.E.", regex: /\bb\.\s*e\.?(?=\s|\/|,|\)|$)|\bB\.?E\.?(?=\s|\/|,|\)|$)/ },
   { label: "M.Tech", regex: /\bm\.?\s*tech\b/i },
-  { label: "M.E.", regex: /\bm\.?\s*e\.?(?=\s|\/|,|\)|$)/i },
+  // Require a period for lowercase `m.e` or uppercase `ME` so the word "me" never matches.
+  { label: "M.E.", regex: /\bm\.\s*e\.?(?=\s|\/|,|\)|$)|\bM\.?E\.?(?=\s|\/|,|\)|$)/ },
+  { label: "Bachelor's", regex: /\bbachelor['’]?s?(?:\s+degree)?\b/i },
+  { label: "Master's", regex: /\bmaster['’]?s?(?:\s+degree)?\b/i },
   { label: "BCA", regex: /\bbca\b/i },
   { label: "MCA", regex: /\bmca\b/i },
   { label: "B.Sc", regex: /\bb\.?\s*sc\b/i },
@@ -162,7 +166,8 @@ const QUALIFICATION_PATTERNS: Array<{ label: string; regex: RegExp }> = [
 
 const BRANCH_PATTERNS: Array<{ label: string; regex: RegExp }> = [
   { label: "CSE", regex: /\b(cse|computer science)\b/i },
-  { label: "IT", regex: /\b(information technology|\bit\b)/i },
+  { label: "Computer Engineering", regex: /\bcomputer engineering\b/i },
+  { label: "IT", regex: /\b(information technology|\bIT\b)/ },
   { label: "ECE", regex: /\b(ece|electronics and communication)\b/i },
   { label: "EEE", regex: /\b(eee|electrical and electronics|electrical engineering)\b/i },
   { label: "Mechanical", regex: /\bmechanical\b/i },
@@ -218,6 +223,9 @@ function parseDeadlineToIso(text: string): { iso: string; excerpt: string } | nu
   return { iso, excerpt: snippetAround(text, match.index, match[0].length) };
 }
 
+const KNOWN_SECTION_STOP_RE =
+  /^(?:role overview|responsibilities|key responsibilities|required qualifications|eligible degrees|graduation batches|experience requirements|required skills|preferred skills|academic criteria|backlog restrictions|other eligibility conditions|eligibility|compensation|how to apply|application process)\b/i;
+
 function collectSectionLines(rawText: string, headingRegex: RegExp, maxItems = 12): string[] {
   const lines = rawText.split(/\r?\n/);
   const result: string[] = [];
@@ -236,7 +244,15 @@ function collectSectionLines(rawText: string, headingRegex: RegExp, maxItems = 1
     }
 
     if (inside) {
-      if (/^[A-Z][A-Za-z\s\/&]{2,35}:$/.test(trimmed)) break;
+      if (
+        /^[A-Z][A-Za-z\s\/&]{2,35}:$/.test(trimmed) ||
+        (!/^[\-\*•▪◦\d\.)]/.test(trimmed) &&
+          trimmed.length < 55 &&
+          !/[.!?]$/.test(trimmed) &&
+          KNOWN_SECTION_STOP_RE.test(trimmed))
+      ) {
+        break;
+      }
       const cleaned = trimmed.replace(/^[\-\*•▪◦\d\.)]+\s*/, "").trim();
       if (cleaned.length >= 6) {
         result.push(cleaned.slice(0, 380));
@@ -370,13 +386,34 @@ export function extractJobDescriptionHeuristic(
 
   const requiredSkills: string[] = [];
   const preferredSkills: string[] = [];
+  const pushUnique = (arr: string[], raw: string) => {
+    const clean = raw.replace(/\.+$/, "").trim();
+    if (!clean || clean.length < 2 || clean.length > 72) return;
+    if (!arr.some((x) => x.toLowerCase() === clean.toLowerCase())) {
+      arr.push(clean);
+    }
+  };
+
+  for (const line of requiredLines) {
+    const short = line.replace(/\.+$/, "").trim();
+    if (short.length >= 2 && short.length <= 68 && !/at least one of/i.test(short)) {
+      pushUnique(requiredSkills, short);
+    }
+  }
+  for (const line of preferredLines) {
+    const short = line.replace(/\.+$/, "").trim();
+    if (short.length >= 2 && short.length <= 68) {
+      pushUnique(preferredSkills, short);
+    }
+  }
+
   for (const skill of KNOWN_SKILLS) {
     const escaped = skill.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
     const rx = new RegExp(`(?<![A-Za-z0-9])${escaped}(?![A-Za-z0-9])`, "i");
     if (prefText && rx.test(prefText) && !rx.test(reqText)) {
-      preferredSkills.push(skill);
+      pushUnique(preferredSkills, skill);
     } else if (rx.test(text)) {
-      requiredSkills.push(skill);
+      pushUnique(requiredSkills, skill);
     }
   }
   if (requiredSkills.length > 0) {
@@ -510,8 +547,8 @@ export function extractJobDescriptionHeuristic(
 
   const otherRequirements = collectSectionLines(
     text,
-    /^(?:eligibility|additional eligibility|other requirements)\b/i,
-    6
+    /^(?:other eligibility conditions|eligibility|additional eligibility|other requirements)\b/i,
+    10
   );
 
   // Compensation (strictly explicit INR matches only — NEVER invent)
@@ -823,6 +860,106 @@ function buildAiSystemPrompt(): string {
   ].join("\n");
 }
 
+function normalizeNullableStr(max: number) {
+  return z
+    .string()
+    .nullable()
+    .optional()
+    .transform((v) => {
+      if (v === null || v === undefined) return null;
+      const trimmed = v.trim();
+      return trimmed.length > 0 ? trimmed.slice(0, max) : null;
+    });
+}
+
+function normalizeStrList(maxItemLen: number, maxItems: number) {
+  return z
+    .array(z.string())
+    .nullable()
+    .optional()
+    .transform((arr) =>
+      (arr ?? [])
+        .map((s) => s.trim())
+        .filter(Boolean)
+        .map((s) => s.slice(0, maxItemLen))
+        .slice(0, maxItems)
+    );
+}
+
+/**
+ * Tolerant normalization wrapper around AI extraction output so harmless
+ * empty strings or slightly long excerpts don't discard an otherwise valid
+ * Groq extraction while still refusing invented/invalid enum or numeric data.
+ */
+const aiNormalizedJobDataSchema = z.object({
+  company: z.object({
+    name: normalizeNullableStr(160),
+    industry: normalizeNullableStr(120),
+  }),
+  position: z.object({
+    title: normalizeNullableStr(200),
+    summary: normalizeNullableStr(600),
+    responsibilities: normalizeStrList(400, 25),
+    requiredSkills: normalizeStrList(80, 30),
+    preferredSkills: normalizeStrList(80, 25),
+    employmentType: z.enum(EMPLOYMENT_TYPES).nullable().optional().transform((v) => v ?? null),
+    experienceMinYears: z.number().min(0).max(50).nullable().optional().transform((v) => v ?? null),
+    experienceMaxYears: z.number().min(0).max(50).nullable().optional().transform((v) => v ?? null),
+  }),
+  eligibility: z.object({
+    qualifications: normalizeStrList(120, 15),
+    acceptedBranches: normalizeStrList(120, 20),
+    graduationBatches: z
+      .array(z.number().int().min(2015).max(2035))
+      .nullable()
+      .optional()
+      .transform((a) => (a ?? []).slice(0, 12)),
+    academicCriteria: normalizeNullableStr(400),
+    backlogRestrictions: normalizeNullableStr(300),
+    otherRequirements: normalizeStrList(300, 15),
+  }),
+  compensation: z.object({
+    ctcMinInr: z.number().int().min(0).nullable().optional().transform((v) => v ?? null),
+    ctcMaxInr: z.number().int().min(0).nullable().optional().transform((v) => v ?? null),
+    fixedPayInr: z.number().int().min(0).nullable().optional().transform((v) => v ?? null),
+    variablePayInr: z.number().int().min(0).nullable().optional().transform((v) => v ?? null),
+    monthlySalaryMinInr: z.number().int().min(0).nullable().optional().transform((v) => v ?? null),
+    monthlySalaryMaxInr: z.number().int().min(0).nullable().optional().transform((v) => v ?? null),
+    stipendMinInr: z.number().int().min(0).nullable().optional().transform((v) => v ?? null),
+    stipendMaxInr: z.number().int().min(0).nullable().optional().transform((v) => v ?? null),
+    period: z.enum(["annual", "monthly", "hourly"]).nullable().optional().transform((v) => v ?? null),
+    notes: normalizeNullableStr(300),
+  }),
+  location: z.object({
+    cities: normalizeStrList(80, 20),
+    states: normalizeStrList(80, 20),
+    workArrangement: z.enum(WORK_MODES).nullable().optional().transform((v) => v ?? null),
+    remoteEligibleIndia: z.boolean().nullable().optional().transform((v) => v ?? null),
+  }),
+  application: z.object({
+    instructions: normalizeStrList(300, 15),
+    deadlineIso: normalizeNullableStr(40).refine(
+      (v) => v === null || v.length >= 8,
+      "Invalid date format"
+    ),
+    hiringProcess: normalizeStrList(250, 15),
+    externalJobId: normalizeNullableStr(120),
+  }),
+  evidence: z
+    .record(
+      z.string(),
+      z.object({
+        value: z.string().transform((v) => v.slice(0, 300)),
+        excerpt: z.string().transform((v) => v.slice(0, 400)),
+        origin: extractionOriginSchema,
+      })
+    )
+    .nullable()
+    .optional()
+    .transform((v) => v ?? {}),
+  fieldsNeedingConfirmation: normalizeStrList(120, 30),
+});
+
 function stripJsonCodeFence(raw: string): string {
   const trimmed = raw.trim();
   const fence = /^```(?:json)?\s*([\s\S]*?)\s*```$/i.exec(trimmed);
@@ -885,11 +1022,12 @@ export async function runJobDescriptionExtraction(
       const text = json.choices?.[0]?.message?.content;
       if (!text) throw new Error("Empty response from AI provider");
 
-      const parsed = extractedJobDataSchema.safeParse(
+      const parsed = aiNormalizedJobDataSchema.safeParse(
         JSON.parse(stripJsonCodeFence(text))
       );
       if (!parsed.success) {
-        throw new Error("AI output failed strict schema validation");
+        const firstPath = parsed.error.issues[0]?.path.join(".") || "unknown";
+        throw new Error(`AI output failed schema validation (${firstPath})`);
       }
 
       return {
@@ -906,7 +1044,7 @@ export async function runJobDescriptionExtraction(
           ? err.message
           : "request failed";
       warnings.push(
-        `AI extraction unavailable (${safeReason}); fell back to deterministic local extraction.`
+        `AI extraction unavailable (${safeReason}); used rule-based extraction.`
       );
     }
   } else {

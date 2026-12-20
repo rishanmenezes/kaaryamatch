@@ -116,9 +116,11 @@ export function IntakeWorkspace({
   const [decisionReason, setDecisionReason] = React.useState("");
 
   // Conversion preview
+  const [editingStatus, setEditingStatus] = React.useState<JobIntakeRecord["intakeStatus"] | null>(null);
   const [convertSummary, setConvertSummary] = React.useState("");
 
   const [busy, setBusy] = React.useState<string | null>(null);
+  const convertingRef = React.useRef(false);
   const [error, setError] = React.useState<string | null>(null);
   const [fieldErrors, setFieldErrors] = React.useState<Record<string, string[]>>({});
   const [success, setSuccess] = React.useState<string | null>(null);
@@ -147,6 +149,7 @@ export function IntakeWorkspace({
 
   function loadRecordIntoEditor(record: JobIntakeRecord) {
     setEditingId(record.id);
+    setEditingStatus(record.intakeStatus);
     setTitle(record.title ?? "");
     setCompanyId(record.companyId ?? "");
     setProposedCompanyName(record.proposedCompanyName ?? "");
@@ -195,6 +198,7 @@ export function IntakeWorkspace({
     setConfirmFields([]);
     setDuplicates([]);
     setExtractionResult(null);
+    setEditingStatus(null);
     setConvertSummary("");
     setError(null);
     setFieldErrors({});
@@ -285,6 +289,7 @@ export function IntakeWorkspace({
 
     const { intakeId, extraction, duplicateMatches } = res.data;
     setEditingId(intakeId);
+    setEditingStatus(duplicateMatches.length > 0 ? "duplicate_flagged" : "awaiting_review");
     setExtractionResult(extraction);
     setExtractedSnapshot(extraction.data as unknown as Record<string, unknown>);
     setEvidenceMap(extraction.data.evidence);
@@ -352,6 +357,11 @@ export function IntakeWorkspace({
   }
 
   async function handleConvert(targetStatus: "draft" | "published") {
+    if (convertingRef.current) return;
+    if (editingStatus === "converted") {
+      setError("This intake record was already converted into an opportunity.");
+      return;
+    }
     if (!editingId) {
       setError("Save or extract the intake record before converting.");
       return;
@@ -373,6 +383,7 @@ export function IntakeWorkspace({
       return;
     }
 
+    convertingRef.current = true;
     setBusy(`convert-${targetStatus}`);
     setError(null);
     const res = await convertIntakeToDraftOpportunityAction({
@@ -385,12 +396,13 @@ export function IntakeWorkspace({
       workMode: workMode || "on_site",
       targetStatus,
     });
+    convertingRef.current = false;
     setBusy(null);
     if (!res.ok || !res.data) {
       setError(res.error ?? "Conversion failed.");
       return;
     }
-
+    setEditingStatus("converted");
     router.push(`/admin/jobs/${res.data.opportunityId}/edit`);
   }
 
@@ -1010,18 +1022,18 @@ export function IntakeWorkspace({
               <Button
                 type="button"
                 variant="outline"
-                disabled={busy !== null}
+                disabled={busy !== null || editingStatus === "converted"}
                 onClick={() => handleConvert("draft")}
               >
-                Create canonical Draft
+                {editingStatus === "converted" ? "Already converted" : "Create canonical Draft"}
               </Button>
               <Button
                 type="button"
                 variant="accent"
-                disabled={busy !== null || sourcePolicy.level === "block"}
+                disabled={busy !== null || sourcePolicy.level === "block" || editingStatus === "converted"}
                 onClick={() => handleConvert("published")}
               >
-                Approve & Publish now
+                Approve &amp; Publish now
               </Button>
             </div>
           </div>
