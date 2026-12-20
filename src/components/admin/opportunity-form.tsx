@@ -511,13 +511,19 @@ export function OpportunityForm({ initial, reference }: OpportunityFormProps) {
             <Input
               id="job-slug"
               required
+              readOnly={Boolean(initial && initial.status !== "draft")}
               value={slug}
               onChange={(e) => {
                 setSlugTouched(true);
                 setSlug(e.target.value);
               }}
-              className="font-mono text-xs"
+              className="font-mono text-xs read-only:bg-surface-muted read-only:text-foreground-muted"
             />
+            <p className="text-[11px] text-foreground-subtle">
+              {initial && initial.status !== "draft"
+                ? `Permanent link locked at /opportunities/${slug}`
+                : "An immutable ID suffix is appended automatically on save so shared links never break."}
+            </p>
           </div>
 
           <div className="space-y-1.5 sm:col-span-2">

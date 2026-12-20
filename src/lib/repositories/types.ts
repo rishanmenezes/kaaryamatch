@@ -13,6 +13,7 @@ import type {
   Skill,
 } from "@/types/domain";
 import type { OpportunityQuery } from "@/lib/filters";
+import type { NearbyRadiusKm } from "@/lib/geo/distance";
 import type {
   CandidatePreferences,
   PersonalizedMode,
@@ -39,8 +40,31 @@ export interface PersonalizedMatchResult {
   summary: FullCatalogMatchSummary;
 }
 
+export interface NearbySearchRequest {
+  lat: number;
+  lon: number;
+  radiusKm: NearbyRadiusKm;
+  query: OpportunityQuery;
+  sort: "distance" | "recent" | "deadline" | "compensation_high" | "verified";
+  page: number;
+  pageSize: number;
+  remoteLimit?: number;
+}
+
+export interface NearbySearchResult {
+  nearby: PaginatedResult<OpportunityCardView>;
+  remote: {
+    items: OpportunityCardView[];
+    total: number;
+  };
+  radiusKm: NearbyRadiusKm;
+  missingCoordsCount: number;
+  unavailableReason?: string | null;
+}
+
 export interface OpportunityRepository {
   search(query: OpportunityQuery): Promise<PaginatedResult<OpportunityCardView>>;
+  searchNearby(request: NearbySearchRequest): Promise<NearbySearchResult>;
   matchPersonalized(
     request: PersonalizedMatchRequest
   ): Promise<PersonalizedMatchResult>;

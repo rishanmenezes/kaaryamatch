@@ -53,6 +53,11 @@ const nextConfig: NextConfig = {
         destination: "/jobs",
         permanent: true,
       },
+      {
+        source: "/jobs/:slug",
+        destination: "/opportunities/:slug",
+        permanent: true,
+      },
     ];
   },
   async headers() {
@@ -74,7 +79,7 @@ const nextConfig: NextConfig = {
           },
           {
             key: "Permissions-Policy",
-            value: "camera=(), microphone=(), geolocation=(), payment=(), usb=()",
+            value: "camera=(), microphone=(), geolocation=(self), payment=(), usb=()",
           },
           {
             key: "Cross-Origin-Opener-Policy",

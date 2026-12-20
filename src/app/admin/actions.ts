@@ -61,6 +61,9 @@ import { formatDateTimeIST } from "@/lib/formatters";
 import { adminTestEmailSchema } from "@/lib/notifications/schemas";
 import { siteConfig } from "@/config/site";
 import { slugify } from "@/lib/utils";
+import { buildCanonicalOpportunitySlug } from "@/lib/canonical-url";
+import { resolveManualLocationQuery } from "@/lib/geo/geocoder";
+import type { LocationPrecisionLevel } from "@/lib/geo/distance";
 import type {
   DuplicateMatchCandidate,
   EmploymentType,
@@ -613,22 +616,45 @@ export async function upsertOpportunityAction(
   const { supabase, session } = guard.ctx;
 
   let previousStatus: OpportunityStatus | null = null;
+  let existingSlug: string | null = null;
   if (input.id) {
     const { data: existing } = await supabase
       .from("opportunities")
-      .select("status")
+      .select("status, slug")
       .eq("id", input.id)
       .maybeSingle();
     previousStatus = (existing?.status as OpportunityStatus | undefined) ?? null;
+    existingSlug = (existing?.slug as string | undefined) ?? null;
   }
 
   const nowIso = new Date().toISOString();
+  const isAlreadyPublishedHistory =
+    previousStatus !== null && previousStatus !== "draft";
+
+  let canonicalId = input.id ?? null;
+  let finalSlug = input.slug;
+  if (canonicalId && isAlreadyPublishedHistory && existingSlug) {
+    // Once ever published, canonical slug is immutable regardless of title edits.
+    finalSlug = existingSlug;
+  } else if (!canonicalId) {
+    canonicalId = crypto.randomUUID();
+    const { data: compRow } = await supabase
+      .from("companies")
+      .select("name")
+      .eq("id", input.companyId)
+      .maybeSingle();
+    finalSlug = buildCanonicalOpportunitySlug({
+      id: canonicalId,
+      title: input.title,
+      companyName: (compRow?.name as string | undefined) ?? null,
+    });
+  }
 
   const payload = {
     company_id: input.companyId,
     category_id: input.categoryId,
     title: input.title,
-    slug: input.slug,
+    slug: finalSlug,
     summary: input.summary,
     description_paragraphs: input.descriptionParagraphs,
     responsibilities: input.responsibilities,
@@ -691,10 +717,11 @@ export async function upsertOpportunityAction(
       return { ok: false, error: error.message };
     }
   } else {
+    const insertId = canonicalId ?? crypto.randomUUID();
     const { data, error } = await supabase
       .from("opportunities")
-      .insert({ ...payload, first_discovered_at: nowIso })
-      .select("id")
+      .insert({ ...payload, id: insertId, first_discovered_at: nowIso })
+      .select("id, slug")
       .single();
     if (error || !data) {
       return {
@@ -703,6 +730,7 @@ export async function upsertOpportunityAction(
       };
     }
     opportunityId = data.id as string;
+    finalSlug = (data.slug as string | undefined) ?? finalSlug;
   }
 
   // Sync locations
@@ -789,11 +817,12 @@ export async function upsertOpportunityAction(
   }
 
   revalidatePublicCatalog([
-    `/jobs/${input.slug}`,
+    `/opportunities/${finalSlug}`,
+    `/jobs/${finalSlug}`,
     `/admin/jobs/${opportunityId}/edit`,
   ]);
 
-  return { ok: true, data: { id: opportunityId, slug: input.slug } };
+  return { ok: true, data: { id: opportunityId, slug: finalSlug } };
 }
 
 export async function transitionOpportunityStatusAction(
@@ -852,6 +881,7 @@ export async function transitionOpportunityStatusAction(
   });
 
   revalidatePublicCatalog([
+    `/opportunities/${existing.slug as string}`,
     `/jobs/${existing.slug as string}`,
     `/admin/jobs/${opportunityId}/edit`,
   ]);
@@ -897,9 +927,119 @@ export async function setOpportunityReverificationAction(
   if (error) return { ok: false, error: error.message };
 
   revalidatePublicCatalog([
-    ...(existing?.slug ? [`/jobs/${existing.slug as string}`] : []),
+    ...(existing?.slug
+      ? [`/opportunities/${existing.slug as string}`, `/jobs/${existing.slug as string}`]
+      : []),
     `/admin/jobs/${opportunityId}/edit`,
   ]);
+  return { ok: true };
+}
+
+/* -------------------------------------------------------------------------- */
+/* Protected Workplace Coordinates (Nearby Opportunity Discovery)             */
+/* -------------------------------------------------------------------------- */
+
+export async function resolveAdminWorkplaceQueryAction(query: string): Promise<
+  ActionResult<{
+    label: string;
+    lat: number;
+    lon: number;
+    precisionLevel: LocationPrecisionLevel;
+    source: "india_city_reference" | "nominatim_osm";
+    attribution: string | null;
+  }>
+> {
+  const guard = await requireAdminActionAccess(["super_admin", "curator"]);
+  if (!guard.ok) return { ok: false, error: guard.error };
+
+  const res = await resolveManualLocationQuery(query);
+  if (!res.ok) {
+    return { ok: false, error: res.message };
+  }
+  return {
+    ok: true,
+    data: {
+      label: res.label,
+      lat: res.lat,
+      lon: res.lon,
+      precisionLevel: res.precisionLevel,
+      source: res.source,
+      attribution: res.attribution,
+    },
+  };
+}
+
+export async function saveAdminOpportunityLocationAction(input: {
+  opportunityId: string;
+  latitude: number;
+  longitude: number;
+  precisionLevel: LocationPrecisionLevel;
+  displayLabel: string;
+  geocodingSource: string;
+}): Promise<ActionResult> {
+  const guard = await requireAdminActionAccess(["super_admin", "curator"]);
+  if (!guard.ok) return { ok: false, error: guard.error };
+
+  if (
+    !Number.isFinite(input.latitude) ||
+    !Number.isFinite(input.longitude) ||
+    input.latitude < -90 ||
+    input.latitude > 90 ||
+    input.longitude < -180 ||
+    input.longitude > 180
+  ) {
+    return { ok: false, error: "Enter valid latitude (-90..90) and longitude (-180..180)." };
+  }
+
+  const label = input.displayLabel.trim();
+  if (label.length < 2) {
+    return { ok: false, error: "Provide a short display label for the workplace location." };
+  }
+
+  const { error } = await guard.ctx.supabase.rpc("admin_upsert_opportunity_location", {
+    p_opportunity_id: input.opportunityId,
+    p_latitude: input.latitude,
+    p_longitude: input.longitude,
+    p_precision_level: input.precisionLevel,
+    p_display_label: label,
+    p_geocoding_source: input.geocodingSource.trim() || "manual_admin",
+  });
+
+  if (error) {
+    const isMissingRpc = error.code === "PGRST202" || error.code === "42883";
+    return {
+      ok: false,
+      error: isMissingRpc
+        ? "Location coordinates table migration has not been applied to Supabase yet."
+        : error.message,
+    };
+  }
+
+  revalidatePublicCatalog([`/admin/jobs/${input.opportunityId}/edit`]);
+  return { ok: true };
+}
+
+export async function clearAdminOpportunityLocationAction(
+  opportunityId: string
+): Promise<ActionResult> {
+  const guard = await requireAdminActionAccess(["super_admin", "curator"]);
+  if (!guard.ok) return { ok: false, error: guard.error };
+
+  const { error } = await guard.ctx.supabase.rpc("admin_clear_opportunity_location", {
+    p_opportunity_id: opportunityId,
+  });
+
+  if (error) {
+    const isMissingRpc = error.code === "PGRST202" || error.code === "42883";
+    return {
+      ok: false,
+      error: isMissingRpc
+        ? "Location coordinates table migration has not been applied to Supabase yet."
+        : error.message,
+    };
+  }
+
+  revalidatePublicCatalog([`/admin/jobs/${opportunityId}/edit`]);
   return { ok: true };
 }
 

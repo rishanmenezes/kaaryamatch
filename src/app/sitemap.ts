@@ -33,7 +33,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       priority: route === "" ? 1 : 0.7,
     })),
     ...jobSlugs.map((slug) => ({
-      url: `${siteConfig.url}/jobs/${slug}`,
+      url: `${siteConfig.url}/opportunities/${encodeURIComponent(slug)}`,
       changeFrequency: "daily" as const,
       priority: 0.6,
     })),

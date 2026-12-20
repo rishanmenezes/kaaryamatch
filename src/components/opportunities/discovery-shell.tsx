@@ -72,7 +72,12 @@ import { JobCard } from "@/components/opportunities/job-card";
 import { JobCardActions } from "@/components/opportunities/job-card-actions";
 import { JobFilters } from "@/components/opportunities/job-filters";
 import { SaveSearchButton } from "@/components/opportunities/save-search-button";
+import {
+  LocationFilterPopover,
+  type ActiveNearbyLocation,
+} from "@/components/opportunities/location-filter-popover";
 import { useCandidateWorkspace } from "@/components/opportunities/candidate-workspace-provider";
+import type { NearbyRadiusKm } from "@/lib/geo/distance";
 import {
   PERSONALIZED_MODES,
   type PersonalizedMode,
@@ -336,7 +341,7 @@ function SplitPreviewPane({ item }: { item: OpportunityCardView }) {
           </Button>
         ) : null}
         <Button asChild size="lg" className="w-full">
-          <Link href={`/jobs/${item.slug}`}>
+          <Link href={`/opportunities/${item.slug}`}>
             <span>View full eligibility &amp; audit trail</span>
             <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
           </Link>
@@ -394,10 +399,27 @@ export function DiscoveryShell({
     totalPages: number;
     summary: FullCatalogMatchSummary;
   } | null>(null);
+  // Ephemeral nearby-location state (never saved to storage, cookies, or URLs)
+  const [nearbyLocation, setNearbyLocation] =
+    React.useState<ActiveNearbyLocation | null>(null);
+  const [nearbySort, setNearbySort] = React.useState<
+    "distance" | "recent" | "deadline" | "compensation_high" | "verified"
+  >("distance");
+  const [nearbyPage, setNearbyPage] = React.useState(1);
+  const [nearbyLoading, setNearbyLoading] = React.useState(false);
+  const [nearbyError, setNearbyError] = React.useState<string | null>(null);
+  const [nearbyResult, setNearbyResult] = React.useState<{
+    nearby: PaginatedResult<OpportunityCardView>;
+    remote: { items: OpportunityCardView[]; total: number };
+    radiusKm: NearbyRadiusKm;
+    missingCoordsCount: number;
+    unavailableReason?: string | null;
+  } | null>(null);
   const { candidatePreferences, hasPreferences, setPreferencesOpen } =
     useCandidateWorkspace();
 
-  const isPersonalizedActive = hasPreferences && personalizedMode !== "all";
+  const isNearbyActive = nearbyLocation !== null;
+  const isPersonalizedActive = !isNearbyActive && hasPreferences && personalizedMode !== "all";
   const queryParamsObj = React.useMemo(() => {
     const sp = buildOpportunitySearchParams(query, lockedEmploymentTypes);
     const out: Record<string, string> = {};
@@ -407,6 +429,73 @@ export function DiscoveryShell({
     return out;
   }, [query, lockedEmploymentTypes]);
   const queryKey = React.useMemo(() => JSON.stringify(queryParamsObj), [queryParamsObj]);
+
+  // Execute ephemeral POST nearby search (never sends GPS in URL params or storage).
+  React.useEffect(() => {
+    if (!nearbyLocation) return;
+
+    const controller = new AbortController();
+    let cancelled = false;
+    const timeoutId = window.setTimeout(async () => {
+      setNearbyLoading(true);
+      setNearbyError(null);
+      try {
+        const res = await fetch("/api/opportunities/nearby", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          cache: "no-store",
+          signal: controller.signal,
+          body: JSON.stringify({
+            lat: nearbyLocation.lat,
+            lon: nearbyLocation.lon,
+            radiusKm: nearbyLocation.radiusKm,
+            sort: nearbySort,
+            page: nearbyPage,
+            pageSize: query.pageSize,
+            lockedEmploymentTypes,
+            query: queryParamsObj,
+          }),
+        });
+        if (!res.ok) {
+          throw new Error("Nearby search failed");
+        }
+        const json = (await res.json()) as {
+          nearby: PaginatedResult<OpportunityCardView>;
+          remote: { items: OpportunityCardView[]; total: number };
+          radiusKm: NearbyRadiusKm;
+          missingCoordsCount: number;
+          unavailableReason?: string | null;
+        };
+        if (!cancelled) {
+          setNearbyResult(json);
+          setNearbyLoading(false);
+        }
+      } catch (err) {
+        if (cancelled || (err instanceof Error && err.name === "AbortError")) {
+          return;
+        }
+        setNearbyResult(null);
+        setNearbyError(
+          "Could not load nearby opportunities right now. Try clearing Location to search all India."
+        );
+        setNearbyLoading(false);
+      }
+    }, 0);
+
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timeoutId);
+      controller.abort();
+    };
+  }, [
+    nearbyLocation,
+    nearbySort,
+    nearbyPage,
+    query.pageSize,
+    lockedEmploymentTypes,
+    queryKey,
+    queryParamsObj,
+  ]);
 
   // Execute ephemeral POST full-database matching when a personalized mode is active.
   // Never puts private preferences in URL params, never caches, never persists server-side.
@@ -562,7 +651,16 @@ export function DiscoveryShell({
     navigateWithQuery({ ...query, ...patch });
   }
 
+  function handleClearNearby() {
+    setNearbyLocation(null);
+    setNearbyResult(null);
+    setNearbyError(null);
+    setNearbyPage(1);
+    setNearbySort("distance");
+  }
+
   function handleReset() {
+    handleClearNearby();
     navigateWithQuery(
       createEmptyOpportunityQuery(query.pageSize, lockedEmploymentTypes)
     );
@@ -834,7 +932,7 @@ export function DiscoveryShell({
             </Button>
           </form>
 
-          <div className="flex min-w-0 flex-wrap items-center gap-2 sm:flex-nowrap">
+          <div className="flex min-w-0 flex-wrap items-center gap-2 xl:flex-nowrap">
             {/* Mobile / Split-View Filter Drawer */}
             <Sheet open={drawerOpen} onOpenChange={setDrawerOpen}>
               <SheetTrigger asChild>
@@ -891,6 +989,25 @@ export function DiscoveryShell({
             </Sheet>
 
             {/* Save search locally (public filters only) */}
+            <LocationFilterPopover
+              activeLocation={nearbyLocation}
+              onApplyLocation={(loc) => {
+                setPersonalizedMode("all");
+                setFullMatchResult(null);
+                setMatchError(null);
+                setNearbyLocation(loc);
+                setNearbyPage(1);
+                setNearbySort("distance");
+              }}
+              onChangeRadius={(radiusKm) => {
+                setNearbyLocation((prev) =>
+                  prev ? { ...prev, radiusKm } : null
+                );
+                setNearbyPage(1);
+              }}
+              onClear={handleClearNearby}
+            />
+
             <SaveSearchButton query={query} />
 
             {/* Sort control */}
@@ -898,14 +1015,31 @@ export function DiscoveryShell({
               <AppSelect
                 id="sort-select"
                 aria-label="Sort opportunities"
-                value={query.sort}
-                onValueChange={(val) =>
-                  handleUpdate({ sort: val as SortOption, page: 1 })
-                }
-                options={SORT_OPTIONS.map((opt) => ({
-                  value: opt,
-                  label: sortOptionLabels[opt],
-                }))}
+                value={isNearbyActive ? nearbySort : query.sort}
+                onValueChange={(val) => {
+                  if (isNearbyActive) {
+                    setNearbySort(
+                      val as
+                        | "distance"
+                        | "recent"
+                        | "deadline"
+                        | "compensation_high"
+                        | "verified"
+                    );
+                    setNearbyPage(1);
+                  } else {
+                    handleUpdate({ sort: val as SortOption, page: 1 });
+                  }
+                }}
+                options={[
+                  ...(isNearbyActive
+                    ? [{ value: "distance", label: "Nearest distance" }]
+                    : []),
+                  ...SORT_OPTIONS.map((opt) => ({
+                    value: opt,
+                    label: sortOptionLabels[opt],
+                  })),
+                ]}
                 align="end"
               />
             </div>
@@ -1147,22 +1281,26 @@ export function DiscoveryShell({
         >
           <div className="mb-4 flex flex-wrap items-center justify-between gap-2 text-xs text-foreground-muted">
             <p className="tabular-nums font-medium">
-              {activeTotal === 0
-                ? "0 results"
-                : `Showing ${(activePage - 1) * activePageSize + 1}–${Math.min(
-                    activePage * activePageSize,
-                    activeTotal
-                  )} of ${activeTotal} ${
-                    isSampleMode ? "sample fixture" : "opportunit"
-                  }${
-                    isSampleMode
-                      ? activeTotal === 1
-                        ? ""
-                        : "s"
-                      : activeTotal === 1
-                        ? "y"
-                        : "ies"
-                  }`}
+              {isNearbyActive
+                ? nearbyResult
+                  ? `${nearbyResult.nearby.total} nearby · ${nearbyResult.remote.total} remote across India`
+                  : "Searching nearby…"
+                : activeTotal === 0
+                  ? "0 results"
+                  : `Showing ${(activePage - 1) * activePageSize + 1}–${Math.min(
+                      activePage * activePageSize,
+                      activeTotal
+                    )} of ${activeTotal} ${
+                      isSampleMode ? "sample fixture" : "opportunit"
+                    }${
+                      isSampleMode
+                        ? activeTotal === 1
+                          ? ""
+                          : "s"
+                        : activeTotal === 1
+                          ? "y"
+                          : "ies"
+                    }`}
             </p>
             <p className="inline-flex items-center gap-1.5 text-foreground-subtle">
               <Columns2 className="h-3.5 w-3.5" aria-hidden="true" />
@@ -1170,7 +1308,180 @@ export function DiscoveryShell({
             </p>
           </div>
 
-          {isPersonalizedActive && matchLoading ? (
+          {isNearbyActive ? (
+            <div className="space-y-8">
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-accent-border bg-accent-soft/45 px-3.5 py-2.5 text-xs">
+                <div className="flex flex-wrap items-center gap-2 text-foreground">
+                  <MapPin className="h-3.5 w-3.5 shrink-0 text-accent" aria-hidden="true" />
+                  <span>
+                    Showing results near{" "}
+                    <strong>{nearbyLocation.label}</strong> within{" "}
+                    <strong>{nearbyLocation.radiusKm} km</strong>
+                    {nearbyLocation.precisionLevel === "city_center"
+                      ? " (approx. city centre)"
+                      : nearbyLocation.precisionLevel === "postal_code"
+                        ? " (approx. PIN area)"
+                        : ""}
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  onClick={handleClearNearby}
+                  className="font-medium text-accent hover:underline cursor-pointer"
+                >
+                  Search anywhere in India
+                </button>
+              </div>
+
+              {nearbyLoading ? (
+                <div className="rounded-xl border border-border bg-surface p-8 text-center text-sm text-foreground-muted">
+                  Finding nearby opportunities and remote roles across India…
+                </div>
+              ) : nearbyError ? (
+                <EmptyState
+                  title="Nearby search unavailable"
+                  description={nearbyError}
+                  actionLabel="Search anywhere in India"
+                  actionHref={basePath}
+                />
+              ) : nearbyResult ? (
+                <>
+                  {/* Group 1: Nearby On-site & Hybrid Opportunities */}
+                  <section aria-labelledby="nearby-heading" className="space-y-3.5">
+                    <div className="flex flex-wrap items-baseline justify-between gap-2">
+                      <h2
+                        id="nearby-heading"
+                        className="text-base font-semibold tracking-[-0.015em] text-foreground"
+                      >
+                        Nearby opportunities{" "}
+                        <span className="font-normal text-foreground-subtle tabular-nums">
+                          ({nearbyResult.nearby.total})
+                        </span>
+                      </h2>
+                      <span className="text-xs text-foreground-subtle">
+                        On-site &amp; hybrid within {nearbyResult.radiusKm} km
+                      </span>
+                    </div>
+
+                    {nearbyResult.unavailableReason ? (
+                      <div className="rounded-lg border border-warning/40 bg-warning-soft/50 px-3.5 py-2.5 text-xs text-foreground">
+                        {nearbyResult.unavailableReason}
+                      </div>
+                    ) : null}
+
+                    {nearbyResult.nearby.items.length === 0 ? (
+                      <div className="rounded-xl border border-dashed border-border-strong bg-surface p-6 text-center text-xs text-foreground-muted">
+                        <p className="font-semibold text-foreground">
+                          No on-site or hybrid opportunities within {nearbyResult.radiusKm} km
+                        </p>
+                        <p className="mt-1">
+                          Try expanding the radius to 50 or 100 km, or explore remote
+                          opportunities across India below.
+                        </p>
+                      </div>
+                    ) : (
+                      <div className={viewMode === "list" ? "space-y-2.5" : "space-y-3.5"}>
+                        {nearbyResult.nearby.items.map((item) => (
+                          <JobCard
+                            key={item.id}
+                            item={item}
+                            layout={viewMode === "list" ? "row" : "card"}
+                          />
+                        ))}
+                      </div>
+                    )}
+
+                    {nearbyResult.missingCoordsCount > 0 ? (
+                      <p className="text-xs text-foreground-subtle">
+                        {nearbyResult.missingCoordsCount} matching on-site/hybrid{" "}
+                        {nearbyResult.missingCoordsCount === 1
+                          ? "role does"
+                          : "roles do"}{" "}
+                        not have confirmed workplace coordinates yet — clear Location to view all India.
+                      </p>
+                    ) : null}
+
+                    {nearbyResult.nearby.totalPages > 1 ? (
+                      <nav
+                        aria-label="Nearby pagination"
+                        className="flex items-center justify-between border-t border-border pt-4"
+                      >
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          disabled={nearbyResult.nearby.page <= 1}
+                          onClick={() => setNearbyPage((p) => Math.max(1, p - 1))}
+                        >
+                          <ChevronLeft className="h-4 w-4" aria-hidden="true" />
+                          <span>Previous</span>
+                        </Button>
+                        <span className="text-xs tabular-nums text-foreground-muted">
+                          Page {nearbyResult.nearby.page} of {nearbyResult.nearby.totalPages}
+                        </span>
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          disabled={nearbyResult.nearby.page >= nearbyResult.nearby.totalPages}
+                          onClick={() => setNearbyPage((p) => p + 1)}
+                        >
+                          <span>Next</span>
+                          <ChevronRight className="h-4 w-4" aria-hidden="true" />
+                        </Button>
+                      </nav>
+                    ) : null}
+                  </section>
+
+                  {/* Group 2: Remote Opportunities Across India (never radius-limited) */}
+                  <section
+                    aria-labelledby="remote-india-heading"
+                    className="space-y-3.5 border-t border-border pt-7"
+                  >
+                    <div className="flex flex-wrap items-baseline justify-between gap-2">
+                      <h2
+                        id="remote-india-heading"
+                        className="text-base font-semibold tracking-[-0.015em] text-foreground"
+                      >
+                        Remote opportunities across India{" "}
+                        <span className="font-normal text-foreground-subtle tabular-nums">
+                          ({nearbyResult.remote.total})
+                        </span>
+                      </h2>
+                      <Link
+                        href="/jobs?workMode=remote"
+                        className="text-xs font-medium text-accent hover:underline"
+                      >
+                        View all remote
+                      </Link>
+                    </div>
+
+                    {nearbyResult.remote.items.length === 0 ? (
+                      <div className="rounded-xl border border-dashed border-border-strong bg-surface p-6 text-center text-xs text-foreground-muted">
+                        No remote opportunities match your current filters.
+                      </div>
+                    ) : (
+                      <div className={viewMode === "list" ? "space-y-2.5" : "space-y-3.5"}>
+                        {nearbyResult.remote.items.map((item) => (
+                          <JobCard
+                            key={item.id}
+                            item={item}
+                            layout={viewMode === "list" ? "row" : "card"}
+                          />
+                        ))}
+                      </div>
+                    )}
+                  </section>
+
+                  {nearbyLocation.attribution ? (
+                    <p className="text-[11px] text-foreground-subtle">
+                      Location lookup powered by OpenStreetMap Nominatim ({nearbyLocation.attribution}).
+                    </p>
+                  ) : null}
+                </>
+              ) : null}
+            </div>
+          ) : isPersonalizedActive && matchLoading ? (
             <div className="rounded-xl border border-border bg-surface p-8 text-center text-sm text-foreground-muted">
               Matching your local preferences across published opportunities…
             </div>
@@ -1277,7 +1588,7 @@ export function DiscoveryShell({
           )}
 
           {/* Pagination */}
-          {activeTotalPages > 1 ? (
+          {!isNearbyActive && activeTotalPages > 1 ? (
             <nav
               aria-label="Pagination"
               className="mt-8 flex items-center justify-between border-t border-border pt-5"

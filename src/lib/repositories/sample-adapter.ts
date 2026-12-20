@@ -25,6 +25,12 @@ import {
   runFullCatalogPersonalizedMatch,
   type CatalogMatchRecord,
 } from "@/lib/candidate/catalog-matcher";
+import {
+  haversineDistanceKm,
+  roundDistanceKm,
+  type LocationPrecisionLevel,
+} from "@/lib/geo/distance";
+import { SAMPLE_OPPORTUNITY_COORDINATES } from "@/lib/geo/sample-coordinates";
 
 const companyById = new Map(SAMPLE_COMPANIES.map((c) => [c.id, c]));
 const locationBySlug = new Map(SAMPLE_LOCATIONS.map((l) => [l.slug, l]));
@@ -545,6 +551,131 @@ export function createSampleDataContext(): DataContext {
           page: safePage,
           pageSize: query.pageSize,
           totalPages,
+        };
+      },
+
+      async searchNearby(request) {
+        // Drop city/state text filters so radius governs geographical match cleanly.
+        const geoQuery: OpportunityQuery = {
+          ...request.query,
+          locations: [],
+          states: [],
+        };
+        const nowMs = Date.now();
+        const eligible = filterOpportunities(geoQuery)
+          .map((e) => e.opp)
+          .filter((opp) => {
+            if (opp.status !== "published" && opp.status !== "closing_soon") {
+              return false;
+            }
+            if (opp.applicationDeadline) {
+              const dMs = new Date(opp.applicationDeadline).getTime();
+              if (Number.isFinite(dMs) && dMs < nowMs) return false;
+            }
+            return true;
+          });
+
+        const nearbyEntries: Array<{
+          opp: Opportunity;
+          distanceKm: number;
+          precision: LocationPrecisionLevel;
+        }> = [];
+        const remoteItems: Opportunity[] = [];
+        let missingCoordsCount = 0;
+
+        for (const opp of eligible) {
+          if (opp.workMode === "remote") {
+            remoteItems.push(opp);
+            continue;
+          }
+          if (opp.workMode !== "on_site" && opp.workMode !== "hybrid") {
+            continue;
+          }
+          const coords = SAMPLE_OPPORTUNITY_COORDINATES[opp.id];
+          if (!coords) {
+            missingCoordsCount += 1;
+            continue;
+          }
+          const dist = haversineDistanceKm(
+            { lat: request.lat, lon: request.lon },
+            { lat: coords.lat, lon: coords.lon }
+          );
+          if (dist <= request.radiusKm) {
+            nearbyEntries.push({
+              opp,
+              distanceKm: roundDistanceKm(dist),
+              precision: coords.precisionLevel,
+            });
+          }
+        }
+
+        nearbyEntries.sort((a, b) => {
+          if (request.sort === "deadline") {
+            if (!a.opp.applicationDeadline && !b.opp.applicationDeadline) return 0;
+            if (!a.opp.applicationDeadline) return 1;
+            if (!b.opp.applicationDeadline) return -1;
+            return (
+              new Date(a.opp.applicationDeadline).getTime() -
+              new Date(b.opp.applicationDeadline).getTime()
+            );
+          }
+          if (request.sort === "compensation_high") {
+            const av = annualEquivalentBounds(a.opp).max ?? -1;
+            const bv = annualEquivalentBounds(b.opp).max ?? -1;
+            if (bv !== av) return bv - av;
+          }
+          if (request.sort === "verified") {
+            return (
+              new Date(b.opp.lastVerifiedAt).getTime() -
+              new Date(a.opp.lastVerifiedAt).getTime()
+            );
+          }
+          if (request.sort === "recent") {
+            return (
+              new Date(b.opp.originalPostedAt ?? b.opp.firstDiscoveredAt).getTime() -
+              new Date(a.opp.originalPostedAt ?? a.opp.firstDiscoveredAt).getTime()
+            );
+          }
+          // Default: nearest distance first
+          return a.distanceKm - b.distanceKm;
+        });
+
+        const totalNearby = nearbyEntries.length;
+        const pageSize = Math.max(1, Math.min(request.pageSize, 50));
+        const totalPages = totalNearby === 0 ? 0 : Math.ceil(totalNearby / pageSize);
+        const safePage = totalPages === 0 ? 1 : Math.min(Math.max(1, request.page), totalPages);
+        const start = (safePage - 1) * pageSize;
+
+        const nearbyCards: OpportunityCardView[] = nearbyEntries
+          .slice(start, start + pageSize)
+          .map(({ opp, distanceKm, precision }): OpportunityCardView | null => {
+            const card = toCardView(opp);
+            return card
+              ? { ...card, distanceKm, distancePrecision: precision }
+              : null;
+          })
+          .filter((item): item is OpportunityCardView => Boolean(item));
+
+        const remoteSorted = sortOpportunities(remoteItems, "recent");
+        const remoteCards = remoteSorted
+          .slice(0, Math.max(1, Math.min(request.remoteLimit ?? 12, 50)))
+          .map(toCardView)
+          .filter((item): item is OpportunityCardView => Boolean(item));
+
+        return {
+          nearby: {
+            items: nearbyCards,
+            total: totalNearby,
+            page: safePage,
+            pageSize,
+            totalPages,
+          },
+          remote: {
+            items: remoteCards,
+            total: remoteSorted.length,
+          },
+          radiusKm: request.radiusKm,
+          missingCoordsCount,
         };
       },
 

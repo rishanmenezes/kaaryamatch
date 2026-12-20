@@ -744,6 +744,141 @@ export function createSupabaseDataContext(): DataContext {
         };
       },
 
+      async searchNearby(request) {
+        const pageSize = Math.max(1, Math.min(request.pageSize, 50));
+        const requestedPage = Math.max(1, request.page);
+        const remoteLimit = Math.max(1, Math.min(request.remoteLimit ?? 12, 50));
+
+        const { data: rpcRows, error: rpcError } = await client.rpc(
+          "search_nearby_opportunities",
+          {
+            p_lat: request.lat,
+            p_lon: request.lon,
+            p_radius_km: request.radiusKm,
+            p_q: request.query.q.trim() || null,
+            p_sources: request.query.sources.length > 0 ? request.query.sources : null,
+            p_employment_types:
+              request.query.employmentTypes.length > 0
+                ? request.query.employmentTypes
+                : null,
+            p_experience: request.query.experience || null,
+            p_work_modes:
+              request.query.workModes.length > 0 ? request.query.workModes : null,
+            p_compensation: request.query.compensation || "any",
+            p_ctc_min_lpa: request.query.ctcMinLpa,
+            p_ctc_max_lpa: request.query.ctcMaxLpa,
+            p_batches: request.query.batches.length > 0 ? request.query.batches : null,
+            p_education: request.query.education.length > 0 ? request.query.education : null,
+            p_branches: request.query.branches.length > 0 ? request.query.branches : null,
+            p_has_academic_criteria: request.query.hasAcademicCriteria ? true : null,
+            p_category: request.query.category || null,
+            p_posted_within: request.query.postedWithin || null,
+            p_sort: request.sort || "distance",
+            p_limit: pageSize,
+            p_offset: (requestedPage - 1) * pageSize,
+            p_remote_limit: remoteLimit,
+          }
+        );
+
+        if (rpcError) {
+          // Graceful fallback if the nearby-location SQL migration is pending:
+          // never log coordinates, keep Remote India search working via existing RPC.
+          const isMissingRpc =
+            rpcError.code === "PGRST202" || rpcError.code === "42883";
+          if (!isMissingRpc) {
+            console.error("Supabase search_nearby_opportunities error:", rpcError.code);
+          }
+
+          const remoteOnly = await this.search({
+            ...request.query,
+            locations: [],
+            states: [],
+            workModes: ["remote"],
+            page: 1,
+            pageSize: remoteLimit,
+          });
+
+          return {
+            nearby: {
+              items: [],
+              total: 0,
+              page: 1,
+              pageSize,
+              totalPages: 0,
+            },
+            remote: {
+              items: remoteOnly.items,
+              total: remoteOnly.total,
+            },
+            radiusKm: request.radiusKm,
+            missingCoordsCount: 0,
+            unavailableReason: isMissingRpc
+              ? "Nearby distance indexing is not enabled in the database yet. Use city search meanwhile; remote opportunities across India are still shown below."
+              : "Nearby distance search is temporarily unavailable. Use city search meanwhile.",
+          };
+        }
+
+        const rows = (rpcRows ?? []) as Array<{
+          id: string;
+          match_group: "nearby" | "remote_india";
+          distance_km: number | string | null;
+          distance_precision: OpportunityCardView["distancePrecision"];
+          total_nearby: number | string;
+          total_remote: number | string;
+          missing_coords_count: number | string;
+        }>;
+
+        const nearbyRows = rows.filter((r) => r.match_group === "nearby");
+        const remoteRows = rows.filter((r) => r.match_group === "remote_india");
+
+        const totalNearby = rows.length > 0 ? Number(rows[0]?.total_nearby ?? 0) : 0;
+        const totalRemote = rows.length > 0 ? Number(rows[0]?.total_remote ?? 0) : 0;
+        const missingCoordsCount =
+          rows.length > 0 ? Number(rows[0]?.missing_coords_count ?? 0) : 0;
+
+        const allIds = [...nearbyRows, ...remoteRows].map((r) => r.id);
+        const hydrated = await fetchPublicOpportunities(client, { ids: allIds });
+        const byId = new Map(hydrated.map((item) => [item.id, item]));
+
+        const nearbyItems: OpportunityCardView[] = nearbyRows
+          .map((r): OpportunityCardView | null => {
+            const card = byId.get(r.id);
+            if (!card) return null;
+            return {
+              ...card,
+              distanceKm:
+                r.distance_km !== null && r.distance_km !== undefined
+                  ? Number(r.distance_km)
+                  : null,
+              distancePrecision: r.distance_precision ?? null,
+            };
+          })
+          .filter((item): item is OpportunityCardView => Boolean(item));
+
+        const remoteItems = remoteRows
+          .map((r) => byId.get(r.id) ?? null)
+          .filter((item): item is OpportunityCardView => Boolean(item));
+
+        const totalPages =
+          totalNearby === 0 ? 0 : Math.ceil(totalNearby / pageSize);
+
+        return {
+          nearby: {
+            items: nearbyItems,
+            total: totalNearby,
+            page: totalPages === 0 ? 1 : Math.min(requestedPage, totalPages),
+            pageSize,
+            totalPages,
+          },
+          remote: {
+            items: remoteItems,
+            total: totalRemote,
+          },
+          radiusKm: request.radiusKm,
+          missingCoordsCount,
+        };
+      },
+
       async matchPersonalized(request) {
         const CHUNK_SIZE = 500;
         // Postgres search_public_opportunities clamps p_limit to 50 rows per call.

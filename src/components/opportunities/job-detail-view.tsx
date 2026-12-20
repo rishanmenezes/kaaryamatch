@@ -279,7 +279,7 @@ export function JobDetailView({ detail }: JobDetailViewProps) {
             </span>
           </div>
 
-          <JobDetailActions snapshot={actionSnapshot} />
+          <JobDetailActions snapshot={actionSnapshot} summary={opportunity.summary} />
         </div>
 
         <p className="mt-4 max-w-3xl text-sm leading-relaxed text-foreground-muted">

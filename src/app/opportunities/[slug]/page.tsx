@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { siteConfig } from "@/config/site";
+import { getOpportunityCanonicalUrl } from "@/lib/canonical-url";
 import { getDataContext } from "@/lib/repositories";
 import { getDeadlineUrgency } from "@/lib/formatters";
 import { buildJobPostingJsonLd } from "@/lib/job-posting-jsonld";
@@ -18,7 +20,10 @@ export async function generateMetadata({
   const detail = await ctx.opportunities.getBySlug(slug);
 
   if (!detail) {
-    return { title: "Opportunity not found" };
+    return {
+      title: "Opportunity not found",
+      robots: { index: false, follow: false },
+    };
   }
 
   const isClosed =
@@ -31,16 +36,25 @@ export async function generateMetadata({
     ? `${detail.opportunity.title} (Closed) — ${detail.company.name}`
     : `${detail.opportunity.title} — ${detail.company.name}`;
 
+  const canonicalUrl = getOpportunityCanonicalUrl(detail.opportunity.slug);
+
   return {
     title,
     description: detail.opportunity.summary,
     alternates: {
-      canonical: `/jobs/${detail.opportunity.slug}`,
+      canonical: canonicalUrl,
     },
     openGraph: {
       title,
       description: detail.opportunity.summary,
+      url: canonicalUrl,
+      siteName: siteConfig.name,
       type: "article",
+    },
+    twitter: {
+      card: "summary_large_image",
+      title,
+      description: detail.opportunity.summary,
     },
     robots: detail.opportunity.isSample
       ? { index: false, follow: false }
@@ -50,7 +64,7 @@ export async function generateMetadata({
   };
 }
 
-export default async function JobDetailPage({
+export default async function OpportunityDetailPage({
   params,
 }: {
   params: Promise<{ slug: string }>;

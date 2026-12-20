@@ -129,7 +129,7 @@ export function CompareWorkspace() {
                             />
                             <div className="min-w-0">
                               <Link
-                                href={`/jobs/${item.slug}`}
+                                href={`/opportunities/${item.slug}`}
                                 onClick={() => setCompareOpen(false)}
                                 className="line-clamp-2 text-sm font-semibold leading-snug text-foreground hover:text-accent"
                               >
@@ -261,7 +261,7 @@ export function CompareWorkspace() {
                       <td key={item.id} className="px-3 py-3">
                         <Button asChild size="sm" variant="outline">
                           <Link
-                            href={`/jobs/${item.slug}`}
+                            href={`/opportunities/${item.slug}`}
                             onClick={() => setCompareOpen(false)}
                           >
                             <span>Open listing</span>

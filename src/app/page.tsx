@@ -202,7 +202,7 @@ export default async function HomePage() {
                     {upcomingDeadlines.map((item) => (
                       <li key={item.id}>
                         <Link
-                          href={`/jobs/${item.slug}`}
+                          href={`/opportunities/${item.slug}`}
                           className="group flex items-start gap-3 p-3.5 transition-colors hover:bg-surface-muted/70"
                         >
                           <div

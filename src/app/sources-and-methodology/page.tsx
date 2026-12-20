@@ -81,6 +81,29 @@ export default function SourcesAndMethodologyPage() {
 
         <section>
           <h2 className="text-lg font-semibold text-foreground">
+            Location data &amp; geocoding attribution
+          </h2>
+          <p className="mt-2">
+            Nearby discovery uses confirmed workplace coordinates when available
+            and clearly labels approximate distances derived from city centres,
+            localities, or postal areas. Missing coordinates are never
+            fabricated. Manual city or PIN-code lookups outside the built-in
+            Indian city list use{" "}
+            <a
+              href="https://nominatim.openstreetmap.org"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="font-medium text-accent hover:underline"
+            >
+              OpenStreetMap Nominatim
+            </a>{" "}
+            under strict one-shot rate limiting and caching (&copy; OpenStreetMap
+            contributors, ODbL).
+          </p>
+        </section>
+
+        <section>
+          <h2 className="text-lg font-semibold text-foreground">
             Corrections &amp; removal requests
           </h2>
           <p className="mt-2">

@@ -338,6 +338,9 @@ export interface OpportunityCardView {
   }>;
   officialApplicationUrl?: string | null;
   needsReverification?: boolean;
+  /** Optional rounded approximate distance returned only during nearby searches. */
+  distanceKm?: number | null;
+  distancePrecision?: "exact_workplace" | "locality" | "city_center" | "postal_code" | null;
   isSample: boolean;
 }
 

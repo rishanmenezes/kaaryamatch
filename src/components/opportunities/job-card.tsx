@@ -17,6 +17,7 @@ import {
   statusLabels,
   workModeLabels,
 } from "@/lib/formatters";
+import { formatApproxDistance } from "@/lib/geo/distance";
 import { cn } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
 import { SampleBadge } from "@/components/shared/sample-badge";
@@ -123,7 +124,7 @@ export function JobCard({
             </button>
           ) : (
             <Link
-              href={`/jobs/${item.slug}`}
+              href={`/opportunities/${item.slug}`}
               className="after:absolute after:inset-0 focus-visible:outline-none"
             >
               <span className="transition-colors group-hover:text-accent">
@@ -176,7 +177,14 @@ export function JobCard({
               aria-hidden="true"
             />
             <dt className="sr-only">Location</dt>
-            <dd className="truncate">{locationText}</dd>
+            <dd className="truncate">
+              {locationText}
+              {item.distanceKm !== undefined && item.distanceKm !== null ? (
+                <span className="ml-1.5 font-medium text-accent tabular-nums">
+                  · {formatApproxDistance(item.distanceKm, item.distancePrecision)}
+                </span>
+              ) : null}
+            </dd>
           </div>
 
           <div className="flex min-w-0 items-center gap-1.5">

@@ -254,7 +254,7 @@ function toEmailItem(opp: OpportunityCardView, siteUrl: string): EmailOpportunit
     employmentTypeLabel: employmentTypeLabels[opp.employmentType],
     compensationText: formatCompensation(opp.compensation),
     deadlineLabel: opp.applicationDeadline ? formatDateIST(opp.applicationDeadline) : null,
-    url: `${base}/jobs/${opp.slug}`,
+    url: `${base}/opportunities/${opp.slug}`,
   };
 }
 

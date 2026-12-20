@@ -347,7 +347,7 @@ export function SavedHubClient() {
                         />
                         <div className="min-w-0">
                           <Link
-                            href={`/jobs/${item.slug}`}
+                            href={`/opportunities/${item.slug}`}
                             className="line-clamp-2 text-sm font-semibold text-foreground hover:text-accent"
                           >
                             {item.title}
@@ -421,7 +421,7 @@ export function SavedHubClient() {
                           <span>{compared ? "Comparing" : "Compare"}</span>
                         </button>
                         <Link
-                          href={`/jobs/${item.slug}`}
+                          href={`/opportunities/${item.slug}`}
                           className="inline-flex items-center gap-1 font-medium text-accent hover:underline"
                         >
                           <span>View</span>
@@ -601,7 +601,7 @@ export function SavedHubClient() {
                   >
                     <div className="min-w-0">
                       <Link
-                        href={`/jobs/${entry.slug}`}
+                        href={`/opportunities/${entry.slug}`}
                         className="text-sm font-semibold text-foreground hover:text-accent"
                       >
                         {entry.title}
@@ -730,7 +730,7 @@ export function SavedHubClient() {
                             className="flex items-center justify-between gap-2 rounded-md border border-border bg-surface-muted/40 px-3 py-2 text-xs"
                           >
                             <Link
-                              href={`/jobs/${role.slug}`}
+                              href={`/opportunities/${role.slug}`}
                               className="truncate font-medium text-foreground hover:text-accent"
                             >
                               {role.title}

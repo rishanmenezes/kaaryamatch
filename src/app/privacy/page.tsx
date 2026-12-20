@@ -153,6 +153,29 @@ export default function PrivacyPage() {
               are sent to check current published status and counts. They are not
               stored in the database.
             </li>
+            <li>
+              <strong className="font-medium text-foreground">
+                Nearby opportunity search (<code className="font-mono text-xs">POST /api/opportunities/nearby</code> &amp;{" "}
+                <code className="font-mono text-xs">POST /api/location/resolve</code>):
+              </strong>{" "}
+              Browser geolocation is requested only when you explicitly click
+              &ldquo;Use my current location&rdquo;. Coordinates are held in
+              temporary browser memory for the active search and sent in the{" "}
+              <code className="font-mono text-xs">POST</code> request body only to
+              compute nearby matches with{" "}
+              <code className="font-mono text-xs">
+                Cache-Control: private, no-store, max-age=0
+              </code>
+              . They are not stored in Supabase,{" "}
+              <code className="font-mono text-xs">localStorage</code>,{" "}
+              <code className="font-mono text-xs">sessionStorage</code>, cookies,
+              or URL query parameters, are not logged by application code, and are
+              never sent to Groq or OpenStreetMap. If you manually submit a city
+              name or PIN code not present in the built-in Indian city table, that
+              one-shot query text (without GPS coordinates or personal
+              identifiers) may be sent to OpenStreetMap Nominatim to resolve an
+              approximate location.
+            </li>
           </ul>
         </section>
 

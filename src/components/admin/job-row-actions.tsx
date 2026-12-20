@@ -59,7 +59,7 @@ export function JobRowActions({
         title={isPublic ? "View live listing" : "Preview draft"}
       >
         <Link
-          href={isPublic ? `/jobs/${slug}` : `/admin/jobs/${id}/preview`}
+          href={isPublic ? `/opportunities/${slug}` : `/admin/jobs/${id}/preview`}
           aria-label={isPublic ? "View live listing" : "Preview draft"}
         >
           <Eye className="h-3.5 w-3.5" aria-hidden="true" />

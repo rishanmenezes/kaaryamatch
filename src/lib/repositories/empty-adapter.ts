@@ -46,6 +46,20 @@ const emptyOpportunities: OpportunityRepository = {
       totalPages: 0,
     };
   },
+  async searchNearby(request) {
+    return {
+      nearby: {
+        items: [],
+        total: 0,
+        page: 1,
+        pageSize: request.pageSize,
+        totalPages: 0,
+      },
+      remote: { items: [], total: 0 },
+      radiusKm: request.radiusKm,
+      missingCoordsCount: 0,
+    };
+  },
   async matchPersonalized(request) {
     return {
       items: [],

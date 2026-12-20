@@ -160,7 +160,7 @@ export function SavedJobsDrawer() {
                           <div className="min-w-0">
                             <SheetClose asChild>
                               <Link
-                                href={`/jobs/${item.slug}`}
+                                href={`/opportunities/${item.slug}`}
                                 className="line-clamp-2 text-sm font-semibold leading-snug text-foreground transition-colors hover:text-accent"
                               >
                                 {item.title}
@@ -325,7 +325,7 @@ export function SavedJobsDrawer() {
                       <div className="min-w-0">
                         <SheetClose asChild>
                           <Link
-                            href={`/jobs/${entry.slug}`}
+                            href={`/opportunities/${entry.slug}`}
                             className="line-clamp-1 text-sm font-semibold text-foreground hover:text-accent"
                           >
                             {entry.title}

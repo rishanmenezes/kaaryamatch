@@ -1,4 +1,5 @@
 import type { OpportunityDetailView } from "@/types/domain";
+import { getOpportunityCanonicalUrl } from "@/lib/canonical-url";
 import { getDeadlineUrgency } from "./formatters";
 import { isSafeExternalUrl } from "./utils";
 
@@ -55,10 +56,17 @@ export function buildJobPostingJsonLd(
       opportunity.compensation.maxAmount !== null);
 
   const physicalLocations = locations.filter((loc) => !loc.isRemoteProxy);
+  if (
+    !company.name.trim() ||
+    (opportunity.workMode !== "remote" && physicalLocations.length === 0)
+  ) {
+    return null;
+  }
 
   return {
     "@context": "https://schema.org",
     "@type": "JobPosting",
+    url: getOpportunityCanonicalUrl(opportunity.slug),
     title: opportunity.title,
     description:
       opportunity.description.length > 0
