@@ -878,15 +878,21 @@ export function createSupabaseDataContext(): DataContext {
         const RPC_CHUNK_SIZE = 50;
         const pageSize = Math.max(1, Math.min(24, request.pageSize || 8));
 
-        // Always know exact total published count (anonymous RLS read-only)
-        const countRes = await client
+        // Start the independent count read before the catalog scan/RPC.
+        const publishedCountPromise = client
           .from("opportunities")
           .select("id", { count: "exact", head: true })
-          .in("status", PUBLIC_STATUSES);
-        const totalPublished = countRes.count ?? 0;
+          .in("status", PUBLIC_STATUSES)
+          .then(({ count, error }) => {
+            if (error) {
+              console.error("Supabase match published-count error:", error.code);
+            }
+            return { total: count ?? 0, failed: Boolean(error) };
+          });
 
         const records: CatalogMatchRecord[] = [];
         let truncated = false;
+        let totalPublished = 0;
 
         if (request.hasActiveSearchFilters) {
           // Stage 1A: Reuse search_public_opportunities RPC in 50-row chunks to match RPC clamp
@@ -937,6 +943,9 @@ export function createSupabaseDataContext(): DataContext {
           }
 
           truncated = totalMatchingFilter > matchedIds.length;
+          const countResult = await publishedCountPromise;
+          totalPublished = countResult.total;
+          truncated = truncated || countResult.failed;
 
           // Fetch compact eligibility projection only for matched IDs (no prose/notes/refs)
           for (let i = 0; i < matchedIds.length; i += CHUNK_SIZE) {
@@ -952,21 +961,68 @@ export function createSupabaseDataContext(): DataContext {
             );
           }
         } else {
-          // Stage 1B: Full published database compact scan in 500-row chunks up to cap
-          for (let offset = 0; offset < MAX_FULL_DATABASE_MATCH_SCAN; offset += CHUNK_SIZE) {
-            const { data, error } = await client
-              .from("opportunities")
-              .select(OPPORTUNITY_MATCH_SELECT)
-              .in("status", PUBLIC_STATUSES)
-              .order("first_discovered_at", { ascending: false })
-              .range(offset, offset + CHUNK_SIZE - 1);
-            if (error || !data) break;
-            const rows = data as unknown as RawMatchOpportunityRow[];
-            if (rows.length === 0) break;
-            records.push(...rows.map(mapRowToCatalogMatchRecord));
-            if (rows.length < CHUNK_SIZE) break;
+          // Stage 1B: Fetch the first page alongside the exact count, then scan
+          // only the remaining chunks needed, up to the full-database cap.
+          const firstChunkPromise = client
+            .from("opportunities")
+            .select(OPPORTUNITY_MATCH_SELECT)
+            .in("status", PUBLIC_STATUSES)
+            .order("first_discovered_at", { ascending: false })
+            .range(0, CHUNK_SIZE - 1);
+          const [countResult, firstChunk] = await Promise.all([
+            publishedCountPromise,
+            firstChunkPromise,
+          ]);
+          totalPublished = countResult.total;
+          let scanFailed = countResult.failed;
+
+          if (firstChunk.error || !firstChunk.data) {
+            if (firstChunk.error) {
+              console.error("Supabase match catalog read error:", firstChunk.error.code);
+            }
+            scanFailed = true;
+          } else {
+            const firstRows = firstChunk.data as unknown as RawMatchOpportunityRow[];
+            records.push(...firstRows.map(mapRowToCatalogMatchRecord));
+
+            const scanLimit = Math.min(totalPublished, MAX_FULL_DATABASE_MATCH_SCAN);
+            const offsets: number[] = [];
+            for (
+              let offset = CHUNK_SIZE;
+              firstRows.length === CHUNK_SIZE && offset < scanLimit;
+              offset += CHUNK_SIZE
+            ) {
+              offsets.push(offset);
+            }
+
+            const remainingChunks = await Promise.all(
+              offsets.map(async (offset) =>
+                client
+                  .from("opportunities")
+                  .select(OPPORTUNITY_MATCH_SELECT)
+                  .in("status", PUBLIC_STATUSES)
+                  .order("first_discovered_at", { ascending: false })
+                  .range(offset, offset + CHUNK_SIZE - 1)
+              )
+            );
+
+            for (const chunk of remainingChunks) {
+              if (chunk.error || !chunk.data) {
+                if (chunk.error) {
+                  console.error("Supabase match catalog read error:", chunk.error.code);
+                }
+                scanFailed = true;
+                continue;
+              }
+              const rows = chunk.data as unknown as RawMatchOpportunityRow[];
+              records.push(...rows.map(mapRowToCatalogMatchRecord));
+            }
           }
-          truncated = totalPublished > records.length;
+
+          truncated =
+            scanFailed ||
+            totalPublished > records.length ||
+            totalPublished > MAX_FULL_DATABASE_MATCH_SCAN;
         }
 
         // Ephemeral in-memory evaluation (never persisted, never logged, never sent to AI)

@@ -122,7 +122,10 @@ export function ShareOpportunityButton({
           <span>Share</span>
         </Button>
       </PopoverTrigger>
-      <PopoverContent align="end" className="w-80 space-y-3 p-3.5">
+      <PopoverContent
+        align="end"
+        className="no-print w-80 space-y-3 p-3.5"
+      >
         <div>
           <p className="text-xs font-semibold text-foreground">Share opportunity</p>
           <p className="mt-0.5 truncate font-mono text-[11px] text-foreground-subtle" title={payload.url}>
