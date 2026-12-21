@@ -8,6 +8,17 @@ export const metadata: Metadata = {
   description:
     "Discover paid, academic, remote, and on-site internships across engineering, finance, pharmacy, design, operations, and more in India.",
   alternates: { canonical: "/internships" },
+  openGraph: {
+    url: "/internships",
+    images: [
+      {
+        url: "/opengraph-image",
+        width: 1200,
+        height: 630,
+        alt: "KaaryaMatch",
+      },
+    ],
+  },
 };
 
 export const dynamic = "force-dynamic";
@@ -42,7 +53,6 @@ export default async function InternshipsPage({
       sources={sources}
       categories={categories}
       lockedEmploymentTypes={["internship"]}
-      isSampleMode={ctx.isSampleMode}
     />
   );
 }

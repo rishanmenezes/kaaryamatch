@@ -22,6 +22,7 @@ import type {
   DuplicateMatchCandidate,
   EmploymentType,
   JobIntakeRecord,
+  Location,
   WorkMode,
 } from "@/types/domain";
 import type { AdminReferenceBundle } from "@/lib/repositories/admin-repository";
@@ -42,6 +43,7 @@ import {
   archiveIntakeRecordAction,
   convertIntakeToDraftOpportunityAction,
   createQuickCompanyAction,
+  createQuickLocationAction,
   deleteIntakeRecordAction,
   resolveIntakeDuplicateAction,
   runIntakeExtractionAction,
@@ -89,6 +91,7 @@ export function IntakeWorkspace({
 }: IntakeWorkspaceProps) {
   const router = useRouter();
   const [companies, setCompanies] = React.useState(reference.companies);
+  const [locations, setLocations] = React.useState(reference.locations);
 
   const [editingId, setEditingId] = React.useState<string | null>(null);
   const [title, setTitle] = React.useState("");
@@ -111,6 +114,12 @@ export function IntakeWorkspace({
   const [newCompIndustry, setNewCompIndustry] = React.useState("");
   const [newCompCity, setNewCompCity] = React.useState("Bengaluru");
   const [newCompState, setNewCompState] = React.useState("Karnataka");
+
+  // Quick location creation inline
+  const [showNewLocation, setShowNewLocation] = React.useState(false);
+  const [newLocCity, setNewLocCity] = React.useState("");
+  const [newLocState, setNewLocState] = React.useState("");
+  const [newLocRegion, setNewLocRegion] = React.useState("East");
 
   // Extraction & review state
   const [extractionResult, setExtractionResult] =
@@ -266,6 +275,41 @@ export function IntakeWorkspace({
     setNewCompName("");
     setNewCompIndustry("");
     setSuccess(`Company "${res.data.name}" created and selected.`);
+  }
+
+  async function handleQuickCreateLocation() {
+    if (!newLocCity.trim() || !newLocState.trim() || !newLocRegion.trim()) return;
+    setBusy("location");
+    setError(null);
+    const res = await createQuickLocationAction({
+      city: newLocCity.trim(),
+      state: newLocState.trim(),
+      region: newLocRegion.trim(),
+    });
+    setBusy(null);
+    if (!res.ok || !res.data) {
+      setError(res.error ?? "Could not create location.");
+      return;
+    }
+    setLocations((prev) =>
+      [...prev, {
+        id: res.data!.id,
+        city: res.data!.city,
+        slug: res.data!.slug,
+        state: newLocState.trim(),
+        country: "IN" as const,
+        region: newLocRegion.trim() as Location["region"],
+        isRemoteProxy: false,
+      }].sort(
+        (a, b) => a.city.localeCompare(b.city)
+      )
+    );
+    setLocationIds((prev) => [...prev, res.data!.id]);
+    setShowNewLocation(false);
+    setNewLocCity("");
+    setNewLocState("");
+    setNewLocRegion("East");
+    setSuccess(`Location "${res.data.city}" created and selected.`);
   }
 
   async function handleSaveIntake() {
@@ -773,9 +817,49 @@ export function IntakeWorkspace({
                 {fieldErrors.locationText[0]}
               </p>
             ) : null}
-            {reference.locations.length > 0 ? (
+            <div className="mt-2 flex items-center justify-between gap-2">
+              <span className="text-[11px] text-foreground-subtle">
+                Select canonical Indian locations.
+              </span>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => setShowNewLocation((prev) => !prev)}
+              >
+                {showNewLocation ? "Cancel" : "Create location"}
+              </Button>
+            </div>
+            {showNewLocation ? (
+              <div className="mt-2 grid grid-cols-1 gap-2 rounded-md border border-border bg-surface-muted/60 p-3 sm:grid-cols-4">
+                <Input
+                  placeholder="City *"
+                  value={newLocCity}
+                  onChange={(e) => setNewLocCity(e.target.value)}
+                />
+                <Input
+                  placeholder="State *"
+                  value={newLocState}
+                  onChange={(e) => setNewLocState(e.target.value)}
+                />
+                <Input
+                  placeholder="Region *"
+                  value={newLocRegion}
+                  onChange={(e) => setNewLocRegion(e.target.value)}
+                />
+                <Button
+                  type="button"
+                  size="sm"
+                  disabled={busy !== null}
+                  onClick={handleQuickCreateLocation}
+                >
+                  Save
+                </Button>
+              </div>
+            ) : null}
+            {locations.length > 0 ? (
               <div className="mt-2 flex flex-wrap gap-2">
-                {reference.locations.map((loc) => (
+                {locations.map((loc) => (
                   <label
                     key={loc.id}
                     className="inline-flex cursor-pointer items-center gap-1.5 rounded-md border border-border bg-surface-muted/50 px-2 py-1 text-xs"

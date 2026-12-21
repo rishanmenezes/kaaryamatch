@@ -20,7 +20,6 @@ import {
 import { formatApproxDistance } from "@/lib/geo/distance";
 import { cn } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
-import { SampleBadge } from "@/components/shared/sample-badge";
 import { CompanyLogo } from "@/components/shared/company-logo";
 import { SourceBadge } from "@/components/opportunities/source-badge";
 import { JobCardActions } from "@/components/opportunities/job-card-actions";
@@ -151,7 +150,6 @@ export function JobCard({
               <span>Re-check pending</span>
             </Badge>
           ) : null}
-          {item.isSample ? <SampleBadge label="Sample" /> : null}
         </div>
 
         {!compact && !isRow ? (

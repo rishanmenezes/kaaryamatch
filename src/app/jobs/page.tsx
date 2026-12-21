@@ -8,6 +8,17 @@ export const metadata: Metadata = {
   description:
     "Search government and private jobs, fresher vacancies, experienced roles, internships, off-campus drives, walk-ins, and apprenticeships across India.",
   alternates: { canonical: "/jobs" },
+  openGraph: {
+    url: "/jobs",
+    images: [
+      {
+        url: "/opengraph-image",
+        width: 1200,
+        height: 630,
+        alt: "KaaryaMatch",
+      },
+    ],
+  },
 };
 
 export const dynamic = "force-dynamic";
@@ -38,7 +49,6 @@ export default async function JobsPage({
       locations={locations}
       sources={sources}
       categories={categories}
-      isSampleMode={ctx.isSampleMode}
     />
   );
 }

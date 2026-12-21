@@ -33,7 +33,6 @@ import {
 } from "@/lib/candidate/engagement";
 import { useCandidateWorkspace } from "@/components/opportunities/candidate-workspace-provider";
 import { CompanyLogo } from "@/components/shared/company-logo";
-import { SampleBadge } from "@/components/shared/sample-badge";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -391,7 +390,6 @@ export function SavedHubClient() {
                           ? statusLabels[effectiveStatus]
                           : availability.label}
                       </Badge>
-                      {item.isSample ? <SampleBadge label="Sample" /> : null}
                     </div>
 
                     <p className="mt-2.5 text-xs text-foreground-subtle tabular-nums">

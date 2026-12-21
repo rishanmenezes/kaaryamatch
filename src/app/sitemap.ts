@@ -19,12 +19,10 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   ];
 
   const ctx = getDataContext();
-  const [jobSlugs, companySlugs] = ctx.isSampleMode
-    ? [[], []]
-    : await Promise.all([
-        ctx.opportunities.listAllSlugs(),
-        ctx.companies.listAllSlugs(),
-      ]);
+  const [jobSlugs, companySlugs] = await Promise.all([
+    ctx.opportunities.listAllSlugs(),
+    ctx.companies.listAllSlugs(),
+  ]);
 
   return [
     ...staticRoutes.map((route) => ({

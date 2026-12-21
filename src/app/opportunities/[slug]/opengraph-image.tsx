@@ -23,6 +23,29 @@ function truncate(text: string, max: number): string {
   return clean.length > max ? `${clean.slice(0, max - 1).trimEnd()}…` : clean;
 }
 
+function wrapText(text: string, maxChars: number, maxLines: number): string {
+  const words = text.replace(/\s+/g, " ").trim().split(" ");
+  const lines: string[] = [];
+  let line = "";
+
+  for (const word of words) {
+    const candidate = line ? `${line} ${word}` : word;
+    if (line && candidate.length > maxChars) {
+      lines.push(line);
+      if (lines.length === maxLines) {
+        lines[lines.length - 1] = `${line}…`;
+        return lines.join("\n");
+      }
+      line = word;
+    } else {
+      line = candidate;
+    }
+  }
+
+  if (line) lines.push(line);
+  return lines.slice(0, maxLines).join("\n");
+}
+
 export default async function OpportunityOpenGraphImage({
   params,
 }: {
@@ -32,7 +55,7 @@ export default async function OpportunityOpenGraphImage({
   const ctx = getDataContext();
   const detail = await ctx.opportunities.getBySlug(slug);
 
-  if (!detail || detail.opportunity.isSample) {
+  if (!detail) {
     return new ImageResponse(
       (
         <div
@@ -166,7 +189,14 @@ export default async function OpportunityOpenGraphImage({
           </div>
         </div>
 
-        <div style={{ display: "flex", flexDirection: "column", maxWidth: 1020 }}>
+        <div
+          style={{
+            display: "flex",
+            flexDirection: "column",
+            width: "100%",
+            maxWidth: 1020,
+          }}
+        >
           <div
             style={{
               fontSize: 28,
@@ -183,9 +213,10 @@ export default async function OpportunityOpenGraphImage({
               lineHeight: 1.1,
               fontWeight: 700,
               letterSpacing: "-0.035em",
+              whiteSpace: "pre-wrap",
             }}
           >
-            {truncate(opportunity.title, 78)}
+            {wrapText(opportunity.title, 30, 2)}
           </div>
           <div
             style={{
@@ -193,9 +224,10 @@ export default async function OpportunityOpenGraphImage({
               fontSize: 24,
               lineHeight: 1.38,
               color: "#a2b1c6",
+              whiteSpace: "pre-wrap",
             }}
           >
-            {truncate(opportunity.summary, 145)}
+            {wrapText(opportunity.summary, 64, 2)}
           </div>
         </div>
 
@@ -210,7 +242,15 @@ export default async function OpportunityOpenGraphImage({
             color: "#cbd5e1",
           }}
         >
-          <div style={{ display: "flex", gap: 26, flexWrap: "wrap" }}>
+          <div
+            style={{
+              display: "flex",
+              flex: 1,
+              minWidth: 0,
+              gap: 16,
+              flexWrap: "wrap",
+            }}
+          >
             <span>
               {locationLabel} · {workModeLabels[opportunity.workMode]}
             </span>

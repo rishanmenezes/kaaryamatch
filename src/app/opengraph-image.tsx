@@ -50,16 +50,24 @@ export default function OpenGraphImage() {
           </div>
         </div>
 
-        <div style={{ display: "flex", flexDirection: "column", maxWidth: 960 }}>
+        <div
+          style={{
+            display: "flex",
+            flexDirection: "column",
+            width: "100%",
+            maxWidth: 960,
+          }}
+        >
           <div
             style={{
               fontSize: 64,
               lineHeight: 1.08,
               fontWeight: 700,
               letterSpacing: "-0.035em",
+              whiteSpace: "pre-wrap",
             }}
           >
-            Find the opportunities that match your career.
+            {"Find the opportunities that\nmatch your career."}
           </div>
           <div
             style={{
@@ -67,10 +75,10 @@ export default function OpenGraphImage() {
               fontSize: 26,
               lineHeight: 1.4,
               color: "#a2b1c6",
+              whiteSpace: "pre-wrap",
             }}
           >
-            Government &amp; private jobs, internships, apprenticeships, graduate
-            programmes, and walk-ins across India.
+            {"Government & private jobs, internships,\napprenticeships, graduate programmes,\nand walk-ins across India."}
           </div>
         </div>
 

@@ -15,7 +15,6 @@ interface FollowCompanyButtonProps {
     logoUrl?: string | null;
     headquartersCity: string;
     headquartersState: string;
-    isSample: boolean;
   };
 }
 

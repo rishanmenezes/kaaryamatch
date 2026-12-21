@@ -1,6 +1,5 @@
 "use client";
 
-import * as React from "react";
 import { Activity, Clock, ShieldCheck } from "lucide-react";
 import type {
   IntegrationMonitoringSummary,

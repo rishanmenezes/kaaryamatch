@@ -1386,6 +1386,54 @@ export async function updateOpportunityVerificationAction(
 /* Milestone 4: Job Intake Workspace & AI Extraction                          */
 /* -------------------------------------------------------------------------- */
 
+export async function createQuickLocationAction(input: {
+  city: string;
+  state: string;
+  region: string;
+  isRemoteProxy?: boolean;
+}): Promise<ActionResult<{ id: string; city: string; slug: string }>> {
+  const guard = await requireAdminActionAccess(["super_admin", "curator"]);
+  if (!guard.ok) return { ok: false, error: guard.error };
+
+  const city = input.city.trim();
+  const state = input.state.trim();
+  const region = input.region.trim();
+  const slug = slugify(city);
+  if (city.length < 2 || state.length < 2 || region.length < 2 || !slug) {
+    return { ok: false, error: "Enter a valid city, state, and region." };
+  }
+
+  const { data, error } = await guard.ctx.supabase
+    .from("locations")
+    .insert({
+      slug,
+      city,
+      state,
+      country: "IN",
+      region,
+      is_remote_proxy: input.isRemoteProxy ?? false,
+    })
+    .select("id, city, slug")
+    .single();
+
+  if (error || !data) {
+    return {
+      ok: false,
+      error: formatAdminDbError(error, "Failed to create location."),
+    };
+  }
+
+  revalidatePublicCatalog();
+  return {
+    ok: true,
+    data: {
+      id: data.id as string,
+      city: data.city as string,
+      slug: data.slug as string,
+    },
+  };
+}
+
 export async function createQuickCompanyAction(input: {
   name: string;
   industry: string;

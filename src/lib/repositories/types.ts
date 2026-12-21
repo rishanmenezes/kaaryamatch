@@ -102,7 +102,6 @@ export interface ReferenceDataRepository {
 
 export interface DataContext {
   mode: DataSourceMode;
-  isSampleMode: boolean;
   opportunities: OpportunityRepository;
   companies: CompanyRepository;
   events: HiringEventRepository;

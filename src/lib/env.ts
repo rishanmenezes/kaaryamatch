@@ -7,28 +7,12 @@ import type { DataSourceMode } from "@/types/domain";
  */
 export function resolveDataMode(): DataSourceMode {
   const configured = process.env.DATA_MODE?.trim().toLowerCase();
-  const isNetlifyProduction =
-    process.env.CONTEXT?.trim().toLowerCase() === "production";
-
-  if (configured === "sample") {
-    if (isNetlifyProduction) {
-      console.error(
-        "DATA_MODE=sample is not permitted in production context; falling back safely."
-      );
-      return getSupabasePublicConfig() ? "supabase" : "empty";
-    }
-    return "sample";
-  }
+  if (configured === "live") return "live";
   if (configured === "empty") return "empty";
   if (configured === "supabase") {
     return getSupabasePublicConfig() ? "supabase" : "empty";
   }
-
-  // Safe default: visibly labelled fictional sample fixtures in local dev,
-  // clean empty states in production until a real data source is configured.
-  return process.env.NODE_ENV === "development" && !isNetlifyProduction
-    ? "sample"
-    : "empty";
+  return getSupabasePublicConfig() ? "supabase" : "live";
 }
 
 export function isAdminAuthEnabled(): boolean {

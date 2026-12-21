@@ -354,7 +354,6 @@ function mapCompany(row: RawCompanyRow): { company: Company; offices: Location[]
       careersUrl: row.careers_url,
       websiteUrl: row.website_url,
       isVerified: row.is_verified,
-      isSample: false,
     },
     offices,
   };
@@ -414,7 +413,6 @@ function mapOpportunityRow(row: RawOpportunityRow): OpportunityCardView | null {
       sector: row.companies.sector,
       logoUrl: row.companies.logo_url,
       isVerified: row.companies.is_verified,
-      isSample: false,
     },
     category: row.categories ? mapCategory(row.categories) : null,
     locations,
@@ -458,7 +456,6 @@ function mapOpportunityRow(row: RawOpportunityRow): OpportunityCardView | null {
     })),
     officialApplicationUrl: row.official_application_url,
     needsReverification: Boolean(row.needs_reverification),
-    isSample: false,
   };
 }
 
@@ -516,7 +513,6 @@ function mapFullOpportunity(row: RawOpportunityRow): Opportunity {
     lastVerifiedAt: row.last_verified_at,
     needsReverification: Boolean(row.needs_reverification),
     verificationNotes: row.verification_notes,
-    isSample: false,
   };
 }
 
@@ -535,7 +531,6 @@ function mapEventRow(row: RawEventRow): HiringEventView | null {
     endsAt: row.ends_at,
     registrationUrl: row.registration_url,
     notes: row.notes,
-    isSample: false,
   };
 
   const oppVisible =
@@ -549,7 +544,6 @@ function mapEventRow(row: RawEventRow): HiringEventView | null {
       name: row.companies.name,
       industry: row.companies.industry,
       sector: row.companies.sector,
-      isSample: false,
     },
     location: row.locations ? mapLocation(row.locations) : null,
     opportunity: oppVisible && row.opportunities
@@ -657,7 +651,6 @@ export function createSupabaseDataContext(): DataContext {
 
   return {
     mode: "supabase",
-    isSampleMode: false,
 
     opportunities: {
       async search(query) {

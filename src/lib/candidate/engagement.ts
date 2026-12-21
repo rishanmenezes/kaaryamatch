@@ -66,7 +66,6 @@ export interface SavedOpportunitySnapshot {
   lastVerifiedAt: string;
   sourceCount: number;
   status?: OpportunityStatus;
-  isSample: boolean;
   savedAt: string;
 }
 
@@ -97,7 +96,6 @@ const savedOpportunitySchema = z.object({
   lastVerifiedAt: z.string().default(""),
   sourceCount: z.number().int().min(0).default(0),
   status: z.enum(OPPORTUNITY_STATUSES).optional(),
-  isSample: z.boolean().default(false),
   savedAt: z.string().default(""),
 });
 
@@ -150,7 +148,6 @@ export const recentlyViewedEntrySchema = z.object({
   status: z.enum(OPPORTUNITY_STATUSES).default("published"),
   applicationDeadline: z.string().nullable().default(null),
   lastVerifiedAt: z.string().default(""),
-  isSample: z.boolean().default(false),
   viewedAt: z.string(),
 });
 
@@ -165,7 +162,6 @@ export const followedCompanyRecordSchema = z.object({
   logoUrl: z.string().nullable().optional(),
   headquartersCity: z.string().max(120).default(""),
   headquartersState: z.string().max(120).default(""),
-  isSample: z.boolean().default(false),
   followedAt: z.string(),
 });
 

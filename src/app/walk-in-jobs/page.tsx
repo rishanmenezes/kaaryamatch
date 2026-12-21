@@ -8,6 +8,17 @@ export const metadata: Metadata = {
   description:
     "Find scheduled in-person walk-in interview drives across manufacturing, operations, retail, IT, healthcare, and customer support in India.",
   alternates: { canonical: "/walk-in-jobs" },
+  openGraph: {
+    url: "/walk-in-jobs",
+    images: [
+      {
+        url: "/opengraph-image",
+        width: 1200,
+        height: 630,
+        alt: "KaaryaMatch",
+      },
+    ],
+  },
 };
 
 export const dynamic = "force-dynamic";
@@ -42,7 +53,6 @@ export default async function WalkInJobsPage({
       sources={sources}
       categories={categories}
       lockedEmploymentTypes={["walk_in"]}
-      isSampleMode={ctx.isSampleMode}
     />
   );
 }

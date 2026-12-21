@@ -7,7 +7,7 @@ export function SiteFooter() {
   const year = 2026;
 
   return (
-    <footer className="relative border-t border-border bg-surface-muted/75">
+    <footer className="no-print relative border-t border-border bg-surface-muted/75">
       {/* Subtle brand-aligned hairline accent across top border */}
       <div
         aria-hidden="true"

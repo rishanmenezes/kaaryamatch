@@ -4,7 +4,6 @@ import { Search } from "lucide-react";
 import { getDataContext } from "@/lib/repositories";
 import { sectorLabels } from "@/lib/formatters";
 import type { SectorType } from "@/types/domain";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { AppSelect } from "@/components/ui/select";
 import { CompanyCard } from "@/components/companies/company-card";
@@ -15,6 +14,17 @@ export const metadata: Metadata = {
   description:
     "Explore private-sector, public-sector (PSU), government, and non-profit employers across India.",
   alternates: { canonical: "/companies" },
+  openGraph: {
+    url: "/companies",
+    images: [
+      {
+        url: "/opengraph-image",
+        width: 1200,
+        height: 630,
+        alt: "KaaryaMatch",
+      },
+    ],
+  },
 };
 
 export const dynamic = "force-dynamic";
@@ -45,9 +55,6 @@ export default async function CompaniesPage({
           <h1 className="text-2xl font-semibold tracking-[-0.025em] text-foreground sm:text-3xl">
             Companies
           </h1>
-          {ctx.isSampleMode ? (
-            <Badge variant="warning">Sample fixtures</Badge>
-          ) : null}
         </div>
         <p className="mt-2 max-w-3xl text-sm leading-relaxed text-foreground-muted">
           Browse organizations hiring across India—spanning engineering,
@@ -108,12 +115,12 @@ export default async function CompaniesPage({
         {companies.length === 0 ? (
           <EmptyState
             title={
-              !ctx.isSampleMode && !q && !sector
+              !q && !sector
                 ? "No company profiles published yet"
                 : "No companies match your filter"
             }
             description={
-              !ctx.isSampleMode && !q && !sector
+              !q && !sector
                 ? "Employer profiles appear here automatically alongside published opportunities."
                 : "Try clearing the search query or choosing a different sector."
             }
@@ -124,7 +131,7 @@ export default async function CompaniesPage({
           <>
             <p className="mb-4 text-xs tabular-nums text-foreground-muted">
               Showing {companies.length}{" "}
-              {ctx.isSampleMode ? "sample " : ""}compan
+              compan
               {companies.length === 1 ? "y" : "ies"}
             </p>
             <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">

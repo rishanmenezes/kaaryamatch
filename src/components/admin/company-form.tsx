@@ -211,7 +211,7 @@ export function CompanyForm({ initial, locations }: CompanyFormProps) {
               type="url"
               value={websiteUrl}
               onChange={(e) => setWebsiteUrl(e.target.value)}
-              placeholder="https://company.example"
+              placeholder="https://company.com"
             />
           </div>
 
@@ -222,7 +222,7 @@ export function CompanyForm({ initial, locations }: CompanyFormProps) {
               type="url"
               value={careersUrl}
               onChange={(e) => setCareersUrl(e.target.value)}
-              placeholder="https://careers.company.example"
+              placeholder="https://careers.company.com"
             />
           </div>
 
@@ -235,7 +235,7 @@ export function CompanyForm({ initial, locations }: CompanyFormProps) {
                 type="url"
                 value={logoUrl}
                 onChange={(e) => setLogoUrl(e.target.value)}
-                placeholder="https://cdn.company.example/logo.png"
+                placeholder="https://cdn.company.com/logo.png"
               />
             </div>
           </div>

@@ -18,24 +18,6 @@ export function isSafeExternalUrl(url: string | null | undefined): url is string
   }
 }
 
-/**
- * Detects RFC 2606 reserved example domains used exclusively in dev sample fixtures.
- */
-export function isReservedExampleUrl(url: string | null | undefined): boolean {
-  if (!url) return false;
-  try {
-    const parsed = new URL(url);
-    return (
-      parsed.hostname === "example.com" ||
-      parsed.hostname === "example.org" ||
-      parsed.hostname === "example.net" ||
-      parsed.hostname.endsWith(".example") ||
-      parsed.hostname.endsWith(".example.com")
-    );
-  } catch {
-    return false;
-  }
-}
 
 export function getHostnameLabel(url: string | null | undefined): string {
   if (!url) return "Unavailable";

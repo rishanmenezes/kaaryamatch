@@ -22,7 +22,7 @@ export function getOpportunityCanonicalUrl(slug: string): string {
 
 /**
  * Extracts a stable 8-character lowercase hex identifier from an immutable
- * opportunity ID (UUID or deterministic fallback for non-UUID sample IDs).
+ * opportunity ID (UUID or deterministic fallback for other IDs).
  */
 export function deriveStableIdSuffix(id: string): string {
   const hex = id.toLowerCase().replace(/[^0-9a-f]/g, "");

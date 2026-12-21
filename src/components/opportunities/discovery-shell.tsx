@@ -67,7 +67,6 @@ import {
 } from "@/components/ui/sheet";
 import { EmptyState } from "@/components/shared/empty-state";
 import { CompanyLogo } from "@/components/shared/company-logo";
-import { SampleBadge } from "@/components/shared/sample-badge";
 import { JobCard } from "@/components/opportunities/job-card";
 import { JobCardActions } from "@/components/opportunities/job-card-actions";
 import { JobFilters } from "@/components/opportunities/job-filters";
@@ -101,7 +100,6 @@ interface DiscoveryShellProps {
   sources: JobSource[];
   categories: Category[];
   lockedEmploymentTypes?: EmploymentType[];
-  isSampleMode: boolean;
 }
 
 function SplitPreviewPane({ item }: { item: OpportunityCardView }) {
@@ -160,7 +158,6 @@ function SplitPreviewPane({ item }: { item: OpportunityCardView }) {
             <span>Re-check pending</span>
           </Badge>
         ) : null}
-        {item.isSample ? <SampleBadge label="Sample" /> : null}
       </div>
 
       <div className="mt-4 rounded-lg border border-border bg-surface-muted/60 p-3.5">
@@ -378,7 +375,6 @@ export function DiscoveryShell({
   sources,
   categories,
   lockedEmploymentTypes,
-  isSampleMode,
 }: DiscoveryShellProps) {
   const router = useRouter();
   const searchInputRef = React.useRef<HTMLInputElement>(null);
@@ -894,9 +890,6 @@ export function DiscoveryShell({
           <h1 className="text-2xl font-semibold tracking-[-0.03em] text-foreground sm:text-3xl">
             {title}
           </h1>
-          {isSampleMode ? (
-            <Badge variant="warning">Sample fixtures</Badge>
-          ) : null}
         </div>
         <p className="mt-2 max-w-3xl text-sm leading-relaxed text-foreground-muted">
           {description}
@@ -1201,7 +1194,7 @@ export function DiscoveryShell({
                           {fullMatchResult.summary.totalEvaluated}
                         </strong>{" "}
                         of {fullMatchResult.summary.totalPublished} published{" "}
-                        {isSampleMode ? "sample listings" : "opportunities"}
+                        opportunities
                         {fullMatchResult.summary.truncated
                           ? " (first 2,500 evaluated — narrow search filters to refine)"
                           : ""}
@@ -1291,15 +1284,7 @@ export function DiscoveryShell({
                       activePage * activePageSize,
                       activeTotal
                     )} of ${activeTotal} ${
-                      isSampleMode ? "sample fixture" : "opportunit"
-                    }${
-                      isSampleMode
-                        ? activeTotal === 1
-                          ? ""
-                          : "s"
-                        : activeTotal === 1
-                          ? "y"
-                          : "ies"
+                      activeTotal === 1 ? "opportunity" : "opportunities"
                     }`}
             </p>
             <p className="inline-flex items-center gap-1.5 text-foreground-subtle">
@@ -1410,11 +1395,12 @@ export function DiscoveryShell({
                           type="button"
                           variant="outline"
                           size="sm"
+                          aria-label="Previous nearby page"
                           disabled={nearbyResult.nearby.page <= 1}
                           onClick={() => setNearbyPage((p) => Math.max(1, p - 1))}
                         >
                           <ChevronLeft className="h-4 w-4" aria-hidden="true" />
-                          <span>Previous</span>
+                          <span className="hidden sm:inline">Previous</span>
                         </Button>
                         <span className="text-xs tabular-nums text-foreground-muted">
                           Page {nearbyResult.nearby.page} of {nearbyResult.nearby.totalPages}
@@ -1423,10 +1409,11 @@ export function DiscoveryShell({
                           type="button"
                           variant="outline"
                           size="sm"
+                          aria-label="Next nearby page"
                           disabled={nearbyResult.nearby.page >= nearbyResult.nearby.totalPages}
                           onClick={() => setNearbyPage((p) => p + 1)}
                         >
-                          <span>Next</span>
+                          <span className="hidden sm:inline">Next</span>
                           <ChevronRight className="h-4 w-4" aria-hidden="true" />
                         </Button>
                       </nav>
@@ -1488,12 +1475,12 @@ export function DiscoveryShell({
           ) : !isPersonalizedActive && result.items.length === 0 ? (
             <EmptyState
               title={
-                !isSampleMode && activeFilterCount === 0 && !query.q
+                activeFilterCount === 0 && !query.q
                   ? "No published opportunities yet"
                   : "No opportunities match your current filters"
               }
               description={
-                !isSampleMode && activeFilterCount === 0 && !query.q
+                activeFilterCount === 0 && !query.q
                   ? "Verified opportunities across India will appear here once published."
                   : "Try removing one or more filters, broadening the experience level, or searching a different city or skill."
               }
@@ -1597,11 +1584,12 @@ export function DiscoveryShell({
                 type="button"
                 variant="outline"
                 size="sm"
+                aria-label="Previous page"
                 disabled={activePage <= 1}
                 onClick={() => handlePageChange(activePage - 1)}
               >
                 <ChevronLeft className="h-4 w-4" aria-hidden="true" />
-                <span>Previous</span>
+                <span className="hidden sm:inline">Previous</span>
               </Button>
 
               <div className="flex items-center gap-1">
@@ -1635,10 +1623,11 @@ export function DiscoveryShell({
                 type="button"
                 variant="outline"
                 size="sm"
+                aria-label="Next page"
                 disabled={activePage >= activeTotalPages}
                 onClick={() => handlePageChange(activePage + 1)}
               >
-                <span>Next</span>
+                <span className="hidden sm:inline">Next</span>
                 <ChevronRight className="h-4 w-4" aria-hidden="true" />
               </Button>
             </nav>

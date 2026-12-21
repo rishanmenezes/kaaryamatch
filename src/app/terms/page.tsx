@@ -1,12 +1,22 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { siteConfig } from "@/config/site";
-import { resolveDataMode } from "@/lib/env";
 
 export const metadata: Metadata = {
   title: "Terms & Disclaimer",
   description: `Terms of use, verification disclaimer, and operator contact details for ${siteConfig.name}.`,
   alternates: { canonical: "/terms" },
+  openGraph: {
+    url: "/terms",
+    images: [
+      {
+        url: "/opengraph-image",
+        width: 1200,
+        height: 630,
+        alt: "KaaryaMatch",
+      },
+    ],
+  },
 };
 
 export default function TermsPage() {
@@ -139,19 +149,6 @@ export default function TermsPage() {
           </p>
         </section>
 
-        {resolveDataMode() === "sample" ? (
-          <section>
-            <h2 className="text-lg font-semibold text-foreground">
-              Sample preview records
-            </h2>
-            <p className="mt-2">
-              When displaying illustrative preview records, all listed
-              companies, roles, schedules, and{" "}
-              <code className="font-mono">.example</code> links are clearly
-              badged placeholders.
-            </p>
-          </section>
-        ) : null}
       </div>
     </article>
   );

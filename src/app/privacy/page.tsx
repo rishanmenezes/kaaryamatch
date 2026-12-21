@@ -6,6 +6,17 @@ export const metadata: Metadata = {
   title: "Privacy Policy",
   description: `Privacy Policy, actual data practices, third-party infrastructure disclosures, and Grievance Redressal contact for ${siteConfig.name}.`,
   alternates: { canonical: "/privacy" },
+  openGraph: {
+    url: "/privacy",
+    images: [
+      {
+        url: "/opengraph-image",
+        width: 1200,
+        height: 630,
+        alt: "KaaryaMatch",
+      },
+    ],
+  },
 };
 
 export default function PrivacyPage() {

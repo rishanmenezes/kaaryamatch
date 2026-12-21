@@ -3,7 +3,6 @@ import { ArrowRight, CalendarDays, MapPin } from "lucide-react";
 import type { CompanyDirectoryItem } from "@/types/domain";
 import { sectorLabels } from "@/lib/formatters";
 import { Badge } from "@/components/ui/badge";
-import { SampleBadge } from "@/components/shared/sample-badge";
 import { CompanyLogo } from "@/components/shared/company-logo";
 
 interface CompanyCardProps {
@@ -25,7 +24,6 @@ export function CompanyCard({ item }: CompanyCardProps) {
           />
           <div className="flex flex-wrap items-center gap-1.5">
             <Badge variant="outline">{sectorLabels[company.sector]}</Badge>
-            {company.isSample ? <SampleBadge label="Sample" /> : null}
           </div>
         </div>
 
@@ -75,7 +73,7 @@ export function CompanyCard({ item }: CompanyCardProps) {
       <div className="mt-4 flex items-center justify-between border-t border-border pt-3.5 text-xs">
         <span className="font-medium tabular-nums text-foreground">
           {activeOpportunityCount}{" "}
-          {company.isSample ? "sample" : "listed"} role
+          listed role
           {activeOpportunityCount === 1 ? "" : "s"}
         </span>
         <span className="inline-flex items-center gap-1 font-medium text-accent">

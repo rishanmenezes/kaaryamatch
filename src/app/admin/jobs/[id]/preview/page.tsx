@@ -90,7 +90,6 @@ export default async function AdminJobPreviewPage({
       lastVerifiedAt: record.lastVerifiedAt,
       needsReverification: record.needsReverification,
       verificationNotes: record.verificationNotes,
-      isSample: false,
     },
     company,
     category,

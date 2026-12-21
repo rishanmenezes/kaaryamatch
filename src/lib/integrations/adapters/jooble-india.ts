@@ -82,7 +82,7 @@ export function createJoobleIndiaConnector(
     },
 
     async healthCheck(
-      config: ConnectorRuntimeConfig,
+      _config: ConnectorRuntimeConfig,
       options?: ConnectorFetchOptions
     ): Promise<ConnectorHealthResult> {
       const start = Date.now();
@@ -139,7 +139,7 @@ export function createJoobleIndiaConnector(
       return {
         ok: true,
         status: "healthy",
-        message: `Jooble India API reachable (returned ${parsed.data.jobs.length} sample item).`,
+        message: `Jooble India API reachable (returned ${parsed.data.jobs.length} job result(s)).`,
         requestsMade: res.requestsMade,
         rateLimitEvents: res.rateLimitEvents,
         latencyMs: Date.now() - start,

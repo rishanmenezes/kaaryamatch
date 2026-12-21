@@ -8,6 +8,17 @@ export const metadata: Metadata = {
   description:
     "Track off-campus recruitment drives, campus nominations, and pooled hiring programmes for recent Indian graduates.",
   alternates: { canonical: "/off-campus" },
+  openGraph: {
+    url: "/off-campus",
+    images: [
+      {
+        url: "/opengraph-image",
+        width: 1200,
+        height: 630,
+        alt: "KaaryaMatch",
+      },
+    ],
+  },
 };
 
 export const dynamic = "force-dynamic";
@@ -42,7 +53,6 @@ export default async function OffCampusPage({
       sources={sources}
       categories={categories}
       lockedEmploymentTypes={["off_campus", "campus_drive"]}
-      isSampleMode={ctx.isSampleMode}
     />
   );
 }

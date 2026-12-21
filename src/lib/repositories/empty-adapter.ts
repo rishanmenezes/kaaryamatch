@@ -140,7 +140,6 @@ const staticReference: ReferenceDataRepository = {
 export function createEmptyDataContext(): DataContext {
   return {
     mode: "empty",
-    isSampleMode: false,
     opportunities: emptyOpportunities,
     companies: emptyCompanies,
     events: emptyEvents,

@@ -11,7 +11,10 @@ const supabaseOrigin = (() => {
 })();
 
 // Practical CSP compatible with Next.js App Router, Tailwind CSS v4, Radix UI,
-// next-themes inline bootstrap script, and Supabase Auth.
+// next-themes inline bootstrap script, and Supabase Auth. Turbopack's
+// development runtime requires eval() for stack reconstruction.
+const developmentScriptSources =
+  process.env.NODE_ENV === "development" ? " 'unsafe-eval'" : "";
 const contentSecurityPolicy = [
   "default-src 'self'",
   "base-uri 'self'",
@@ -21,7 +24,7 @@ const contentSecurityPolicy = [
   "img-src 'self' data: blob: https:",
   "font-src 'self' data:",
   "style-src 'self' 'unsafe-inline'",
-  "script-src 'self' 'unsafe-inline'",
+  `script-src 'self' 'unsafe-inline'${developmentScriptSources}`,
   `connect-src 'self' ${supabaseOrigin}`,
 ].join("; ");
 

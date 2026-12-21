@@ -54,7 +54,7 @@ export function SiteHeader() {
   } = useCandidateWorkspace();
 
   return (
-    <header className="sticky top-0 z-40 border-b border-border bg-background/95 backdrop-blur-md">
+    <header className="no-print sticky top-0 z-40 border-b border-border bg-background/95 backdrop-blur-md">
       <div className="mx-auto flex h-15 max-w-7xl items-center justify-between gap-3 px-3 sm:h-16 sm:px-6 lg:px-8">
         {/* Left: Brand + Desktop Navigation */}
         <div className="flex min-w-0 flex-1 items-center gap-5 xl:gap-7">
@@ -100,14 +100,11 @@ export function SiteHeader() {
           <button
             type="button"
             onClick={() => setCommandOpen(true)}
-            aria-label="Search jobs and pages (Ctrl+K)"
+            aria-label="Search jobs and pages"
             className="hidden h-9 shrink-0 items-center gap-2 rounded-lg border border-border bg-surface px-3 text-xs whitespace-nowrap text-foreground-subtle transition-colors hover:border-border-strong hover:text-foreground sm:inline-flex cursor-pointer"
           >
             <Search className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
             <span>Search</span>
-            <kbd className="rounded border border-border bg-surface-muted px-1.5 py-0.5 font-mono text-[10px] text-foreground-subtle">
-              ⌘K
-            </kbd>
           </button>
 
           {/* Mobile search button — large 40px tap target, plenty of room next to wordmark */}

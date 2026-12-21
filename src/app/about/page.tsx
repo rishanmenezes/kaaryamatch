@@ -8,6 +8,17 @@ export const metadata: Metadata = {
   title: "About",
   description: `About ${siteConfig.name} — ${siteConfig.tagline} Discover government and private jobs, internships, apprenticeships and more across India.`,
   alternates: { canonical: "/about" },
+  openGraph: {
+    url: "/about",
+    images: [
+      {
+        url: "/opengraph-image",
+        width: 1200,
+        height: 630,
+        alt: "KaaryaMatch",
+      },
+    ],
+  },
 };
 
 export default function AboutPage() {

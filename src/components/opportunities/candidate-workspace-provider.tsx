@@ -74,7 +74,6 @@ export function toSavedSnapshot(
     lastVerifiedAt: item.lastVerifiedAt,
     sourceCount: item.sourceCount,
     status: item.status,
-    isSample: item.isSample,
     savedAt: new Date().toISOString(),
   };
 }
@@ -233,18 +232,24 @@ export function CandidateWorkspaceProvider({
 
   const toggleSaved = React.useCallback(
     (snapshot: SavedOpportunitySnapshot) => {
-      setSavedItems((prev) => {
-        const exists = prev.some((i) => i.id === snapshot.id);
-        if (exists) {
-          notify("Removed from saved jobs");
-          return prev.filter((i) => i.id !== snapshot.id);
-        }
-        notify("Saved locally on this device", "accent");
-        const stamped = { ...snapshot, savedAt: new Date().toISOString() };
-        return sortSavedByRecent([stamped, ...prev]);
-      });
+      if (savedItems.some((item) => item.id === snapshot.id)) {
+        notify("Removed from saved jobs");
+        setSavedItems((previous) =>
+          previous.filter((item) => item.id !== snapshot.id)
+        );
+        return;
+      }
+
+      notify("Saved locally on this device", "accent");
+      const stamped = { ...snapshot, savedAt: new Date().toISOString() };
+      setSavedItems((previous) =>
+        sortSavedByRecent([
+          stamped,
+          ...previous.filter((item) => item.id !== snapshot.id),
+        ])
+      );
     },
-    [notify]
+    [notify, savedItems]
   );
 
   const removeSaved = React.useCallback(
@@ -273,17 +278,15 @@ export function CandidateWorkspaceProvider({
         updatedAt: nowIso,
         lastRunAt: nowIso,
       };
-      setSavedSearches((prev) => {
-        if (prev.length >= MAX_SAVED_SEARCHES) {
-          notify(`Limit reached (${MAX_SAVED_SEARCHES} saved searches)`);
-          return prev;
-        }
-        notify(`Saved search "${cleanedName}" locally`, "accent");
-        return [record, ...prev];
-      });
+      if (savedSearches.length >= MAX_SAVED_SEARCHES) {
+        notify(`Limit reached (${MAX_SAVED_SEARCHES} saved searches)`);
+        return null;
+      }
+      notify(`Saved search "${cleanedName}" locally`, "accent");
+      setSavedSearches((previous) => [record, ...previous]);
       return record;
     },
-    [notify]
+    [notify, savedSearches.length]
   );
 
   const updateSearch = React.useCallback(
@@ -344,50 +347,63 @@ export function CandidateWorkspaceProvider({
 
   const toggleFollowCompany = React.useCallback(
     (record: Omit<FollowedCompanyRecord, "followedAt">) => {
-      setFollowedCompanies((prev) => {
-        const exists = prev.some((c) => c.id === record.id || c.slug === record.slug);
-        if (exists) {
-          notify(`Unfollowed ${record.name}`);
-          return prev.filter((c) => c.id !== record.id && c.slug !== record.slug);
-        }
-        notify(`Following ${record.name} locally`, "accent");
-        return upsertFollowedCompany(prev, {
+      const exists = followedCompanies.some(
+        (company) => company.id === record.id || company.slug === record.slug
+      );
+      if (exists) {
+        notify(`Unfollowed ${record.name}`);
+        setFollowedCompanies((previous) =>
+          previous.filter(
+            (company) =>
+              company.id !== record.id && company.slug !== record.slug
+          )
+        );
+        return;
+      }
+
+      notify(`Following ${record.name} locally`, "accent");
+      setFollowedCompanies((previous) =>
+        upsertFollowedCompany(previous, {
           ...record,
           followedAt: new Date().toISOString(),
-        });
-      });
+        })
+      );
     },
-    [notify]
+    [followedCompanies, notify]
   );
 
   const unfollowCompany = React.useCallback(
     (id: string) => {
-      setFollowedCompanies((prev) => {
-        const target = prev.find((c) => c.id === id);
-        if (target) notify(`Unfollowed ${target.name}`);
-        return prev.filter((c) => c.id !== id);
-      });
+      const target = followedCompanies.find((company) => company.id === id);
+      if (target) notify(`Unfollowed ${target.name}`);
+      setFollowedCompanies((previous) =>
+        previous.filter((company) => company.id !== id)
+      );
     },
-    [notify]
+    [followedCompanies, notify]
   );
 
   const toggleCompare = React.useCallback(
     (snapshot: SavedOpportunitySnapshot) => {
-      setCompareItems((prev) => {
-        const exists = prev.some((i) => i.id === snapshot.id);
-        if (exists) {
-          notify("Removed from comparison");
-          return prev.filter((i) => i.id !== snapshot.id);
-        }
-        if (prev.length >= COMPARE_MAX) {
-          notify(`You can compare up to ${COMPARE_MAX} roles at once`);
-          return prev;
-        }
-        notify(`Added to compare (${prev.length + 1}/${COMPARE_MAX})`, "accent");
-        return [...prev, snapshot];
-      });
+      if (compareItems.some((item) => item.id === snapshot.id)) {
+        notify("Removed from comparison");
+        setCompareItems((previous) =>
+          previous.filter((item) => item.id !== snapshot.id)
+        );
+        return;
+      }
+      if (compareItems.length >= COMPARE_MAX) {
+        notify(`You can compare up to ${COMPARE_MAX} roles at once`);
+        return;
+      }
+
+      notify(`Added to compare (${compareItems.length + 1}/${COMPARE_MAX})`, "accent");
+      setCompareItems((previous) => [
+        ...previous.filter((item) => item.id !== snapshot.id),
+        snapshot,
+      ]);
     },
-    [notify]
+    [compareItems, notify]
   );
 
   const removeCompare = React.useCallback((id: string) => {

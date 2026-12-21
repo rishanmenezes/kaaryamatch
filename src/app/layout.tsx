@@ -2,7 +2,6 @@ import type { Metadata, Viewport } from "next";
 import "@fontsource-variable/inter";
 import "@fontsource-variable/jetbrains-mono";
 import { siteConfig } from "@/config/site";
-import { resolveDataMode } from "@/lib/env";
 import { ThemeProvider } from "@/components/theme-provider";
 import { PublicChrome } from "@/components/layout/public-chrome";
 import "./globals.css";
@@ -30,15 +29,10 @@ export const metadata: Metadata = {
   openGraph: {
     type: "website",
     locale: siteConfig.locale,
-    url: siteConfig.url,
     siteName: siteConfig.name,
-    title: siteConfig.seoTitle,
-    description: siteConfig.description,
   },
   twitter: {
     card: "summary_large_image",
-    title: siteConfig.seoTitle,
-    description: siteConfig.description,
   },
 };
 
@@ -56,10 +50,9 @@ export default function RootLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  const isSampleMode = resolveDataMode() === "sample";
 
   return (
-    <html lang="en-IN" suppressHydrationWarning>
+    <html lang="en-IN" data-scroll-behavior="smooth" suppressHydrationWarning>
       <body className="min-h-screen bg-background font-sans text-foreground antialiased">
         <ThemeProvider
           attribute="class"
@@ -74,7 +67,7 @@ export default function RootLayout({
             Skip to main content
           </a>
 
-          <PublicChrome isSampleMode={isSampleMode}>
+          <PublicChrome>
             {children}
           </PublicChrome>
         </ThemeProvider>

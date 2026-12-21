@@ -1035,7 +1035,7 @@ export function OpportunityForm({
               type="url"
               value={officialApplicationUrl}
               onChange={(e) => setOfficialApplicationUrl(e.target.value)}
-              placeholder="https://careers.employer.example/apply/..."
+              placeholder="https://careers.employer.com/apply/..."
             />
           </div>
 

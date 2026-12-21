@@ -19,7 +19,7 @@ const JSON_LD_SALARY_UNIT: Partial<Record<string, string>> = {
 /**
  * Pure Schema.org JobPosting JSON-LD builder.
  *
- * Strictly emits structured data ONLY for real (non-sample), currently open
+ * Emits structured data only for currently open
  * listings whose deadline has not passed. Uses `originalPostedAt` when known
  * and emits `baseSalary` only when explicitly disclosed with amount + period.
  */
@@ -33,7 +33,6 @@ export function buildJobPostingJsonLd(
     "past";
 
   const isActivePublicListing =
-    !opportunity.isSample &&
     (opportunity.status === "published" ||
       opportunity.status === "closing_soon") &&
     !isDeadlinePast;

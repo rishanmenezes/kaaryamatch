@@ -56,9 +56,7 @@ export async function generateMetadata({
       title,
       description: detail.opportunity.summary,
     },
-    robots: detail.opportunity.isSample
-      ? { index: false, follow: false }
-      : isClosed
+    robots: isClosed
         ? { index: false, follow: true }
         : undefined,
   };

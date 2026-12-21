@@ -6,6 +6,17 @@ export const metadata: Metadata = {
   title: "Sources & Methodology",
   description: `How ${siteConfig.name} acquires, deduplicates, attributes, and verifies Indian job listings.`,
   alternates: { canonical: "/sources-and-methodology" },
+  openGraph: {
+    url: "/sources-and-methodology",
+    images: [
+      {
+        url: "/opengraph-image",
+        width: 1200,
+        height: 630,
+        alt: "KaaryaMatch",
+      },
+    ],
+  },
 };
 
 export default function SourcesAndMethodologyPage() {

@@ -14,14 +14,10 @@ import {
   hiringEventTypeLabels,
   sectorLabels,
 } from "@/lib/formatters";
-import {
-  getHostnameLabel,
-  isReservedExampleUrl,
-  isSafeExternalUrl,
-} from "@/lib/utils";
+import { siteConfig } from "@/config/site";
+import { isSafeExternalUrl } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { SampleBadge } from "@/components/shared/sample-badge";
 import { EmptyState } from "@/components/shared/empty-state";
 import { CompanyLogo } from "@/components/shared/company-logo";
 import { JobCard } from "@/components/opportunities/job-card";
@@ -42,17 +38,43 @@ export async function generateMetadata({
     return { title: "Company not found" };
   }
 
+  const title = profile.company.name;
+  const description =
+    profile.company.description?.trim() ||
+    `Explore verified Indian job openings, internships, and hiring events from ${profile.company.name}.`;
+  const canonicalUrl = new URL(
+    `/companies/${profile.company.slug}`,
+    siteConfig.url
+  ).toString();
+
   return {
-    title: profile.company.name,
-    description:
-      profile.company.description?.trim() ||
-      `Explore verified Indian job openings, internships, and hiring events from ${profile.company.name}.`,
+    title,
+    description,
     alternates: {
-      canonical: `/companies/${profile.company.slug}`,
+      canonical: canonicalUrl,
     },
-    robots: profile.company.isSample
-      ? { index: false, follow: false }
-      : undefined,
+    openGraph: {
+      title,
+      description,
+      url: canonicalUrl,
+      siteName: siteConfig.name,
+      locale: siteConfig.locale,
+      type: "website",
+      images: [
+        {
+          url: new URL("/opengraph-image", siteConfig.url).toString(),
+          width: 1200,
+          height: 630,
+          alt: `${profile.company.name} on ${siteConfig.name}`,
+        },
+      ],
+    },
+    twitter: {
+      card: "summary_large_image",
+      title,
+      description,
+    },
+    robots: undefined,
   };
 }
 
@@ -73,10 +95,9 @@ export default async function CompanyProfilePage({
   const careersSafe = isSafeExternalUrl(company.careersUrl)
     ? company.careersUrl
     : null;
-  const careersIsExample = isReservedExampleUrl(careersSafe);
 
   return (
-    <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8 lg:py-10">
+    <div className="printable-content mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8 lg:py-10">
       <Link
         href="/companies"
         className="inline-flex items-center gap-1.5 text-sm font-medium text-foreground-muted transition-colors hover:text-foreground"
@@ -93,13 +114,15 @@ export default async function CompanyProfilePage({
               logoUrl={company.logoUrl}
               size="lg"
             />
-            <div>
+            <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-2">
                 <Badge variant="outline">{sectorLabels[company.sector]}</Badge>
-                <Badge variant="neutral">{company.industry}</Badge>
-                {company.isSample ? (
-                  <SampleBadge label="Sample company fixture" />
-                ) : null}
+                <Badge
+                  variant="neutral"
+                  className="max-w-full whitespace-normal break-words"
+                >
+                  {company.industry}
+                </Badge>
               </div>
 
               <h1 className="mt-2.5 text-2xl font-semibold tracking-[-0.025em] text-foreground sm:text-3xl">
@@ -129,10 +152,9 @@ export default async function CompanyProfilePage({
                 logoUrl: company.logoUrl,
                 headquartersCity: company.headquartersCity,
                 headquartersState: company.headquartersState,
-                isSample: Boolean(company.isSample),
               }}
             />
-            {careersSafe && !careersIsExample ? (
+            {careersSafe ? (
               <Button asChild variant="outline" size="sm">
                 <a href={careersSafe} target="_blank" rel="noopener noreferrer">
                   <Globe className="h-3.5 w-3.5" aria-hidden="true" />
@@ -140,10 +162,6 @@ export default async function CompanyProfilePage({
                   <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
                 </a>
               </Button>
-            ) : careersSafe && careersIsExample ? (
-              <span className="rounded-md border border-border bg-surface-muted px-3 py-1.5 font-mono text-xs text-foreground-subtle">
-                {getHostnameLabel(careersSafe)} (sample)
-              </span>
             ) : null}
           </div>
         </div>
@@ -172,7 +190,7 @@ export default async function CompanyProfilePage({
         ) : null}
       </header>
 
-      <div className="mt-8 grid grid-cols-1 gap-8 lg:grid-cols-12">
+      <div className="print-stack-grid mt-8 grid grid-cols-1 gap-8 lg:grid-cols-12">
         <section
           aria-labelledby="open-roles-heading"
           className="lg:col-span-8"
@@ -182,7 +200,7 @@ export default async function CompanyProfilePage({
               id="open-roles-heading"
               className="text-xl font-semibold tracking-[-0.02em] text-foreground"
             >
-              {company.isSample ? "Sample opportunities" : "Published opportunities"}
+              Published opportunities
             </h2>
             <span className="text-xs tabular-nums text-foreground-subtle">
               {opportunities.length} listed

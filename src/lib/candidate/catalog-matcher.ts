@@ -39,8 +39,8 @@ export interface FullCatalogMatchSelection {
 }
 
 /**
- * Pure, deterministic full-catalog evaluator shared by Supabase, sample mode,
- * and automated scale/accuracy tests. Evaluates candidate preferences strictly
+ * Pure, deterministic full-catalog evaluator shared by live and Supabase data.
+ * Evaluates candidate preferences strictly
  * in memory for the duration of a single request and never persists state.
  */
 export function runFullCatalogPersonalizedMatch(params: {

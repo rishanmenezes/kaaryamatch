@@ -10,6 +10,17 @@ export const metadata: Metadata = {
   description:
     "Optional double-opt-in email job alerts for Indian opportunities (currently disabled).",
   alternates: { canonical: "/alerts" },
+  openGraph: {
+    url: "/alerts",
+    images: [
+      {
+        url: "/opengraph-image",
+        width: 1200,
+        height: 630,
+        alt: "KaaryaMatch",
+      },
+    ],
+  },
 };
 
 export default async function AlertsPage() {

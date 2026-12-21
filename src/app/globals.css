@@ -310,20 +310,116 @@
   scrollbar-width: none;
 }
 
-/* Clean print stylesheet for job detail pages */
+@page {
+  margin: 12mm;
+}
+
 @media print {
-  header,
-  footer,
   .no-print {
     display: none !important;
   }
-  body {
-    background: #ffffff !important;
-    color: #000000 !important;
+
+  :root,
+  .dark {
+    --background: #ffffff;
+    --surface: #ffffff;
+    --surface-elevated: #ffffff;
+    --surface-muted: #f5f5f5;
+    --foreground: #111111;
+    --foreground-muted: #333333;
+    --foreground-subtle: #555555;
+    --border: #d1d5db;
+    --border-strong: #9ca3af;
+    --primary: #111111;
+    --primary-hover: #111111;
+    --primary-foreground: #ffffff;
+    --accent: #111111;
+    --accent-hover: #111111;
+    --accent-foreground: #ffffff;
+    --accent-soft: #f5f5f5;
+    --accent-border: #9ca3af;
+    --muted: #f3f4f6;
+    --muted-foreground: #333333;
+    --warning: #333333;
+    --warning-soft: #f9fafb;
+    --warning-border: #9ca3af;
+    --danger: #222222;
+    --danger-soft: #f9fafb;
+    --danger-border: #9ca3af;
+    --ring: #111111;
   }
-  a[href^="http"]::after {
+
+  html {
+    scroll-behavior: auto !important;
+  }
+
+  body {
+    min-height: 0 !important;
+    overflow: visible !important;
+    background: #ffffff !important;
+    color: #111111 !important;
+    font-size: 10pt;
+  }
+
+  #main-content {
+    min-height: 0 !important;
+  }
+
+  #main-content * {
+    box-shadow: none !important;
+    text-shadow: none !important;
+  }
+
+  .printable-content {
+    max-width: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+
+  .print-stack-grid {
+    display: block !important;
+  }
+
+  .print-stack-grid > * + * {
+    margin-top: 1.25rem !important;
+  }
+
+  .print-stack-grid .print-static {
+    position: static !important;
+    top: auto !important;
+  }
+
+  .printable-content h1,
+  .printable-content h2,
+  .printable-content h3 {
+    break-after: avoid-page;
+    page-break-after: avoid;
+  }
+
+  .printable-content dl > div,
+  .printable-content .print-keep-together {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  .printable-content a[href^="http"] {
+    display: inline !important;
+    width: auto !important;
+    height: auto !important;
+    max-width: 100%;
+    padding: 0 !important;
+    border: 0 !important;
+    background: transparent !important;
+    white-space: normal !important;
+    overflow-wrap: anywhere;
+    color: #111111 !important;
+  }
+
+  .printable-content a[href^="http"]::after {
     content: " (" attr(href) ")";
-    font-size: 11px;
-    color: #444444;
+    font-size: 8pt;
+    color: #444444 !important;
+    overflow-wrap: anywhere;
+    word-break: break-all;
   }
 }

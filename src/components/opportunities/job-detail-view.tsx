@@ -33,12 +33,10 @@ import {
 } from "@/lib/formatters";
 import {
   getHostnameLabel,
-  isReservedExampleUrl,
   isSafeExternalUrl,
 } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { SampleBadge } from "@/components/shared/sample-badge";
 import { CompanyLogo } from "@/components/shared/company-logo";
 import { JobCard } from "@/components/opportunities/job-card";
 import { JobDetailActions } from "@/components/opportunities/job-detail-actions";
@@ -207,7 +205,6 @@ export function JobDetailView({ detail }: JobDetailViewProps) {
 
   const officialUrl = opportunity.officialApplicationUrl ?? primaryRef?.applicationUrl ?? null;
   const safeOfficialUrl = isSafeExternalUrl(officialUrl) ? officialUrl : null;
-  const isExampleDestination = isReservedExampleUrl(safeOfficialUrl);
   const officialHostLabel = getHostnameLabel(safeOfficialUrl);
   const primarySourceHostLabel = getHostnameLabel(primaryRef?.sourceUrl ?? null);
   const applyDiffersFromPrimarySource =
@@ -262,12 +259,11 @@ export function JobDetailView({ detail }: JobDetailViewProps) {
     lastVerifiedAt: opportunity.lastVerifiedAt,
     sourceCount: sourceReferences.length,
     status: opportunity.status,
-    isSample: Boolean(opportunity.isSample),
     savedAt: opportunity.lastVerifiedAt,
   };
 
   return (
-    <div className="mx-auto max-w-7xl px-4 py-8 pb-28 sm:px-6 lg:px-8 lg:py-10 lg:pb-12">
+    <div className="printable-content mx-auto max-w-7xl px-4 py-8 pb-28 sm:px-6 lg:px-8 lg:py-10 lg:pb-12">
       <RecordRecentlyViewed
         entry={{
           id: opportunity.id,
@@ -285,7 +281,6 @@ export function JobDetailView({ detail }: JobDetailViewProps) {
           status: opportunity.status,
           applicationDeadline: opportunity.applicationDeadline,
           lastVerifiedAt: opportunity.lastVerifiedAt,
-          isSample: Boolean(opportunity.isSample),
         }}
       />
       <Link
@@ -321,9 +316,6 @@ export function JobDetailView({ detail }: JobDetailViewProps) {
               <AlertTriangle className="h-3 w-3" aria-hidden="true" />
               <span>Re-verification pending</span>
             </Badge>
-          ) : null}
-          {opportunity.isSample ? (
-            <SampleBadge label="Sample fixture — not a live opening" />
           ) : null}
         </div>
 
@@ -481,7 +473,7 @@ export function JobDetailView({ detail }: JobDetailViewProps) {
       </nav>
 
       {/* Main Content + Metadata Sidebar */}
-      <div className="mt-8 grid grid-cols-1 gap-8 lg:grid-cols-12">
+      <div className="print-stack-grid mt-8 grid grid-cols-1 gap-8 lg:grid-cols-12">
         <div className="space-y-8 lg:col-span-8">
           {/* Role Description */}
           <section aria-labelledby="desc-heading">
@@ -544,7 +536,11 @@ export function JobDetailView({ detail }: JobDetailViewProps) {
                 {requiredSkills.length > 0 ? (
                   <div className="mt-2.5 flex flex-wrap gap-1.5">
                     {requiredSkills.map((skill) => (
-                      <Badge key={skill.id} variant="neutral">
+                      <Badge
+                        key={skill.id}
+                        variant="neutral"
+                        className="max-w-full whitespace-normal break-words"
+                      >
                         {skill.name}
                       </Badge>
                     ))}
@@ -563,7 +559,11 @@ export function JobDetailView({ detail }: JobDetailViewProps) {
                 {preferredSkills.length > 0 ? (
                   <div className="mt-2.5 flex flex-wrap gap-1.5">
                     {preferredSkills.map((skill) => (
-                      <Badge key={skill.id} variant="outline">
+                      <Badge
+                        key={skill.id}
+                        variant="outline"
+                        className="max-w-full whitespace-normal break-words"
+                      >
                         {skill.name}
                       </Badge>
                     ))}
@@ -741,8 +741,6 @@ export function JobDetailView({ detail }: JobDetailViewProps) {
                 </p>
               ) : (
                 sourceReferences.map((ref) => {
-                  const refIsExample = isReservedExampleUrl(ref.sourceUrl);
-                  const refApplyIsExample = isReservedExampleUrl(ref.applicationUrl);
                   const refApplyDiffers =
                     Boolean(ref.applicationUrl) &&
                     ref.applicationUrl !== ref.sourceUrl;
@@ -774,7 +772,7 @@ export function JobDetailView({ detail }: JobDetailViewProps) {
                           {ref.externalJobId ? (
                             <>
                               {" · "}
-                              <span className="whitespace-nowrap">
+                              <span className="break-all">
                                 Ref ID: {ref.externalJobId}
                               </span>
                             </>
@@ -787,12 +785,8 @@ export function JobDetailView({ detail }: JobDetailViewProps) {
                         ) : null}
                       </div>
 
-                      <div className="flex shrink-0 flex-wrap items-center gap-3">
-                        {refIsExample ? (
-                          <span className="font-mono text-xs text-foreground-subtle">
-                            {getHostnameLabel(ref.sourceUrl)} (inactive sample)
-                          </span>
-                        ) : isSafeExternalUrl(ref.sourceUrl) ? (
+                      <div className="flex min-w-0 flex-wrap items-center gap-3">
+                        {isSafeExternalUrl(ref.sourceUrl) ? (
                           <a
                             href={ref.sourceUrl}
                             target="_blank"
@@ -806,7 +800,6 @@ export function JobDetailView({ detail }: JobDetailViewProps) {
 
                         {refApplyDiffers &&
                         !isClosedOrExpired &&
-                        !refApplyIsExample &&
                         isSafeExternalUrl(ref.applicationUrl) ? (
                           <a
                             href={ref.applicationUrl}
@@ -867,7 +860,7 @@ export function JobDetailView({ detail }: JobDetailViewProps) {
 
         {/* Sticky Sidebar: Action Card + Structured Metadata */}
         <aside className="space-y-5 lg:col-span-4">
-          <div className="lg:sticky lg:top-22 space-y-5">
+          <div className="lg:sticky lg:top-22 space-y-5 print-static">
             {/* Official Application Destination Card */}
             <div className="rounded-lg border border-border-strong bg-surface p-5">
               <div className="flex items-start justify-between gap-2">
@@ -937,7 +930,7 @@ export function JobDetailView({ detail }: JobDetailViewProps) {
                             : "Deadline passed"}
                       </span>
                     </Button>
-                    {safeOfficialUrl && !isExampleDestination ? (
+                    {safeOfficialUrl ? (
                       <p className="text-center text-[11px] text-foreground-subtle">
                         <a
                           href={safeOfficialUrl}
@@ -951,7 +944,7 @@ export function JobDetailView({ detail }: JobDetailViewProps) {
                       </p>
                     ) : null}
                   </div>
-                ) : safeOfficialUrl && !isExampleDestination ? (
+                ) : safeOfficialUrl ? (
                   <div className="space-y-2">
                     <Button asChild size="lg" className="w-full">
                       <a
@@ -976,17 +969,12 @@ export function JobDetailView({ detail }: JobDetailViewProps) {
                 ) : (
                   <div className="space-y-2">
                     <Button type="button" variant="outline" size="lg" className="w-full" disabled>
-                      <span>Official application link (sample)</span>
+                      <span>Application link unavailable</span>
                     </Button>
                     <p className="flex items-start gap-1.5 text-[11px] leading-relaxed text-warning">
                       <Info className="mt-0.5 h-3 w-3 shrink-0" aria-hidden="true" />
                       <span>
-                        Sample preview link (
-                        <span className="font-mono">
-                          {officialHostLabel}
-                        </span>
-                        ). Published listings open the official application
-                        page directly.
+                        No verified application destination is currently available.
                       </span>
                     </p>
                   </div>
@@ -1149,7 +1137,7 @@ export function JobDetailView({ detail }: JobDetailViewProps) {
           <Button asChild variant="outline" size="sm" className="h-9 shrink-0">
             <a href="#sources-heading">View status</a>
           </Button>
-        ) : safeOfficialUrl && !isExampleDestination ? (
+        ) : safeOfficialUrl ? (
           <Button asChild size="sm" className="h-9 shrink-0">
             <a href={safeOfficialUrl} target="_blank" rel="noopener noreferrer">
               <span>Apply on portal</span>

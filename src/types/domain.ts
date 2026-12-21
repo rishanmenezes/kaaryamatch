@@ -146,8 +146,6 @@ export interface JobSource {
   attributionLabel: string;
   termsReferenceUrl?: string | null;
   isActive: boolean;
-  /** Clearly marks fictional/illustrative sources used only in sample mode. */
-  isSample?: boolean;
 }
 
 /**
@@ -206,7 +204,6 @@ export interface Company {
   careersUrl: string | null;
   websiteUrl: string | null;
   isVerified: boolean;
-  isSample?: boolean;
 }
 
 export interface Compensation {
@@ -254,7 +251,6 @@ export interface Opportunity {
   lastVerifiedAt: string; // ISO-8601 timestamp
   needsReverification?: boolean;
   verificationNotes?: string | null;
-  isSample?: boolean;
 }
 
 export interface HiringEvent {
@@ -270,7 +266,6 @@ export interface HiringEvent {
   endsAt: string | null; // ISO-8601 timestamp
   registrationUrl: string | null;
   notes: string | null;
-  isSample?: boolean;
 }
 
 /**
@@ -303,7 +298,7 @@ export interface OpportunityCardView {
   summary: string;
   company: Pick<
     Company,
-    "id" | "slug" | "name" | "industry" | "sector" | "logoUrl" | "isVerified" | "isSample"
+    "id" | "slug" | "name" | "industry" | "sector" | "logoUrl" | "isVerified"
   >;
   category: Category | null;
   locations: Location[];
@@ -341,7 +336,6 @@ export interface OpportunityCardView {
   /** Optional rounded approximate distance returned only during nearby searches. */
   distanceKm?: number | null;
   distancePrecision?: "exact_workplace" | "locality" | "city_center" | "postal_code" | null;
-  isSample: boolean;
 }
 
 export interface OpportunityDetailView {
@@ -374,12 +368,12 @@ export interface CompanyProfileView {
 
 export interface HiringEventView {
   event: HiringEvent;
-  company: Pick<Company, "id" | "slug" | "name" | "industry" | "sector" | "isSample">;
+  company: Pick<Company, "id" | "slug" | "name" | "industry" | "sector">;
   location: Location | null;
   opportunity: Pick<Opportunity, "id" | "slug" | "title" | "employmentType"> | null;
 }
 
-export type DataSourceMode = "sample" | "empty" | "supabase";
+export type DataSourceMode = "live" | "empty" | "supabase";
 
 export interface PaginatedResult<T> {
   items: T[];

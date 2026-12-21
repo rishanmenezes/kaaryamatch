@@ -1,6 +1,5 @@
 "use client";
 
-import * as React from "react";
 import { ExternalLink, ShieldAlert, ShieldCheck } from "lucide-react";
 import { SOURCE_COMPATIBILITY_MATRIX } from "@/lib/integrations/compatibility-matrix";
 import { compatibilityClassLabels } from "@/lib/formatters";

@@ -21,19 +21,9 @@ cp .env.example .env.local
 npm run dev
 ```
 
-### Local Sample Preview Mode
-
-Sample fixtures are strictly for local development and isolated QA — production (`CONTEXT=production`) refuses `DATA_MODE=sample` and falls back to `supabase` (when configured) or `empty`. To preview the UI locally with clearly badged fictional records without connecting to Supabase:
-
-```bash
-# In .env.local (local development only)
-DATA_MODE=sample
-
-# Or for an isolated local production-build preview
-DATA_MODE=sample npm run start
-```
-
-Sample listings are marked `noindex, nofollow`, excluded from `/sitemap.xml`, and do not generate opportunity Open Graph preview cards.
+### Local Live Preview
+Without Supabase credentials, set `DATA_MODE=live` to populate listings from
+verified public employer ATS boards. No fictional records are used.
 
 ## Production Build
 
@@ -48,7 +38,7 @@ npm run build
 Configure values in `.env.local` (local) or Netlify Site Environment Variables (production). Never commit real secret values.
 
 - `NEXT_PUBLIC_SITE_URL` (production: `https://kaaryamatch.netlify.app`)
-- `DATA_MODE` (`supabase` in production; `sample` or `empty` for local previews)
+- `DATA_MODE` (`supabase` for the CMS database, `live` for public employer boards, or `empty`)
 - `NEXT_PUBLIC_SUPABASE_URL`
 - `NEXT_PUBLIC_SUPABASE_ANON_KEY`
 - `ADMIN_AUTH_ENABLED` (`true` to enable private `/admin` sign-in)
