@@ -9,8 +9,11 @@ import {
   HeartPulse,
   Landmark,
   MapPin,
+  Megaphone,
   Palette,
+  Sprout,
   Truck,
+  Users,
   Wrench,
 } from "lucide-react";
 import { siteConfig } from "@/config/site";
@@ -61,14 +64,37 @@ const industryTracks = [
   { label: "Operations & Logistics", href: "/jobs?category=operations-supply", icon: Truck },
   { label: "Government & PSU", href: "/jobs?employmentType=government", icon: Building },
   { label: "Design & Media", href: "/jobs?category=design-media", icon: Palette },
+  { label: "Agriculture & Field Ops", href: "/jobs?category=agriculture-field", icon: Sprout },
+  { label: "HR, Legal & Administration", href: "/jobs?category=hr-legal-admin", icon: Users },
+  { label: "Sales & Marketing", href: "/jobs?category=sales-marketing", icon: Megaphone },
 ] as const;
+
+function diversifyByCompany<T extends { company: { id: string } }>(
+  items: T[],
+  limit: number
+): T[] {
+  const selected: T[] = [];
+  const seenCompanies = new Set<string>();
+  const remaining: T[] = [];
+
+  for (const item of items) {
+    if (!seenCompanies.has(item.company.id)) {
+      selected.push(item);
+      seenCompanies.add(item.company.id);
+    } else {
+      remaining.push(item);
+    }
+  }
+
+  return [...selected, ...remaining].slice(0, limit);
+}
 
 export default async function HomePage() {
   const ctx = getDataContext();
 
   const [latestOpportunities, upcomingDeadlines, featuredCompanies] =
     await Promise.all([
-      ctx.opportunities.getLatest(6),
+      ctx.opportunities.getRecentlyAdded(100),
       ctx.opportunities.getUpcomingDeadlines(5),
       ctx.companies.getFeatured(6),
     ]);
@@ -101,6 +127,7 @@ export default async function HomePage() {
   };
 
   const hasDeadlines = upcomingDeadlines.length > 0;
+  const homepageOpportunities = diversifyByCompany(latestOpportunities, 6);
 
   return (
     <div>
@@ -148,15 +175,15 @@ export default async function HomePage() {
         </div>
       </section>
 
-      {/* 2. Latest Opportunities (+ Upcoming Deadlines sidebar only when populated) */}
+      {/* 2. Recently Added Opportunities (+ upcoming deadlines when populated) */}
       <section className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8 lg:py-14">
         <SectionHeader
-          title="Latest opportunities"
+          title="Recently added opportunities"
           actionLabel="Browse all jobs"
           actionHref="/jobs"
         />
 
-        {latestOpportunities.length === 0 ? (
+        {homepageOpportunities.length === 0 ? (
           <EmptyState
             className="mt-5"
             title="No published opportunities yet"
@@ -175,7 +202,7 @@ export default async function HomePage() {
                   : "grid grid-cols-1 gap-4 md:grid-cols-2 lg:col-span-12"
               }
             >
-              {latestOpportunities.map((item) => (
+              {homepageOpportunities.map((item) => (
                 <JobCard key={item.id} item={item} />
               ))}
             </div>

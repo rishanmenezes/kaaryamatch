@@ -413,14 +413,13 @@ export function createLivePublicDataContext(): DataContext {
     },
     async getLatest(limit: number) {
       const all = await getLiveOpportunities();
-      return Promise.all(all.slice(0, limit).map(toCard));
-    },
-    async getRecentlyAdded(limit: number) {
-      const all = await getLiveOpportunities();
       const sorted = [...all].sort((a, b) =>
-        (b.originalPostedAt ?? "").localeCompare(a.originalPostedAt ?? "")
+        b.firstDiscoveredAt.localeCompare(a.firstDiscoveredAt)
       );
       return Promise.all(sorted.slice(0, limit).map(toCard));
+    },
+    async getRecentlyAdded(limit: number) {
+      return this.getLatest(limit);
     },
     async getUpcomingDeadlines() {
       return [];
@@ -434,9 +433,9 @@ export function createLivePublicDataContext(): DataContext {
     mode: "live",
     opportunities: opportunityRepository,
     companies: {
-      async list() {
+      async list(params) {
         const opportunities = await getLiveOpportunities();
-        return BOARDS.map((board) => {
+        const directory = BOARDS.map((board) => {
           const company = getCompany({
             companyId: `live-company-${board.slug}`,
           } as Opportunity);
@@ -454,6 +453,23 @@ export function createLivePublicDataContext(): DataContext {
             industries: [board.industry],
           };
         }).filter((item) => item.activeOpportunityCount > 0);
+        const needle = params?.q?.trim().toLowerCase() ?? "";
+        const filtered = directory.filter((item) => {
+          if (params?.sector && item.company.sector !== params.sector) return false;
+          if (!needle) return true;
+          const officeText = item.officeLocations
+            .map((location) => `${location.city} ${location.state} ${location.region}`)
+            .join(" ");
+          return `${item.company.name} ${item.company.industry} ${item.company.headquartersCity} ${item.company.headquartersState} ${officeText}`
+            .toLowerCase()
+            .includes(needle);
+        });
+        return filtered.sort((a, b) =>
+          params?.sort === "name"
+            ? a.company.name.localeCompare(b.company.name)
+            : b.activeOpportunityCount - a.activeOpportunityCount ||
+              a.company.name.localeCompare(b.company.name)
+        );
       },
       async getBySlug(slug: string) {
         const board = BOARDS.find((item) => `live-${item.slug}` === slug);

@@ -1146,7 +1146,7 @@ export function createSupabaseDataContext(): DataContext {
       },
 
       async getLatest(limit) {
-        return fetchPublicOpportunities(client, { sort: "verified", limit });
+        return fetchPublicOpportunities(client, { sort: "recent", limit });
       },
 
       async getRecentlyAdded(limit) {
@@ -1182,8 +1182,7 @@ export function createSupabaseDataContext(): DataContext {
              headquarters_city, headquarters_state, company_size_label,
              logo_url, careers_url, website_url, is_verified,
              company_locations ( locations ( id, slug, city, state, country, region, is_remote_proxy ) )`
-          )
-          .order("name", { ascending: true });
+          );
 
         const validSectors = new Set([
           "private",
@@ -1226,21 +1225,34 @@ export function createSupabaseDataContext(): DataContext {
 
         const needle = params?.q?.trim().toLowerCase() ?? "";
 
-        return (compRows as unknown as RawCompanyRow[])
+        const directory = (compRows as unknown as RawCompanyRow[])
           .map(mapCompany)
-          .filter(({ company }) => {
-            if (!needle) return true;
-            return `${company.name} ${company.industry} ${company.headquartersCity} ${company.headquartersState}`
-              .toLowerCase()
-              .includes(needle);
-          })
           .map(({ company, offices }): CompanyDirectoryItem => ({
             company,
             officeLocations: offices,
             activeOpportunityCount: oppCountMap.get(company.id) ?? 0,
             upcomingEventCount: evtCountMap.get(company.id) ?? 0,
             industries: [company.industry],
-          }));
+          }))
+          .filter((item) => {
+            if (!needle) return true;
+            const offices = item.officeLocations
+              .map((location) => `${location.city} ${location.state} ${location.region}`)
+              .join(" ");
+            return `${item.company.name} ${item.company.industry} ${item.company.headquartersCity} ${item.company.headquartersState} ${offices}`
+              .toLowerCase()
+              .includes(needle);
+          });
+
+        return directory.sort((a, b) => {
+          if (params?.sort === "name") {
+            return a.company.name.localeCompare(b.company.name);
+          }
+          return (
+            b.activeOpportunityCount - a.activeOpportunityCount ||
+            a.company.name.localeCompare(b.company.name)
+          );
+        });
       },
 
       async getBySlug(slug) {

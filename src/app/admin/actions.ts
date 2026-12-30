@@ -1217,6 +1217,30 @@ export async function upsertJobSourceAction(
   const input = parsed.data;
   const { supabase, session } = guard.ctx;
   const nowIso = new Date().toISOString();
+  let adminNotes = input.adminNotes ?? null;
+  if (input.id && !adminNotes) {
+    const { data: previousReviews, error: previousReviewsError } = await supabase
+      .from("source_permission_reviews")
+      .select("admin_notes")
+      .eq("source_id", input.id)
+      .not("admin_notes", "is", null)
+      .neq("admin_notes", "")
+      .order("reviewed_at", { ascending: false })
+      .limit(1);
+
+    if (previousReviewsError) {
+      return {
+        ok: false,
+        error: formatAdminDbError(
+          previousReviewsError,
+          "Failed to preserve the existing private source notes."
+        ),
+      };
+    }
+
+    adminNotes = previousReviews?.[0]?.admin_notes?.trim() || null;
+  }
+
   const payload = {
     name: input.name,
     slug: input.slug,
@@ -1263,7 +1287,7 @@ export async function upsertJobSourceAction(
     source_category: input.sourceCategory as SourceCategory,
     redistribution_status: input.redistributionStatus as SourceRedistributionStatus,
     terms_url_checked: input.termsReferenceUrl,
-    admin_notes: input.adminNotes,
+    admin_notes: adminNotes,
     reviewed_by_admin_id: session.adminId,
     reviewed_at: nowIso,
   });

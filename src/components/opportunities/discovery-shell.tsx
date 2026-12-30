@@ -100,6 +100,14 @@ interface DiscoveryShellProps {
   sources: JobSource[];
   categories: Category[];
   lockedEmploymentTypes?: EmploymentType[];
+  emptyState?: {
+    title: string;
+    description: string;
+    actionLabel: string;
+    actionHref: string;
+    secondaryLabel?: string;
+    secondaryHref?: string;
+  };
 }
 
 function SplitPreviewPane({ item }: { item: OpportunityCardView }) {
@@ -375,6 +383,7 @@ export function DiscoveryShell({
   sources,
   categories,
   lockedEmploymentTypes,
+  emptyState,
 }: DiscoveryShellProps) {
   const router = useRouter();
   const searchInputRef = React.useRef<HTMLInputElement>(null);
@@ -1476,26 +1485,27 @@ export function DiscoveryShell({
             <EmptyState
               title={
                 activeFilterCount === 0 && !query.q
-                  ? "No published opportunities yet"
+                  ? emptyState?.title ?? "No published opportunities yet"
                   : "No opportunities match your current filters"
               }
               description={
                 activeFilterCount === 0 && !query.q
-                  ? "Verified opportunities across India will appear here once published."
+                  ? emptyState?.description ??
+                    "Verified opportunities across India will appear here once published."
                   : "Try removing one or more filters, broadening the experience level, or searching a different city or skill."
               }
               actionLabel={
                 activeFilterCount > 0 || query.q
                   ? "Reset all filters"
-                  : "Read data methodology"
+                  : emptyState?.actionLabel ?? "Read data methodology"
               }
               actionHref={
                 activeFilterCount > 0 || query.q
                   ? basePath
-                  : "/sources-and-methodology"
+                  : emptyState?.actionHref ?? "/sources-and-methodology"
               }
-              secondaryLabel="Browse companies"
-              secondaryHref="/companies"
+              secondaryLabel={emptyState?.secondaryLabel ?? "Browse companies"}
+              secondaryHref={emptyState?.secondaryHref ?? "/companies"}
             />
           ) : displayedItems.length === 0 ? (
             <div className="rounded-xl border border-dashed border-border-strong bg-surface p-8 text-center text-sm">

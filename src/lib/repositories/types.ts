@@ -79,6 +79,7 @@ export interface CompanyRepository {
   list(params?: {
     q?: string;
     sector?: string;
+    sort?: "active" | "name";
   }): Promise<CompanyDirectoryItem[]>;
   getBySlug(slug: string): Promise<CompanyProfileView | null>;
   getFeatured(limit: number): Promise<CompanyDirectoryItem[]>;

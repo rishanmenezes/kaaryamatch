@@ -39,14 +39,15 @@ const SECTOR_OPTIONS: SectorType[] = [
 export default async function CompaniesPage({
   searchParams,
 }: {
-  searchParams: Promise<{ q?: string; sector?: string }>;
+  searchParams: Promise<{ q?: string; sector?: string; sort?: string }>;
 }) {
   const params = await searchParams;
   const q = params.q?.trim() ?? "";
   const sector = params.sector?.trim() ?? "";
+  const sort = params.sort === "name" ? "name" : "active";
 
   const ctx = getDataContext();
-  const companies = await ctx.companies.list({ q, sector });
+  const companies = await ctx.companies.list({ q, sector, sort });
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8 lg:py-10">
@@ -74,14 +75,14 @@ export default async function CompaniesPage({
               aria-hidden="true"
             />
             <label htmlFor="company-search" className="sr-only">
-              Search companies by name, industry, or city
+              Search companies by name, industry, city, or state
             </label>
             <input
               id="company-search"
               name="q"
               type="search"
               defaultValue={q}
-              placeholder="Search company, industry, or HQ city..."
+              placeholder="Search company, industry, city, or state..."
               className="h-10 w-full rounded-lg border border-border-strong bg-surface pl-9 pr-3 text-sm text-foreground placeholder:text-foreground-subtle focus-visible:border-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/25"
             />
           </div>
@@ -101,9 +102,21 @@ export default async function CompaniesPage({
             />
           </div>
 
+          <div className="sm:w-56">
+            <AppSelect
+              name="sort"
+              aria-label="Sort companies"
+              defaultValue={sort}
+              options={[
+                { value: "active", label: "Most active opportunities" },
+                { value: "name", label: "Company name (A–Z)" },
+              ]}
+            />
+          </div>
+
           <Button type="submit">Filter</Button>
 
-          {q || sector ? (
+          {q || sector || sort !== "active" ? (
             <Button asChild variant="ghost">
               <Link href="/companies">Reset</Link>
             </Button>

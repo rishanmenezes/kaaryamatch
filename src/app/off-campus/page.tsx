@@ -53,6 +53,15 @@ export default async function OffCampusPage({
       sources={sources}
       categories={categories}
       lockedEmploymentTypes={["off_campus", "campus_drive"]}
+      emptyState={{
+        title: "No off-campus drives currently listed",
+        description:
+          "This section only shows off-campus and campus recruitment drives. Browse other open jobs and internships while new drives are verified.",
+        actionLabel: "Browse all opportunities",
+        actionHref: "/jobs",
+        secondaryLabel: "Browse internships",
+        secondaryHref: "/internships",
+      }}
     />
   );
 }

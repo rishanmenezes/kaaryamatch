@@ -48,6 +48,25 @@ const inrFormatter = new Intl.NumberFormat("en-IN", {
   maximumFractionDigits: 0,
 });
 
+function publicTimelineLabel(
+  status: OpportunityDetailView["statusHistory"][number]["toStatus"]
+): string {
+  switch (status) {
+    case "published":
+      return "Published";
+    case "closing_soon":
+      return "Marked as closing soon";
+    case "closed":
+      return "Closed";
+    case "expired":
+      return "Marked as expired";
+    case "archived":
+      return "Listing archived";
+    case "draft":
+      return "";
+  }
+}
+
 interface JobDetailViewProps {
   detail: OpportunityDetailView;
 }
@@ -826,32 +845,30 @@ export function JobDetailView({ detail }: JobDetailViewProps) {
               </p>
             ) : null}
 
-            {statusHistory.length > 0 ? (
+            {statusHistory.some((entry) => entry.toStatus !== "draft") ? (
               <div className="mt-5">
                 <h3 className="text-xs font-semibold uppercase tracking-wider text-foreground-subtle">
-                  Status History
+                  Listing updates
                 </h3>
                 <ul className="mt-2 space-y-1.5 text-xs text-foreground-muted">
-                  {statusHistory.map((entry) => (
-                    <li
-                      key={entry.id}
-                      className="flex flex-wrap items-center gap-x-2 gap-y-0.5 tabular-nums"
-                    >
-                      <span className="font-mono text-foreground-subtle">
-                        {formatDateIST(entry.changedAt)}
-                      </span>
-                      <span>
-                        {entry.fromStatus
-                          ? `${statusLabels[entry.fromStatus]} → ${statusLabels[entry.toStatus]}`
-                          : `Set to ${statusLabels[entry.toStatus]}`}
-                      </span>
-                      {entry.reason ? (
-                        <span className="text-foreground-subtle">
-                          ({entry.reason})
+                  {statusHistory
+                    .filter((entry) => entry.toStatus !== "draft")
+                    .map((entry) => (
+                      <li
+                        key={entry.id}
+                        className="flex flex-wrap items-center gap-x-2 gap-y-0.5 tabular-nums"
+                      >
+                        <span className="font-mono text-foreground-subtle">
+                          {formatDateIST(entry.changedAt)}
                         </span>
-                      ) : null}
-                    </li>
-                  ))}
+                        <span>{publicTimelineLabel(entry.toStatus)}</span>
+                        {entry.reason ? (
+                          <span className="text-foreground-subtle">
+                            ({entry.reason})
+                          </span>
+                        ) : null}
+                      </li>
+                    ))}
                 </ul>
               </div>
             ) : null}

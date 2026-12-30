@@ -454,11 +454,12 @@ export function SourceManager({
             <h2 className="text-sm font-semibold text-foreground">
               {editingId
                 ? "Review & update source permissions"
-                : "Add permitted source platform"}
+                : "Add source platform"}
             </h2>
             <p className="mt-0.5 text-xs text-foreground-muted">
-              Every save logs a timestamped entry inside the private permission
-              review audit trail.
+              Every source change is logged privately. Link-only references are
+              for attribution and manual verification; they do not permit
+              copying full descriptions or automated collection.
             </p>
           </div>
           {editingId ? (
@@ -590,7 +591,7 @@ export function SourceManager({
               rows={4}
               value={adminNotes}
               onChange={(e) => setAdminNotes(e.target.value)}
-              placeholder="Record terms review findings, written approval dates, or link-only restrictions. Stored privately and never exposed publicly."
+              placeholder="Record the manual-only rule, terms review, and any permission limits. Stored privately and never exposed publicly."
               className="w-full rounded-md border border-border-strong bg-surface px-3 py-2 text-sm text-foreground"
             />
           </div>
