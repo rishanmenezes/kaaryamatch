@@ -3,11 +3,10 @@
 import * as React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { AlertCircle, CheckCircle2, Eye, Flag, Loader2, Pencil, Trash2 } from "lucide-react";
+import { AlertCircle, Eye, Loader2, Pencil, Trash2 } from "lucide-react";
 import type { OpportunityStatus } from "@/types/domain";
 import {
   deleteOpportunityAction,
-  setOpportunityReverificationAction,
   transitionOpportunityStatusAction,
 } from "@/app/admin/actions";
 import { Button } from "@/components/ui/button";
@@ -26,7 +25,6 @@ interface JobRowActionsProps {
   id: string;
   slug: string;
   status: OpportunityStatus;
-  needsReverification: boolean;
   canDelete?: boolean;
 }
 
@@ -34,7 +32,6 @@ export function JobRowActions({
   id,
   slug,
   status,
-  needsReverification,
   canDelete = false,
 }: JobRowActionsProps) {
   const router = useRouter();
@@ -75,18 +72,6 @@ export function JobRowActions({
     }
   }
 
-  async function toggleVerify() {
-    setBusy(true);
-    setActionError(null);
-    const res = await setOpportunityReverificationAction(id, !needsReverification);
-    setBusy(false);
-    if (!res.ok) {
-      setActionError(res.error ?? "Could not update verification status.");
-      return;
-    }
-    router.refresh();
-  }
-
   async function handleConfirmDelete() {
     setBusy(true);
     setActionError(null);
@@ -120,35 +105,12 @@ export function JobRowActions({
             href={isPublic ? `/opportunities/${slug}` : `/admin/jobs/${id}/preview`}
             aria-label={isPublic ? "View live listing" : "Preview draft"}
           >
-            <Eye className="h-3.5 w-3.5" aria-hidden="true" />
+            {busy ? (
+              <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+            ) : (
+              <Eye className="h-3.5 w-3.5" aria-hidden="true" />
+            )}
           </Link>
-        </Button>
-
-        <Button
-          type="button"
-          variant="ghost"
-          size="icon"
-          disabled={busy}
-          onClick={toggleVerify}
-          title={
-            needsReverification
-              ? "Mark verified now"
-              : "Flag for re-verification"
-          }
-          aria-label={
-            needsReverification
-              ? "Mark verified now"
-              : "Flag for re-verification"
-          }
-          className={needsReverification ? "text-warning" : undefined}
-        >
-          {busy ? (
-            <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
-          ) : needsReverification ? (
-            <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
-          ) : (
-            <Flag className="h-3.5 w-3.5" aria-hidden="true" />
-          )}
         </Button>
 
         {canDelete && status === "draft" ? (

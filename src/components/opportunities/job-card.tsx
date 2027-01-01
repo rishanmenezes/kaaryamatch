@@ -1,6 +1,5 @@
 import Link from "next/link";
 import {
-  AlertTriangle,
   Briefcase,
   CalendarClock,
   CheckCircle2,
@@ -144,12 +143,6 @@ export function JobCard({
           ) : isClosed ? (
             <Badge variant="neutral">{statusLabels[item.status]}</Badge>
           ) : null}
-          {item.needsReverification ? (
-            <Badge variant="warning" className="gap-1">
-              <AlertTriangle className="h-2.5 w-2.5" aria-hidden="true" />
-              <span>Re-check pending</span>
-            </Badge>
-          ) : null}
         </div>
 
         {!compact && !isRow ? (
@@ -268,14 +261,8 @@ export function JobCard({
             </div>
             <div className="flex flex-col items-end gap-1 text-[11px] text-foreground-subtle">
               <span className="inline-flex items-center gap-1 tabular-nums">
-                {item.needsReverification ? (
-                  <AlertTriangle className="h-3 w-3 text-warning" aria-hidden="true" />
-                ) : (
-                  <CheckCircle2 className="h-3 w-3 text-accent" aria-hidden="true" />
-                )}
-                <span>
-                  {item.needsReverification ? "Re-check pending" : `Verified ${formatDateIST(item.lastVerifiedAt)}`}
-                </span>
+                <CheckCircle2 className="h-3 w-3 text-accent" aria-hidden="true" />
+                <span>Verified {formatDateIST(item.lastVerifiedAt)}</span>
               </span>
               {item.sourceCount > 0 ? (
                 <span className="tabular-nums">
@@ -298,23 +285,10 @@ export function JobCard({
                 {compensationText}
               </div>
               <span
-                className={cn(
-                  "inline-flex items-center gap-1 tabular-nums text-[11px]",
-                  item.needsReverification
-                    ? "font-medium text-warning"
-                    : "text-foreground-subtle"
-                )}
+                className="inline-flex items-center gap-1 tabular-nums text-[11px] text-foreground-subtle"
               >
-                {item.needsReverification ? (
-                  <AlertTriangle className="h-3 w-3 shrink-0" aria-hidden="true" />
-                ) : (
-                  <CheckCircle2 className="h-3 w-3 shrink-0 text-accent" aria-hidden="true" />
-                )}
-                <span>
-                  {item.needsReverification
-                    ? `Checked ${formatDateIST(item.lastVerifiedAt)}`
-                    : `Verified ${formatDateIST(item.lastVerifiedAt)}`}
-                </span>
+                <CheckCircle2 className="h-3 w-3 shrink-0 text-accent" aria-hidden="true" />
+                <span>Verified {formatDateIST(item.lastVerifiedAt)}</span>
               </span>
             </div>
             <SourceBadge

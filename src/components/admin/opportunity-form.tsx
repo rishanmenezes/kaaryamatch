@@ -51,7 +51,6 @@ import {
 } from "@/app/admin/actions";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
 import {
   Dialog,
   DialogContent,
@@ -234,12 +233,9 @@ export function OpportunityForm({
     (initial?.applicationInstructions ?? []).join("\n")
   );
   const [status, setStatus] = React.useState<OpportunityStatus>(
-    initial?.status ?? "draft"
+    initial?.status ?? "published"
   );
   const [statusChangeReason, setStatusChangeReason] = React.useState("");
-  const [needsReverification, setNeedsReverification] = React.useState(
-    Boolean(initial?.needsReverification)
-  );
   const [verificationNotes, setVerificationNotes] = React.useState(
     initial?.verificationNotes ?? ""
   );
@@ -353,7 +349,7 @@ export function OpportunityForm({
       applicationInstructions: splitLines(instructionsText),
       officialApplicationUrl,
       vacancyCount,
-      needsReverification,
+      needsReverification: false,
       verificationNotes,
       initialSourceId: !initial && initialSourceUrl ? initialSourceId : null,
       initialSourceUrl: !initial ? initialSourceUrl : null,
@@ -441,8 +437,8 @@ export function OpportunityForm({
               <AlertTriangle className="h-4 w-4 shrink-0" aria-hidden="true" />
               <span>
                 {duplicates.length} potential duplicate
-                {duplicates.length === 1 ? "" : "s"} found — review before
-                creating or publishing
+                {duplicates.length === 1 ? "" : "s"} found — check before
+                posting to avoid duplicates
               </span>
             </div>
             <ul className="mt-3 space-y-2 text-xs">
@@ -1114,10 +1110,10 @@ export function OpportunityForm({
         </div>
       </section>
 
-      {/* 6. Record History & Verification */}
+      {/* 6. Status & Internal Notes */}
       <section className="rounded-lg border border-border bg-surface p-5 sm:p-6">
         <h2 className="text-sm font-semibold text-foreground">
-          6. Status & Verification
+          6. Listing Status & Internal Notes
         </h2>
 
         {initial ? (
@@ -1129,7 +1125,7 @@ export function OpportunityForm({
               </strong>
             </span>
             <span>
-              Last verified by admin:{" "}
+              Last updated:{" "}
               <strong className="text-foreground">
                 {formatDateTimeIST(initial.lastVerifiedAt)}
               </strong>
@@ -1146,9 +1142,9 @@ export function OpportunityForm({
               onValueChange={(val) => setStatus(val as OpportunityStatus)}
               options={(
                 [
-                  "draft",
                   "published",
                   "closing_soon",
+                  "draft",
                   "closed",
                   "expired",
                   "archived",
@@ -1170,19 +1166,8 @@ export function OpportunityForm({
             />
           </div>
 
-          <div className="flex items-center gap-2.5 sm:col-span-2">
-            <Checkbox
-              id="job-reverify"
-              checked={needsReverification}
-              onCheckedChange={(v) => setNeedsReverification(v === true)}
-            />
-            <Label htmlFor="job-reverify" className="font-normal cursor-pointer">
-              Flag for re-verification queue
-            </Label>
-          </div>
-
           <div className="space-y-1.5 sm:col-span-2">
-            <Label htmlFor="job-verify-notes">Internal verification notes (private)</Label>
+            <Label htmlFor="job-verify-notes">Internal notes (private)</Label>
             <Input
               id="job-verify-notes"
               value={verificationNotes}
@@ -1193,7 +1178,7 @@ export function OpportunityForm({
         </div>
       </section>
 
-      {/* Optional AI Extraction Placeholder (Planned — non-authoritative) */}
+      {/* Optional AI Extraction */}
       <section className="rounded-lg border border-dashed border-border-strong bg-surface-muted/40 p-5">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
@@ -1205,10 +1190,9 @@ export function OpportunityForm({
           <Badge variant="accent">Available in Intake</Badge>
         </div>
         <p className="mt-1.5 text-xs leading-relaxed text-foreground-muted">
-          Use <strong className="text-foreground">/admin/intake</strong> for
-          optional pasted-JD extraction. Suggestions are staged strictly for
-          human administrator review—extracted fields never automatically
-          publish or bypass verification.
+          Use <strong className="text-foreground">/admin/intake</strong> to
+          extract structured fields from a pasted job description, check for
+          duplicates, and publish directly.
         </p>
       </section>
 
@@ -1257,6 +1241,12 @@ export function OpportunityForm({
             Save as draft
           </Button>
 
+          {status !== "published" && status !== "draft" ? (
+            <Button type="submit" variant="outline" disabled={submitting}>
+              Save ({statusLabels[status]})
+            </Button>
+          ) : null}
+
           <Button
             type="button"
             variant="accent"
@@ -1266,11 +1256,7 @@ export function OpportunityForm({
             {submitting ? (
               <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
             ) : null}
-            <span>{initial?.status === "published" ? "Update live" : "Publish now"}</span>
-          </Button>
-
-          <Button type="submit" disabled={submitting}>
-            Save ({statusLabels[status]})
+            <span>{initial?.status === "published" ? "Update live" : "Publish live"}</span>
           </Button>
         </div>
       </div>

@@ -158,9 +158,6 @@ export default async function AdminJobsPage({
                         >
                           {statusLabels[job.status]}
                         </Badge>
-                        {job.needsReverification ? (
-                          <Badge variant="warning">Re-verify</Badge>
-                        ) : null}
                       </div>
                     </td>
                     <td className="px-4 py-3 tabular-nums text-xs text-foreground-subtle">
@@ -171,7 +168,6 @@ export default async function AdminJobsPage({
                         id={job.id}
                         slug={job.slug}
                         status={job.status}
-                        needsReverification={job.needsReverification}
                         canDelete={session.role === "super_admin"}
                       />
                     </td>

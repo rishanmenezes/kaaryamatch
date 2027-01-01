@@ -75,9 +75,9 @@ export function SyncMonitoringPanel({
       sub: `${summary.intakeRecordsCreated} created · ${summary.intakeRecordsUpdated} updated`,
     },
     {
-      label: "Awaiting review",
+      label: "Saved in intake",
       value: summary.jobsAwaitingReviewCount,
-      sub: "Zero auto-published",
+      sub: "Ready to verify & post",
     },
     {
       label: "Last successful sync",
@@ -260,8 +260,7 @@ export function SyncMonitoringPanel({
                           <span className="text-danger">{run.errorSummary}</span>
                         ) : run.closedDetectedCount > 0 ? (
                           <span>
-                            {run.closedDetectedCount} absent item(s) flagged for
-                            re-verification
+                            {run.closedDetectedCount} absent item(s) detected
                           </span>
                         ) : run.jobsExcludedUnpublished > 0 ? (
                           <span>

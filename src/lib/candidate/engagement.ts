@@ -390,7 +390,7 @@ export function evaluateSnapshotAvailability(
       if (diffDays < 0) {
         return {
           state: "deadline_passed",
-          label: "Deadline passed (re-check)",
+          label: "Deadline passed",
           isInactive: true,
         };
       }
@@ -413,6 +413,5 @@ export function formatFreshnessLabel(
   const diffDays = Math.floor((nowMs - ts) / (1000 * 60 * 60 * 24));
   if (diffDays <= 0) return "Checked today";
   if (diffDays === 1) return "Checked 1d ago";
-  if (diffDays <= 14) return `Checked ${diffDays}d ago`;
-  return `Re-check due (${diffDays}d old)`;
+  return `Checked ${diffDays}d ago`;
 }

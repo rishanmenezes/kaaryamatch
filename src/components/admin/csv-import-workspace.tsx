@@ -161,7 +161,7 @@ export function CsvImportWorkspace({
 
     setSavedBatchId(res.data.batchId);
     setSuccess(
-      `Batch saved for review: ${res.data.summary.validRows} valid, ${res.data.summary.invalidRows} invalid, ${res.data.summary.duplicateRows} potential duplicate(s), ${res.data.summary.unknownCompanyRows} unknown company row(s).`
+      `Batch validated: ${res.data.summary.validRows} valid, ${res.data.summary.invalidRows} invalid, ${res.data.summary.duplicateRows} potential duplicate(s), ${res.data.summary.unknownCompanyRows} unknown company row(s).`
     );
     router.refresh();
   }
@@ -184,7 +184,7 @@ export function CsvImportWorkspace({
 
     setSavedBatchId(null);
     setSuccess(
-      `Imported ${res.data.importedCount} row(s) as private pending-review intake records (${res.data.skippedCount} skipped). Zero listings were published automatically.`
+      `Imported ${res.data.importedCount} row(s) into saved intake (${res.data.skippedCount} skipped). Open each item to double-check and publish live.`
     );
     router.refresh();
   }
@@ -194,11 +194,11 @@ export function CsvImportWorkspace({
       <div className="flex items-start gap-2.5 rounded-lg border border-border bg-surface p-4 text-xs text-foreground-muted">
         <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-accent" aria-hidden="true" />
         <p>
-          All CSV imports enter KaaryaMatch strictly as{" "}
-          <strong className="text-foreground">pending-review intake records</strong>{" "}
-          and are <strong className="text-foreground">never</strong> published
-          automatically. Spreadsheet formulas are neutralized, and unsafe URLs
-          are rejected. Limits: 5 MB / {MAX_CSV_ROWS} rows per batch.
+          CSV imports are validated and saved in{" "}
+          <strong className="text-foreground">Intake</strong> so you can
+          double-check details before publishing live. Spreadsheet formulas are
+          neutralized, and unsafe URLs are rejected. Limits: 5 MB /{" "}
+          {MAX_CSV_ROWS} rows per batch.
         </p>
       </div>
 

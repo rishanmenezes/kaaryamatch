@@ -239,9 +239,9 @@ export const redistributionStatusLabels: Record<SourceRedistributionStatus, stri
 };
 
 export const intakeStatusLabels: Record<IntakeStatus, string> = {
-  draft_intake: "Incomplete intake",
+  draft_intake: "Saved intake",
   extracted: "Extracted",
-  awaiting_review: "Awaiting review",
+  awaiting_review: "Ready to post",
   duplicate_flagged: "Duplicate flagged",
   converted: "Converted to opportunity",
   attached_source: "Attached to existing",

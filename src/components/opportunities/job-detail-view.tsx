@@ -245,7 +245,6 @@ export function JobDetailView({ detail }: JobDetailViewProps) {
         : deadlineUrgency === "urgent"
           ? "Closing soon"
           : statusLabels[opportunity.status];
-  const needsReverification = Boolean(opportunity.needsReverification);
 
   const locationDisplay =
     locations.length > 0
@@ -330,12 +329,6 @@ export function JobDetailView({ detail }: JobDetailViewProps) {
           >
             {effectiveStatusLabel}
           </Badge>
-          {needsReverification ? (
-            <Badge variant="warning" className="gap-1">
-              <AlertTriangle className="h-3 w-3" aria-hidden="true" />
-              <span>Re-verification pending</span>
-            </Badge>
-          ) : null}
         </div>
 
         {isClosedOrExpired ? (
@@ -356,21 +349,6 @@ export function JobDetailView({ detail }: JobDetailViewProps) {
                 ? `Deadline was ${formatDateIST(opportunity.applicationDeadline)}. `
                 : ""}
               Applications may no longer be accepted on the official portal.
-            </span>
-          </div>
-        ) : null}
-
-        {needsReverification ? (
-          <div
-            role="status"
-            className="mt-3 flex items-start gap-2.5 rounded-lg border border-warning-border bg-warning-soft px-3.5 py-2.5 text-xs leading-relaxed text-warning"
-          >
-            <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-            <span>
-              <strong>Re-verification pending.</strong> Details below were last
-              checked on {formatDateIST(opportunity.lastVerifiedAt)} and have
-              been flagged for re-checking. Always confirm eligibility, pay, and
-              deadline on the official destination before applying.
             </span>
           </div>
         ) : null}
@@ -1081,22 +1059,11 @@ export function JobDetailView({ detail }: JobDetailViewProps) {
                   }
                 />
                 <MetadataRow
-                  icon={
-                    needsReverification ? (
-                      <AlertTriangle className="h-4 w-4 text-warning" aria-hidden="true" />
-                    ) : (
-                      <Clock className="h-4 w-4" aria-hidden="true" />
-                    )
-                  }
+                  icon={<Clock className="h-4 w-4" aria-hidden="true" />}
                   label="Last Verified"
                   value={
-                    <span
-                      className={`tabular-nums ${
-                        needsReverification ? "text-warning" : ""
-                      }`}
-                    >
+                    <span className="tabular-nums">
                       {formatDateIST(opportunity.lastVerifiedAt)}
-                      {needsReverification ? " (re-check pending)" : ""}
                     </span>
                   }
                 />

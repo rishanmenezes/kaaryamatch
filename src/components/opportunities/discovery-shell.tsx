@@ -4,7 +4,6 @@ import * as React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
-  AlertTriangle,
   ArrowUpRight,
   Briefcase,
   CalendarClock,
@@ -160,12 +159,6 @@ function SplitPreviewPane({ item }: { item: OpportunityCardView }) {
           {employmentTypeLabels[item.employmentType]}
         </Badge>
         <Badge variant="neutral">{workModeLabels[item.workMode]}</Badge>
-        {item.needsReverification ? (
-          <Badge variant="warning" className="gap-1">
-            <AlertTriangle className="h-2.5 w-2.5" aria-hidden="true" />
-            <span>Re-check pending</span>
-          </Badge>
-        ) : null}
       </div>
 
       <div className="mt-4 rounded-lg border border-border bg-surface-muted/60 p-3.5">

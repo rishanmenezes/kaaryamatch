@@ -61,6 +61,16 @@ const nextConfig: NextConfig = {
         destination: "/opportunities/:slug",
         permanent: true,
       },
+      {
+        source: "/admin/verification",
+        destination: "/admin/jobs",
+        permanent: true,
+      },
+      {
+        source: "/admin/verification/:path*",
+        destination: "/admin/jobs",
+        permanent: true,
+      },
     ];
   },
   async headers() {

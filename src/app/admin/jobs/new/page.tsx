@@ -29,8 +29,9 @@ export default async function AdminNewJobPage() {
           New opportunity
         </h1>
         <p className="mt-1 text-sm text-foreground-muted">
-          Save as a private draft or publish directly after verifying source
-          attribution and official application details.
+          Double-check all details, source attribution, and the official
+          application link before posting. Published listings appear live
+          immediately.
         </p>
       </div>
 

@@ -74,10 +74,9 @@ interface IntakeWorkspaceProps {
 
 const INTAKE_FILTER_TABS = [
   { id: "all", label: "All" },
-  { id: "draft_intake", label: "Incomplete" },
-  { id: "awaiting_review", label: "Awaiting review" },
+  { id: "draft_intake", label: "Saved" },
   { id: "duplicate_flagged", label: "Duplicates" },
-  { id: "converted", label: "Converted" },
+  { id: "converted", label: "Posted" },
   { id: "attached_source", label: "Attached" },
   { id: "archived", label: "Archived" },
 ] as const;
@@ -328,8 +327,8 @@ export function IntakeWorkspace({
     setDuplicates(res.data.duplicateMatches);
     setSuccess(
       res.data.duplicateMatches.length > 0
-        ? `Saved privately. ${res.data.duplicateMatches.length} potential duplicate(s) flagged for review.`
-        : "Incomplete intake record saved privately."
+        ? `Saved privately. ${res.data.duplicateMatches.length} potential duplicate(s) detected — check before posting.`
+        : "Intake record saved privately."
     );
     router.refresh();
   }
@@ -387,7 +386,7 @@ export function IntakeWorkspace({
     setSuccess(
       intakeDuplicateWarnings.length > 0
         ? `Extraction completed, with ${intakeDuplicateWarnings.length} possible duplicate intake record(s) flagged below.`
-        : `Extraction completed (${extraction.mode === "ai" ? `AI-assisted · ${extraction.model}` : "Rule-based extraction"}). Review fields before saving.`
+        : `Extraction completed (${extraction.mode === "ai" ? `AI-assisted · ${extraction.model}` : "Rule-based extraction"}). Double-check fields before publishing.`
     );
     router.refresh();
   }
@@ -519,8 +518,8 @@ export function IntakeWorkspace({
           <Badge variant="outline">{aiProviderLabel}</Badge>
         </div>
         <span className="text-foreground-subtle">
-          Pasted job descriptions remain private to administrators and never
-          auto-publish.
+          Pasted job descriptions remain private. Verify every detail before
+          posting — published listings appear live immediately.
         </span>
       </div>
 
@@ -562,8 +561,8 @@ export function IntakeWorkspace({
               {editingId ? "Edit intake record" : "New intake record"}
             </h2>
             <p className="mt-0.5 text-xs text-foreground-muted">
-              Save incomplete research immediately, run extraction to structure
-              fields, review duplicates, then approve into the CMS.
+              Save incomplete notes anytime, extract structured fields, check
+              for duplicates beforehand, then publish directly to the live site.
             </p>
           </div>
           {editingId ? (
@@ -1096,11 +1095,11 @@ export function IntakeWorkspace({
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
               <h2 className="text-base font-semibold text-foreground">
-                Extracted preview & review
+                Extracted details — double-check before posting
               </h2>
               <p className="mt-0.5 text-xs text-foreground-muted">
-                Undisclosed fields remain blank/null. Confirm flagged items
-                before creating a canonical opportunity.
+                Undisclosed fields remain blank/null. Confirm every detail is
+                accurate before publishing directly to the live website.
               </p>
             </div>
             {extractionResult?.warnings.length ? (
@@ -1187,19 +1186,19 @@ export function IntakeWorkspace({
             <div className="flex flex-wrap gap-2">
               <Button
                 type="button"
-                variant="outline"
-                disabled={busy !== null || editingStatus === "converted"}
-                onClick={() => handleConvert("draft")}
-              >
-                {editingStatus === "converted" ? "Already converted" : "Create canonical Draft"}
-              </Button>
-              <Button
-                type="button"
                 variant="accent"
                 disabled={busy !== null || sourcePolicy.level === "block" || editingStatus === "converted"}
                 onClick={() => handleConvert("published")}
               >
-                Approve &amp; Publish now
+                {editingStatus === "converted" ? "Already posted" : "Publish live"}
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
+                disabled={busy !== null || editingStatus === "converted"}
+                onClick={() => handleConvert("draft")}
+              >
+                Save as draft
               </Button>
             </div>
           </div>
@@ -1306,7 +1305,7 @@ export function IntakeWorkspace({
                       variant="outline"
                       onClick={() => loadRecordIntoEditor(rec)}
                     >
-                      Review
+                      Open
                     </Button>
                   )}
                   {rec.intakeStatus !== "archived" ? (

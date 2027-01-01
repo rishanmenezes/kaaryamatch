@@ -125,7 +125,6 @@ function revalidatePublicCatalog(extraPaths: string[] = []) {
     "/admin/jobs",
     "/admin/companies",
     "/admin/sources",
-    "/admin/verification",
     ...extraPaths,
   ];
   for (const path of paths) {
@@ -2179,7 +2178,7 @@ export async function convertIntakeToDraftOpportunityAction(input: {
     locationIds: z.array(z.string().uuid()).min(1, "Select at least one location before creating the opportunity."),
     employmentType: z.enum(EMPLOYMENT_TYPES),
     workMode: z.enum(WORK_MODES),
-    targetStatus: z.enum(["draft", "published"]).default("draft"),
+    targetStatus: z.enum(["draft", "published"]).default("published"),
   });
   const parsedInput = convertSchema.safeParse(input);
   if (!parsedInput.success) {
@@ -2379,8 +2378,8 @@ export async function convertIntakeToDraftOpportunityAction(input: {
     initialExternalJobId: (intake.external_job_id as string | null) ?? null,
     statusChangeReason:
       targetStatus === "published"
-        ? "Approved and published from Intake Workspace after admin review."
-        : "Created as draft from Intake Workspace for final review.",
+        ? "Published directly from Intake Workspace."
+        : "Saved as draft from Intake Workspace.",
   });
 
   if (!created.ok || !created.data) {

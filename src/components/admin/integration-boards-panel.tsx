@@ -213,7 +213,7 @@ export function IntegrationBoardsPanel({
     setNotice(
       wasEdit
         ? "Integration configuration updated."
-        : "Integration board saved (manual sync mode — nothing auto-published)."
+        : "Integration board saved (manual sync mode)."
     );
     router.refresh();
   }
@@ -343,7 +343,7 @@ export function IntegrationBoardsPanel({
           </h2>
           <p className="mt-0.5 text-xs text-foreground-muted">
             Every ingested posting lands in <code className="font-mono">/admin/intake</code>{" "}
-            for human review — zero automatic publication.
+            so you can verify details before posting live.
           </p>
         </div>
 
@@ -391,7 +391,7 @@ export function IntegrationBoardsPanel({
                         </span>
                         <span>Discovered: {counts?.discoveredCount ?? 0}</span>
                         <span>Duplicates: {counts?.duplicateIntakeCount ?? 0}</span>
-                        <span>Awaiting review: {counts?.awaitingReviewCount ?? 0}</span>
+                        <span>Ready in intake: {counts?.awaitingReviewCount ?? 0}</span>
                         <span>
                           Last success:{" "}
                           {cfg.lastSuccessAt
@@ -697,7 +697,7 @@ export function IntegrationBoardsPanel({
             />
             <span className="text-foreground-muted">
               <strong className="text-foreground">Enable manual synchronization</strong>{" "}
-              (still never auto-publishes; continuous background polling stays off)
+              (continuous background polling stays off)
             </span>
           </label>
         </div>
@@ -705,7 +705,7 @@ export function IntegrationBoardsPanel({
         <div className="mt-5 flex flex-wrap items-center justify-between gap-3">
           <p className="flex items-center gap-1.5 text-[11px] text-foreground-subtle">
             <ShieldCheck className="h-3.5 w-3.5 text-accent" aria-hidden="true" />
-            All synced jobs route to Intake review queue first.
+            Synced jobs save to Intake first so you can double-check before posting live.
           </p>
           <Button type="submit" disabled={busy !== null}>
             {busy === "save" ? (

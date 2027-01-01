@@ -38,8 +38,8 @@ export default async function AdminIntakePage({
           Job Intake & Extraction Workspace
         </h1>
         <p className="mt-1 text-sm text-foreground-muted">
-          Manually collect, structure, deduplicate, and review opportunities
-          before creating canonical listings. Nothing is auto-published.
+          Collect, structure, check for duplicates, and publish opportunities
+          directly to KaaryaMatch. Verify every detail before posting.
         </p>
       </div>
 

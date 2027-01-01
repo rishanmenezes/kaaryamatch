@@ -1,16 +1,15 @@
 import Link from "next/link";
 import {
-  AlertTriangle,
   ArrowRight,
   Briefcase,
+  Building2,
   CalendarClock,
   CheckCircle2,
-  Clock,
   CopyCheck,
   FileEdit,
   FileSpreadsheet,
   Inbox,
-  Link2Off,
+  Link2,
   Plus,
 } from "lucide-react";
 import { requireAdminPageAccess } from "@/lib/admin-auth";
@@ -46,62 +45,62 @@ export default async function AdminDashboardPage() {
       .limit(6),
   ]);
 
-  const curationCards = [
+  const dashboardCards = [
     {
-      label: "Added today (IST)",
-      value: stats.addedTodayCount ?? 0,
-      hint: `${stats.publishedCount} published live`,
+      label: "Published live",
+      value: stats.publishedCount,
+      hint: `${stats.addedTodayCount ?? 0} added today (IST)`,
       icon: CheckCircle2,
-      href: "/admin/jobs",
+      href: "/admin/jobs?status=published",
     },
     {
-      label: "Pending intake",
-      value: stats.pendingIntakeCount ?? 0,
-      hint: `${stats.awaitingReviewCount ?? 0} awaiting review`,
-      icon: Inbox,
-      href: "/admin/intake",
+      label: "Closing soon",
+      value: stats.closingSoonCount,
+      hint: `${stats.deadlinesApproachingCount ?? 0} deadlines within 7 days`,
+      icon: CalendarClock,
+      href: "/admin/jobs?status=closing_soon",
     },
     {
-      label: "Duplicate matches",
-      value: stats.duplicateFlaggedCount ?? 0,
-      hint: "Requires human decision",
-      icon: CopyCheck,
-      href: "/admin/intake?status=duplicate_flagged",
-    },
-    {
-      label: "Awaiting publication",
+      label: "Drafts",
       value: stats.draftCount,
-      hint: "Drafts hidden from public",
+      hint: "Hidden until published",
       icon: FileEdit,
       href: "/admin/jobs?status=draft",
     },
     {
-      label: "Verification due today",
-      value: stats.verificationDueTodayCount ?? 0,
-      hint: `${stats.overdueVerificationCount ?? 0} overdue`,
-      icon: Clock,
-      href: "/admin/verification?view=due_today",
-    },
-    {
-      label: "Overdue verification",
-      value: stats.overdueVerificationCount ?? 0,
-      hint: `${stats.needsVerificationCount} flagged`,
-      icon: AlertTriangle,
-      href: "/admin/verification?view=overdue",
-    },
-    {
-      label: "Deadlines approaching",
-      value: stats.deadlinesApproachingCount ?? 0,
-      hint: "Within next 7 days",
-      icon: CalendarClock,
-      href: "/admin/verification?view=upcoming_deadlines",
-    },
-    {
-      label: "Recently closed",
-      value: stats.recentlyClosedCount ?? 0,
-      hint: `${stats.closedCount} total closed/archived`,
+      label: "Closed & archived",
+      value: stats.closedCount,
+      hint: `${stats.recentlyClosedCount ?? 0} recently closed`,
       icon: Briefcase,
-      href: "/admin/verification?view=recently_closed",
+      href: "/admin/jobs?status=closed",
+    },
+    {
+      label: "Saved intake",
+      value: stats.pendingIntakeCount ?? 0,
+      hint: "Saved & imported notes",
+      icon: Inbox,
+      href: "/admin/intake",
+    },
+    {
+      label: "Duplicate alerts",
+      value: stats.duplicateFlaggedCount ?? 0,
+      hint: "Check before posting",
+      icon: CopyCheck,
+      href: "/admin/intake?status=duplicate_flagged",
+    },
+    {
+      label: "Companies",
+      value: stats.companyCount,
+      hint: "Employer profiles",
+      icon: Building2,
+      href: "/admin/companies",
+    },
+    {
+      label: "Active sources",
+      value: stats.activeSourceCount,
+      hint: "Permitted platforms",
+      icon: Link2,
+      href: "/admin/sources",
     },
   ] as const;
 
@@ -121,32 +120,16 @@ export default async function AdminDashboardPage() {
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <h1 className="text-2xl font-semibold tracking-[-0.025em] text-foreground">
-            Daily Curation Dashboard
+            Admin Dashboard
           </h1>
           <p className="mt-1 text-sm text-foreground-muted">
-            Live queue counts and upcoming deadlines for manual review.
+            Live published listings, companies, sources, and upcoming deadlines.
           </p>
           {session.currentAal === "aal2" ? (
             <div className="mt-2 inline-flex flex-wrap items-center gap-1.5">
               <Badge variant="accent" className="text-[10px]">
                 2FA verified
               </Badge>
-              {(stats.requiresCorrectionCount ?? 0) > 0 ? (
-                <Link href="/admin/verification?view=requires_correction">
-                  <Badge variant="warning">
-                    {stats.requiresCorrectionCount} needing correction
-                  </Badge>
-                </Link>
-              ) : null}
-              {(stats.destinationInaccessibleCount ?? 0) > 0 ? (
-                <Link href="/admin/verification?view=inaccessible_destination">
-                  <Badge variant="danger">
-                    <Link2Off className="mr-1 h-3 w-3" aria-hidden="true" />
-                    {stats.destinationInaccessibleCount} inaccessible link
-                    {stats.destinationInaccessibleCount === 1 ? "" : "s"}
-                  </Badge>
-                </Link>
-              ) : null}
             </div>
           ) : null}
         </div>
@@ -175,7 +158,7 @@ export default async function AdminDashboardPage() {
 
       {/* Real Database Summary Metrics */}
       <div className="mt-6 grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
-        {curationCards.map((card) => {
+        {dashboardCards.map((card) => {
           const Icon = card.icon;
           return (
             <Link
@@ -223,8 +206,8 @@ export default async function AdminDashboardPage() {
                 No opportunities in the database yet
               </p>
               <p className="mt-1 text-xs text-foreground-muted">
-                Paste a job description in the Intake workspace, import a CSV as
-                drafts, or create a listing directly.
+                Paste a job description in the Intake workspace, import a CSV,
+                or post a listing directly.
               </p>
               <div className="mt-4 flex flex-wrap justify-center gap-2">
                 <Button asChild size="sm" variant="outline">
@@ -279,10 +262,10 @@ export default async function AdminDashboardPage() {
               <span>Upcoming deadlines</span>
             </h2>
             <Link
-              href="/admin/verification?view=upcoming_deadlines"
+              href="/admin/jobs?status=published"
               className="text-xs font-medium text-accent hover:underline"
             >
-              Verification queue
+              View jobs
             </Link>
           </div>
 

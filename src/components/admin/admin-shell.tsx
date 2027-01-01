@@ -6,7 +6,6 @@ import { usePathname } from "next/navigation";
 import {
   Briefcase,
   Building2,
-  CheckCircle2,
   ExternalLink,
   FileSpreadsheet,
   Inbox,
@@ -42,7 +41,6 @@ const ADMIN_NAV = [
   { label: "Jobs", href: "/admin/jobs", icon: Briefcase, exact: false },
   { label: "Companies", href: "/admin/companies", icon: Building2, exact: false },
   { label: "Sources", href: "/admin/sources", icon: Link2, exact: false },
-  { label: "Verification", href: "/admin/verification", icon: CheckCircle2, exact: false },
   { label: "Notifications", href: "/admin/notifications", icon: Mail, exact: false },
 ] as const;
 
@@ -231,7 +229,7 @@ export function AdminShell({ email, role, children }: AdminShellProps) {
             </Sheet>
 
             <span className="text-xs font-medium uppercase tracking-wider text-foreground-subtle">
-              Internal Curation & Verification
+              Admin CMS
             </span>
           </div>
 

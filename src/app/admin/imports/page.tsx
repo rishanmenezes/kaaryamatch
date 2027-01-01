@@ -23,8 +23,8 @@ export default async function AdminImportsPage() {
         </h1>
         <p className="mt-1 text-sm text-foreground-muted">
           Upload, map columns, validate URLs, detect duplicates and unknown
-          companies, and stage valid rows strictly into the pending-review
-          Intake Queue.
+          companies, and add valid rows to your saved intake list before
+          publishing.
         </p>
       </div>
 
