@@ -60,9 +60,20 @@ function CollapsibleFilterGroup({
   defaultOpen?: boolean;
   children: React.ReactNode;
 }) {
+  const [isOpen, setIsOpen] = React.useState(defaultOpen || count > 0);
+  const prevCountRef = React.useRef(count);
+
+  React.useEffect(() => {
+    if (count > 0 && prevCountRef.current === 0) {
+      setIsOpen(true);
+    }
+    prevCountRef.current = count;
+  }, [count]);
+
   return (
     <details
-      open={defaultOpen || count > 0}
+      open={isOpen}
+      onToggle={(e) => setIsOpen(e.currentTarget.open)}
       className="group border-t border-border pt-3.5 first:border-t-0 first:pt-0"
     >
       <summary className="flex list-none items-center justify-between gap-2 pb-2.5 text-xs font-semibold uppercase tracking-wider text-foreground cursor-pointer select-none [&::-webkit-details-marker]:hidden">

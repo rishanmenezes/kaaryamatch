@@ -80,7 +80,7 @@ export function evaluateAdminAccess(input: AdminAccessInput): AdminSessionResult
     return { authorized: false, reason: "inactive" };
   }
 
-  if (input.account.auth_user_id && input.account.auth_user_id !== input.user.id) {
+  if (!input.account.auth_user_id || input.account.auth_user_id !== input.user.id) {
     return { authorized: false, reason: "forbidden" };
   }
 
@@ -104,14 +104,17 @@ export function evaluateAdminAccess(input: AdminAccessInput): AdminSessionResult
     return { authorized: false, reason: "forbidden" };
   }
 
+  const aalUnknown = !input.currentAal || !input.nextAal;
   const currentAal: AdminAssuranceLevel =
     input.currentAal === "aal2" ? "aal2" : "aal1";
   const nextAal: AdminAssuranceLevel =
     input.nextAal === "aal2" ? "aal2" : "aal1";
 
-  // Enforce AAL2 whenever the database flag requires MFA OR the admin already
-  // has a verified second factor enrolled on their Supabase Auth account.
-  const requiresAal2 = input.account.mfa_required || nextAal === "aal2";
+  // Enforce AAL2 whenever the database flag requires MFA, the admin already
+  // has a verified second factor enrolled, or AAL status could not be read
+  // (fail closed on transient MFA lookup failures).
+  const requiresAal2 =
+    input.account.mfa_required || nextAal === "aal2" || aalUnknown;
   if (requiresAal2 && currentAal !== "aal2") {
     return {
       authorized: false,

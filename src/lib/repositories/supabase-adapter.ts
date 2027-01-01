@@ -100,7 +100,7 @@ interface RawSourceRefRow {
   application_url: string;
   is_primary: boolean;
   source_posted_at: string | null;
-  notes: string | null;
+  notes?: string | null;
   discovered_at: string;
   last_verified_at: string;
   job_sources: RawJobSourceRow | null;
@@ -143,7 +143,7 @@ interface RawOpportunityRow {
   first_discovered_at: string;
   last_verified_at: string;
   needs_reverification: boolean | null;
-  verification_notes: string | null;
+  verification_notes?: string | null;
   companies: RawCompanyRow | null;
   categories: RawCategoryRow | null;
   opportunity_locations?: { locations: RawLocationRow | null }[];
@@ -179,7 +179,7 @@ interface RawEventRow {
 }
 
 const OPPORTUNITY_MATCH_SELECT = `
-  id, title, work_mode, employment_type, experience_band,
+  id, status, title, work_mode, employment_type, experience_band,
   min_experience_years, max_experience_years, education, accepted_branches,
   graduation_batches, academic_requirements, backlog_policy,
   compensation_kind, compensation_currency, compensation_min, compensation_max,
@@ -192,6 +192,7 @@ const OPPORTUNITY_MATCH_SELECT = `
 
 interface RawMatchOpportunityRow {
   id: string;
+  status: OpportunityStatus;
   title: string;
   work_mode: WorkMode;
   employment_type: EmploymentType;
@@ -235,6 +236,7 @@ function mapRowToCatalogMatchRecord(row: RawMatchOpportunityRow): CatalogMatchRe
 
   return {
     id: row.id,
+    status: row.status,
     title: row.title,
     industry: row.companies?.industry ?? null,
     categoryName: row.categories?.name ?? null,
@@ -273,7 +275,7 @@ const OPPORTUNITY_SELECT = `
   fixed_pay_inr, variable_pay_inr, compensation_period, compensation_notes,
   work_mode, employment_type, status, application_deadline, original_posted_at,
   application_instructions, official_application_url, vacancy_count,
-  first_discovered_at, last_verified_at, needs_reverification, verification_notes,
+  first_discovered_at, last_verified_at, needs_reverification,
   companies (
     id, slug, name, sector, industry, description,
     headquarters_city, headquarters_state, company_size_label,
@@ -284,7 +286,7 @@ const OPPORTUNITY_SELECT = `
   opportunity_skills ( requirement_level, skills ( id, slug, name, domain ) ),
   source_references (
     id, opportunity_id, source_id, external_job_id, source_url, application_url,
-    is_primary, source_posted_at, notes, discovered_at, last_verified_at,
+    is_primary, source_posted_at, discovered_at, last_verified_at,
     job_sources ( id, slug, name, access_method, website_url, attribution_label, terms_reference_url, is_active )
   )
 `;
@@ -373,7 +375,7 @@ function mapSourceRefs(rows: RawSourceRefRow[] | undefined): HydratedSourceRefer
       applicationUrl: ref.application_url,
       isPrimary: ref.is_primary,
       sourcePostedAt: ref.source_posted_at,
-      notes: ref.notes,
+      notes: null, // Internal admin notes are never exposed publicly.
       discoveredAt: ref.discovered_at,
       lastVerifiedAt: ref.last_verified_at,
       source: mapSource(ref.job_sources),
@@ -512,7 +514,7 @@ function mapFullOpportunity(row: RawOpportunityRow): Opportunity {
     firstDiscoveredAt: row.first_discovered_at,
     lastVerifiedAt: row.last_verified_at,
     needsReverification: Boolean(row.needs_reverification),
-    verificationNotes: row.verification_notes,
+    verificationNotes: null, // Internal admin notes are never exposed publicly.
   };
 }
 
@@ -873,7 +875,7 @@ export function createSupabaseDataContext(): DataContext {
       },
 
       async matchPersonalized(request) {
-        const CHUNK_SIZE = 500;
+        const CHUNK_SIZE = 100;
         // Postgres search_public_opportunities clamps p_limit to 50 rows per call.
         const RPC_CHUNK_SIZE = 50;
         const pageSize = Math.max(1, Math.min(24, request.pageSize || 8));
@@ -955,7 +957,10 @@ export function createSupabaseDataContext(): DataContext {
               .select(OPPORTUNITY_MATCH_SELECT)
               .in("status", PUBLIC_STATUSES)
               .in("id", sliceIds);
-            if (error || !data) break;
+            if (error || !data) {
+              truncated = true;
+              break;
+            }
             records.push(
               ...(data as unknown as RawMatchOpportunityRow[]).map(mapRowToCatalogMatchRecord)
             );
@@ -968,6 +973,7 @@ export function createSupabaseDataContext(): DataContext {
             .select(OPPORTUNITY_MATCH_SELECT)
             .in("status", PUBLIC_STATUSES)
             .order("first_discovered_at", { ascending: false })
+            .order("id", { ascending: false })
             .range(0, CHUNK_SIZE - 1);
           const [countResult, firstChunk] = await Promise.all([
             publishedCountPromise,
@@ -1002,6 +1008,7 @@ export function createSupabaseDataContext(): DataContext {
                   .select(OPPORTUNITY_MATCH_SELECT)
                   .in("status", PUBLIC_STATUSES)
                   .order("first_discovered_at", { ascending: false })
+                  .order("id", { ascending: false })
                   .range(offset, offset + CHUNK_SIZE - 1)
               )
             );
@@ -1150,7 +1157,11 @@ export function createSupabaseDataContext(): DataContext {
       },
 
       async getRecentlyAdded(limit) {
-        return fetchPublicOpportunities(client, { sort: "recent", limit });
+        return fetchPublicOpportunities(client, {
+          sort: "recent",
+          activeOnly: true,
+          limit,
+        });
       },
 
       async getUpcomingDeadlines(limit) {
@@ -1163,13 +1174,20 @@ export function createSupabaseDataContext(): DataContext {
       },
 
       async listAllSlugs() {
-        const { data, error } = await client
-          .from("opportunities")
-          .select("slug")
-          .in("status", ["published", "closing_soon"])
-          .limit(500);
-        if (error || !data) return [];
-        return data.map((row) => row.slug as string);
+        const slugs: string[] = [];
+        const pageSize = 500;
+        for (let offset = 0; offset < 10000; offset += pageSize) {
+          const { data, error } = await client
+            .from("opportunities")
+            .select("slug")
+            .in("status", ["published", "closing_soon"])
+            .order("id", { ascending: true })
+            .range(offset, offset + pageSize - 1);
+          if (error || !data || data.length === 0) break;
+          slugs.push(...data.map((row) => row.slug as string));
+          if (data.length < pageSize) break;
+        }
+        return slugs;
       },
     },
 
@@ -1196,14 +1214,19 @@ export function createSupabaseDataContext(): DataContext {
           return [];
         }
 
+        const nowIso = new Date().toISOString();
         const [{ data: compRows, error }, { data: oppCounts }, { data: evtCounts }] =
           await Promise.all([
             req,
             client
               .from("opportunities")
               .select("company_id")
-              .in("status", ["published", "closing_soon"]),
-            client.from("hiring_events").select("company_id"),
+              .in("status", ["published", "closing_soon"])
+              .limit(10000),
+            client
+              .from("hiring_events")
+              .select("company_id, starts_at, ends_at")
+              .gte("starts_at", nowIso),
           ]);
 
         if (error || !compRows) {
@@ -1291,6 +1314,7 @@ export function createSupabaseDataContext(): DataContext {
             .order("starts_at", { ascending: true }),
         ]);
 
+        const nowMs = Date.now();
         return {
           company,
           officeLocations: offices,
@@ -1299,32 +1323,47 @@ export function createSupabaseDataContext(): DataContext {
             .filter((item): item is OpportunityCardView => Boolean(item)),
           upcomingEvents: ((evtData ?? []) as unknown as RawEventRow[])
             .map(mapEventRow)
-            .filter((e): e is HiringEventView => Boolean(e)),
+            .filter((e): e is HiringEventView => Boolean(e))
+            .filter((e) => {
+              const ms = new Date(e.event.endsAt ?? e.event.startsAt).getTime();
+              return Number.isFinite(ms) && ms >= nowMs;
+            }),
         };
       },
 
       async getFeatured(limit) {
         const all = await this.list();
-        return all.slice(0, limit);
+        return all.filter((c) => c.activeOpportunityCount > 0).slice(0, limit);
       },
 
       async listAllSlugs() {
-        const { data: activeOpps, error: oppErr } = await client
-          .from("opportunities")
-          .select("company_id")
-          .in("status", ["published", "closing_soon"])
-          .limit(2000);
-        if (oppErr || !activeOpps || activeOpps.length === 0) return [];
-        const companyIds = Array.from(
-          new Set(activeOpps.map((r) => r.company_id as string).filter(Boolean))
-        ).slice(0, 500);
-        const { data, error } = await client
-          .from("companies")
-          .select("slug")
-          .in("id", companyIds)
-          .limit(500);
-        if (error || !data) return [];
-        return data.map((row) => row.slug as string);
+        const companyIdSet = new Set<string>();
+        const pageSize = 1000;
+        for (let offset = 0; offset < 10000; offset += pageSize) {
+          const { data: activeOpps, error: oppErr } = await client
+            .from("opportunities")
+            .select("company_id")
+            .in("status", ["published", "closing_soon"])
+            .order("id", { ascending: true })
+            .range(offset, offset + pageSize - 1);
+          if (oppErr || !activeOpps || activeOpps.length === 0) break;
+          for (const r of activeOpps) {
+            if (r.company_id) companyIdSet.add(r.company_id as string);
+          }
+          if (activeOpps.length < pageSize) break;
+        }
+        const companyIds = Array.from(companyIdSet);
+        if (companyIds.length === 0) return [];
+        const slugs: string[] = [];
+        for (let i = 0; i < companyIds.length; i += 100) {
+          const { data, error } = await client
+            .from("companies")
+            .select("slug")
+            .in("id", companyIds.slice(i, i + 100));
+          if (error || !data) continue;
+          slugs.push(...data.map((row) => row.slug as string));
+        }
+        return slugs;
       },
     },
 

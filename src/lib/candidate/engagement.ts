@@ -380,7 +380,10 @@ export function evaluateSnapshotAvailability(
     return { state: "expired", label: "Expired", isInactive: true };
   }
   if (applicationDeadline) {
-    const deadlineMs = new Date(applicationDeadline).getTime();
+    const normalized = /^\d{4}-\d{2}-\d{2}$/.test(applicationDeadline.trim())
+      ? `${applicationDeadline.trim()}T23:59:59+05:30`
+      : applicationDeadline;
+    const deadlineMs = new Date(normalized).getTime();
     if (!Number.isNaN(deadlineMs)) {
       const nowMs = referenceNowMs ?? Date.now();
       const diffDays = (deadlineMs - nowMs) / (1000 * 60 * 60 * 24);

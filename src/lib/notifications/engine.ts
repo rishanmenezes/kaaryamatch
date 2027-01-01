@@ -201,11 +201,27 @@ export function opportunityMatchesAlertCriteria(
     if (criteria.experience === "fresher" && opp.experienceBand !== "fresher" && opp.experienceBand !== "any") {
       return false;
     }
-    if (criteria.experience === "entry_0_1" && (opp.minExperienceYears ?? 0) > 1) {
-      return false;
+    if (criteria.experience === "entry_0_1") {
+      if (opp.minExperienceYears !== null) {
+        if (opp.minExperienceYears > 1) return false;
+      } else if (
+        opp.experienceBand !== "fresher" &&
+        opp.experienceBand !== "entry_0_2" &&
+        opp.experienceBand !== "any"
+      ) {
+        return false;
+      }
     }
-    if (criteria.experience === "entry_1_2" && (opp.minExperienceYears ?? 0) > 2) {
-      return false;
+    if (criteria.experience === "entry_1_2") {
+      if (opp.minExperienceYears !== null) {
+        if (opp.minExperienceYears > 2) return false;
+      } else if (
+        opp.experienceBand !== "fresher" &&
+        opp.experienceBand !== "entry_0_2" &&
+        opp.experienceBand !== "any"
+      ) {
+        return false;
+      }
     }
     if (criteria.experience === "entry_0_2" && opp.experienceBand !== "entry_0_2" && opp.experienceBand !== "fresher" && opp.experienceBand !== "any") {
       return false;

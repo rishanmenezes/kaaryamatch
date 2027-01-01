@@ -149,7 +149,6 @@ export async function safeProviderFetchJson(
         redirect: "error",
       });
 
-      clearTimeout(timer);
       lastStatus = response.status;
 
       const remainingHeader = response.headers.get("x-ratelimit-remaining");
@@ -165,6 +164,7 @@ export async function safeProviderFetchJson(
           const retryMs =
             parseRetryAfterMs(response.headers.get("retry-after")) ??
             Math.min(5000, retryDelayBaseMs * Math.pow(2, attempt));
+          clearTimeout(timer);
           await sleep(retryMs);
           continue;
         }
@@ -182,6 +182,7 @@ export async function safeProviderFetchJson(
       if (response.status >= 500 && response.status <= 504 && attempt < maxRetries) {
         lastError = `Upstream error (HTTP ${response.status}) from ${parsedUrl.hostname}.`;
         const retryMs = Math.min(5000, retryDelayBaseMs * Math.pow(2, attempt));
+        clearTimeout(timer);
         await sleep(retryMs);
         continue;
       }
@@ -215,15 +216,18 @@ export async function safeProviderFetchJson(
         errorMessage: null,
       };
     } catch (err) {
-      clearTimeout(timer);
+      const isSyntaxError = err instanceof SyntaxError;
       const isAbort = err instanceof Error && err.name === "AbortError";
-      lastError = isAbort
-        ? `Request timed out after ${timeoutMs}ms (${parsedUrl.hostname}).`
-        : sanitizeProviderError(
-            err instanceof Error ? err.message : "Network error contacting provider.",
-            secrets
-          );
-      if (attempt < maxRetries) {
+      lastError = isSyntaxError
+        ? `Invalid JSON response from ${parsedUrl.hostname}.`
+        : isAbort
+          ? `Request timed out after ${timeoutMs}ms (${parsedUrl.hostname}).`
+          : sanitizeProviderError(
+              err instanceof Error ? err.message : "Network error contacting provider.",
+              secrets
+            );
+      if (!isSyntaxError && attempt < maxRetries) {
+        clearTimeout(timer);
         await sleep(Math.min(5000, retryDelayBaseMs * Math.pow(2, attempt)));
         continue;
       }
@@ -236,6 +240,8 @@ export async function safeProviderFetchJson(
         rateLimitRemaining: lastRemaining,
         errorMessage: lastError,
       };
+    } finally {
+      clearTimeout(timer);
     }
   }
 

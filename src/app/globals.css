@@ -243,6 +243,9 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
   .card-interactive,
   .card-interactive:hover,
   .toast-enter,
@@ -351,6 +354,13 @@
 
   html {
     scroll-behavior: auto !important;
+  }
+
+  .brand-gradient-text,
+  .dark .brand-gradient-text {
+    background: none !important;
+    color: #111111 !important;
+    -webkit-text-fill-color: #111111 !important;
   }
 
   body {

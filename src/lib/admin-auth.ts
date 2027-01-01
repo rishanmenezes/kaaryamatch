@@ -56,7 +56,7 @@ interface RawAdminAuthSnapshot {
  * Supabase Auth, and runs `admin_accounts` lookup + AAL verification in
  * parallel to avoid sequential cross-region round-trips.
  */
-const loadAdminAuthSnapshot = cache(async (): Promise<RawAdminAuthSnapshot> => {
+async function fetchAdminAuthSnapshot(): Promise<RawAdminAuthSnapshot> {
   const authEnabled = isAdminAuthEnabled();
   const publicConfig = getSupabasePublicConfig();
 
@@ -174,13 +174,24 @@ const loadAdminAuthSnapshot = cache(async (): Promise<RawAdminAuthSnapshot> => {
     nextAal,
     failureReason: null,
   };
-});
+}
 
-async function resolveAdminSessionWithClient(allowedRoles?: AdminRole[]): Promise<{
+/**
+ * Strictly per-request memoized auth verification using React `cache()`.
+ * Never shared across requests or users.
+ */
+const loadAdminAuthSnapshot = cache(fetchAdminAuthSnapshot);
+
+async function resolveAdminSessionWithClient(
+  allowedRoles?: AdminRole[],
+  options?: { fresh?: boolean }
+): Promise<{
   session: AdminSessionResult;
   supabase: SupabaseClient | null;
 }> {
-  const snap = await loadAdminAuthSnapshot();
+  const snap = options?.fresh
+    ? await fetchAdminAuthSnapshot()
+    : await loadAdminAuthSnapshot();
   if (snap.failureReason) {
     return {
       session: { authorized: false, reason: snap.failureReason },
@@ -214,6 +225,19 @@ export async function getAdminSession(
   allowedRoles?: AdminRole[]
 ): Promise<AdminSessionResult> {
   const { session } = await resolveAdminSessionWithClient(allowedRoles);
+  return session;
+}
+
+/**
+ * Bypasses per-request `React.cache()` memoization to re-verify session and AAL
+ * immediately after an auth/MFA mutation (such as `mfa.challengeAndVerify()`).
+ */
+export async function getFreshAdminSession(
+  allowedRoles?: AdminRole[]
+): Promise<AdminSessionResult> {
+  const { session } = await resolveAdminSessionWithClient(allowedRoles, {
+    fresh: true,
+  });
   return session;
 }
 

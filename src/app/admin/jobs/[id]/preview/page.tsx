@@ -52,8 +52,12 @@ export default async function AdminJobPreviewPage({
       summary: record.summary,
       description: record.descriptionParagraphs,
       responsibilities: record.responsibilities,
-      requiredSkillSlugs: record.requiredSkillIds,
-      preferredSkillSlugs: record.preferredSkillIds,
+      requiredSkillSlugs: record.requiredSkillIds
+        .map((sid) => skillMap.get(sid)?.slug)
+        .filter((slug): slug is string => Boolean(slug)),
+      preferredSkillSlugs: record.preferredSkillIds
+        .map((sid) => skillMap.get(sid)?.slug)
+        .filter((slug): slug is string => Boolean(slug)),
       education: record.education.length > 0 ? record.education : null,
       acceptedBranches:
         record.acceptedBranches.length > 0 ? record.acceptedBranches : null,

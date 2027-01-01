@@ -64,6 +64,7 @@ export default async function CompaniesPage({
         </p>
 
         <form
+          key={`${q}|${sector}|${sort}`}
           action="/companies"
           method="GET"
           role="search"
@@ -142,6 +143,7 @@ export default async function CompaniesPage({
           />
         ) : (
           <>
+            <h2 className="sr-only">Company directory</h2>
             <p className="mb-4 text-xs tabular-nums text-foreground-muted">
               Showing {companies.length}{" "}
               compan

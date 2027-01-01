@@ -22,6 +22,9 @@ const REGION_BY_SLUG: Record<string, Location["region"]> = {
   gurugram: "North",
   jaipur: "North",
   kolkata: "East",
+  guwahati: "North-East",
+  shillong: "North-East",
+  duliajan: "North-East",
   indore: "Central",
   "remote-india": "Pan-India",
 };

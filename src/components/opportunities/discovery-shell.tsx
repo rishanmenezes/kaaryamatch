@@ -614,7 +614,11 @@ export function DiscoveryShell({
     : fallbackPageMatches
       ? fallbackPageMatches.length
       : result.total;
-  const activeTotalPages = usingFullMatch ? fullMatchResult.totalPages : result.totalPages;
+  const activeTotalPages = usingFullMatch
+    ? fullMatchResult.totalPages
+    : fallbackPageMatches
+      ? 1
+      : result.totalPages;
 
   function handleSelectPersonalizedMode(nextMode: PersonalizedMode) {
     setPersonalizedMode(nextMode);
@@ -640,11 +644,24 @@ export function DiscoveryShell({
   const activeFilterCount = countActiveFilters(query, hasLockedType);
 
   const activePreviewItem = React.useMemo(() => {
-    if (result.items.length === 0) return null;
+    if (displayedItems.length === 0) return null;
     return (
-      result.items.find((i) => i.id === selectedId) ?? result.items[0] ?? null
+      displayedItems.find((i) => i.id === selectedId) ?? displayedItems[0] ?? null
     );
-  }, [result.items, selectedId]);
+  }, [displayedItems, selectedId]);
+
+  const [prevResetDeps, setPrevResetDeps] = React.useState({
+    queryKey,
+    prefs: candidatePreferences,
+  });
+  if (
+    prevResetDeps.queryKey !== queryKey ||
+    prevResetDeps.prefs !== candidatePreferences
+  ) {
+    setPrevResetDeps({ queryKey, prefs: candidatePreferences });
+    if (matchPage !== 1) setMatchPage(1);
+    if (nearbyPage !== 1) setNearbyPage(1);
+  }
 
   function navigateWithQuery(nextQuery: OpportunityQuery) {
     const params = buildOpportunitySearchParams(nextQuery, lockedEmploymentTypes);
@@ -882,12 +899,18 @@ export function DiscoveryShell({
     },
     {
       label: "Deadline soonest",
-      active: query.sort === "deadline",
-      onClick: () =>
-        handleUpdate({
-          sort: query.sort === "deadline" ? "recent" : "deadline",
-          page: 1,
-        }),
+      active: isNearbyActive ? nearbySort === "deadline" : query.sort === "deadline",
+      onClick: () => {
+        if (isNearbyActive) {
+          setNearbySort(nearbySort === "deadline" ? "distance" : "deadline");
+          setNearbyPage(1);
+        } else {
+          handleUpdate({
+            sort: query.sort === "deadline" ? "recent" : "deadline",
+            page: 1,
+          });
+        }
+      },
     },
   ];
 
@@ -984,7 +1007,13 @@ export function DiscoveryShell({
                     className="h-10 w-full"
                     onClick={() => setDrawerOpen(false)}
                   >
-                    View {result.total} result{result.total === 1 ? "" : "s"}
+                    {isNearbyActive
+                      ? nearbyLoading
+                        ? "Searching nearby…"
+                        : nearbyResult
+                          ? `View ${nearbyResult.nearby.total + nearbyResult.remote.total} result${nearbyResult.nearby.total + nearbyResult.remote.total === 1 ? "" : "s"}`
+                          : "View results"
+                      : `View ${activeTotal} result${activeTotal === 1 ? "" : "s"}`}
                   </Button>
                 </div>
               </SheetContent>
@@ -1037,7 +1066,9 @@ export function DiscoveryShell({
                   ...(isNearbyActive
                     ? [{ value: "distance", label: "Nearest distance" }]
                     : []),
-                  ...SORT_OPTIONS.map((opt) => ({
+                  ...SORT_OPTIONS.filter(
+                    (opt) => !isNearbyActive || opt !== "relevance"
+                  ).map((opt) => ({
                     value: opt,
                     label: sortOptionLabels[opt],
                   })),
@@ -1153,8 +1184,11 @@ export function DiscoveryShell({
                     <button
                       key={m.id}
                       type="button"
-                      aria-pressed={personalizedMode === m.id}
-                      onClick={() => handleSelectPersonalizedMode(m.id)}
+                      aria-pressed={!isNearbyActive && personalizedMode === m.id}
+                      onClick={() => {
+                        if (isNearbyActive) handleClearNearby();
+                        handleSelectPersonalizedMode(m.id);
+                      }}
                       className={cn(
                         "shrink-0 cursor-pointer rounded-md border px-2.5 py-1 text-xs font-medium transition-colors",
                         personalizedMode === m.id
@@ -1228,9 +1262,11 @@ export function DiscoveryShell({
         </div>
 
         {/* Active filter chips */}
-        {activeChips.length > 0 ? (
+        {activeChips.filter((c) => !isNearbyActive || (!c.key.startsWith("loc-") && !c.key.startsWith("st-"))).length > 0 ? (
           <div className="mt-3.5 flex flex-wrap items-center gap-2">
-            {activeChips.map((chip) => (
+            {activeChips
+              .filter((c) => !isNearbyActive || (!c.key.startsWith("loc-") && !c.key.startsWith("st-")))
+              .map((chip) => (
               <button
                 key={chip.key}
                 type="button"
@@ -1282,19 +1318,24 @@ export function DiscoveryShell({
           )}
         >
           <div className="mb-4 flex flex-wrap items-center justify-between gap-2 text-xs text-foreground-muted">
+            <h2 className="sr-only">Matching opportunities</h2>
             <p className="tabular-nums font-medium">
               {isNearbyActive
-                ? nearbyResult
-                  ? `${nearbyResult.nearby.total} nearby · ${nearbyResult.remote.total} remote across India`
-                  : "Searching nearby…"
-                : activeTotal === 0
-                  ? "0 results"
-                  : `Showing ${(activePage - 1) * activePageSize + 1}–${Math.min(
-                      activePage * activePageSize,
-                      activeTotal
-                    )} of ${activeTotal} ${
-                      activeTotal === 1 ? "opportunity" : "opportunities"
-                    }`}
+                ? nearbyLoading
+                  ? "Searching nearby…"
+                  : nearbyResult
+                    ? `${nearbyResult.nearby.total} nearby · ${nearbyResult.remote.total} remote across India`
+                    : "Searching nearby…"
+                : isPersonalizedActive && matchLoading
+                  ? "Evaluating matches…"
+                  : activeTotal === 0
+                    ? "0 results"
+                    : `Showing ${(activePage - 1) * activePageSize + 1}–${Math.min(
+                        activePage * activePageSize,
+                        activeTotal
+                      )} of ${activeTotal} ${
+                        activeTotal === 1 ? "opportunity" : "opportunities"
+                      }`}
             </p>
             <p className="inline-flex items-center gap-1.5 text-foreground-subtle">
               <Columns2 className="h-3.5 w-3.5" aria-hidden="true" />
@@ -1332,12 +1373,22 @@ export function DiscoveryShell({
                   Finding nearby opportunities and remote roles across India…
                 </div>
               ) : nearbyError ? (
-                <EmptyState
-                  title="Nearby search unavailable"
-                  description={nearbyError}
-                  actionLabel="Search anywhere in India"
-                  actionHref={basePath}
-                />
+                <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-border-strong bg-surface px-6 py-12 text-center">
+                  <h2 className="text-base font-semibold text-foreground">
+                    Nearby search unavailable
+                  </h2>
+                  <p className="mt-1.5 max-w-md text-sm text-foreground-muted">
+                    {nearbyError}
+                  </p>
+                  <Button
+                    type="button"
+                    size="sm"
+                    className="mt-4"
+                    onClick={handleClearNearby}
+                  >
+                    Search anywhere in India
+                  </Button>
+                </div>
               ) : nearbyResult ? (
                 <>
                   {/* Group 1: Nearby On-site & Hybrid Opportunities */}

@@ -174,12 +174,17 @@ export default async function AdminVerificationPage({
                   ) : null}
                 </div>
 
-                <VerificationActions
-                  opportunityId={item.id}
-                  currentIntervalDays={item.verificationIntervalDays ?? 7}
-                  requiresCorrection={c.requiresCorrection}
-                  destinationInaccessible={c.destinationInaccessible}
-                />
+                {activeBucket !== "recently_closed" &&
+                item.status !== "closed" &&
+                item.status !== "expired" &&
+                item.status !== "archived" ? (
+                  <VerificationActions
+                    opportunityId={item.id}
+                    currentIntervalDays={item.verificationIntervalDays ?? 7}
+                    requiresCorrection={c.requiresCorrection}
+                    destinationInaccessible={c.destinationInaccessible}
+                  />
+                ) : null}
               </article>
             );
           })

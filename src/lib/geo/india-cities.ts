@@ -65,6 +65,8 @@ export const INDIA_CITY_CENTERS: IndianCityReference[] = [
   { slug: "raipur", city: "Raipur", state: "Chhattisgarh", lat: 21.2514, lon: 81.6296 },
   { slug: "bhubaneswar", city: "Bhubaneswar", state: "Odisha", lat: 20.2961, lon: 85.8245 },
   { slug: "guwahati", city: "Guwahati", state: "Assam", lat: 26.1445, lon: 91.7362 },
+  { slug: "duliajan", city: "Duliajan", state: "Assam", lat: 27.3676, lon: 95.3219 },
+  { slug: "shillong", city: "Shillong", state: "Meghalaya", lat: 25.5788, lon: 91.8933, aliases: ["umiam"] },
   { slug: "panaji", city: "Panaji", state: "Goa", lat: 15.4909, lon: 73.8278, aliases: ["goa"] },
   { slug: "madurai", city: "Madurai", state: "Tamil Nadu", lat: 9.9252, lon: 78.1198 },
   { slug: "tiruchirappalli", city: "Tiruchirappalli", state: "Tamil Nadu", lat: 10.7905, lon: 78.7047, aliases: ["trichy"] },

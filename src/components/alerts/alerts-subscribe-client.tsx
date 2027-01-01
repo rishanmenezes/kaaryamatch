@@ -517,9 +517,18 @@ export function AlertsSubscribeClient({
             <Info className="h-3.5 w-3.5" aria-hidden="true" />
             Double opt-in required before any alert is sent.
           </span>
-          <Button type="submit" disabled={submitting}>
+          <Button
+            type="submit"
+            disabled={submitting || !serviceRoleReady || !emailProviderReady}
+          >
             <Bell className="h-4 w-4" aria-hidden="true" />
-            <span>{submitting ? "Submitting…" : "Request email alerts"}</span>
+            <span>
+              {!serviceRoleReady || !emailProviderReady
+                ? "Alerts currently disabled"
+                : submitting
+                  ? "Submitting…"
+                  : "Request email alerts"}
+            </span>
           </Button>
         </div>
       </form>
@@ -543,7 +552,12 @@ export function AlertsSubscribeClient({
             className="sm:max-w-sm"
             aria-label="Email address for verification resend"
           />
-          <Button type="submit" variant="outline" size="sm" disabled={resending}>
+          <Button
+            type="submit"
+            variant="outline"
+            size="sm"
+            disabled={resending || !serviceRoleReady || !emailProviderReady}
+          >
             {resending ? "Checking…" : "Resend verification"}
           </Button>
         </form>

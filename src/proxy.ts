@@ -9,6 +9,17 @@ function applyAdminSecurityHeaders(response: NextResponse): NextResponse {
   return response;
 }
 
+function redirectWithCookies(
+  url: URL,
+  sourceResponse: NextResponse
+): NextResponse {
+  const redirectResponse = NextResponse.redirect(url);
+  for (const cookie of sourceResponse.cookies.getAll()) {
+    redirectResponse.cookies.set(cookie);
+  }
+  return applyAdminSecurityHeaders(redirectResponse);
+}
+
 /**
  * Next.js 16 network boundary protecting the private /admin area.
  *
@@ -77,25 +88,25 @@ export async function proxy(request: NextRequest) {
 
   if (!user && !isLoginRoute && !isSetPasswordRoute) {
     const loginUrl = new URL("/admin/login", request.url);
-    const redirectResponse = NextResponse.redirect(loginUrl);
-    return applyAdminSecurityHeaders(redirectResponse);
+    return redirectWithCookies(loginUrl, response);
   }
 
   // Enforce AAL2 upgrade at the proxy layer whenever an authenticated session
-  // already has a verified MFA factor enrolled. Server Components & Actions
-  // also enforce `public.admin_accounts.mfa_required` even before enrollment,
-  // and PostgreSQL RLS enforces `aal = 'aal2'` at the database layer.
+  // already has a verified MFA factor enrolled or AAL verification fails
+  // (fail closed). Server Components & Actions also enforce
+  // `public.admin_accounts.mfa_required` even before enrollment, and
+  // PostgreSQL RLS enforces `aal = 'aal2'` at the database layer.
   if (user && !isLoginRoute && !isMfaRoute && !isSetPasswordRoute) {
     const { data: aalData, error: aalError } =
       await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
+    const aalUnavailable =
+      Boolean(aalError) || !aalData?.currentLevel || !aalData?.nextLevel;
     if (
-      !aalError &&
-      aalData?.nextLevel === "aal2" &&
-      aalData?.currentLevel !== "aal2"
+      aalUnavailable ||
+      (aalData?.nextLevel === "aal2" && aalData?.currentLevel !== "aal2")
     ) {
       const mfaUrl = new URL("/admin/mfa", request.url);
-      const redirectResponse = NextResponse.redirect(mfaUrl);
-      return applyAdminSecurityHeaders(redirectResponse);
+      return redirectWithCookies(mfaUrl, response);
     }
   }
 

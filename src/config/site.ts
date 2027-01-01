@@ -21,7 +21,7 @@ export const siteConfig = {
     "Discover government and private jobs, fresher vacancies, internships, apprenticeships, graduate programmes and walk-in opportunities across India. Explore source-linked opportunities and find roles that match your eligibility.",
   supportingMessage:
     "Government and private jobs, internships, apprenticeships and more — discover opportunities across India in one place.",
-  url: process.env.NEXT_PUBLIC_SITE_URL?.replace(/\/+$/, "") || defaultSiteUrl,
+  url: process.env.NEXT_PUBLIC_SITE_URL?.trim().replace(/\/+$/, "") || defaultSiteUrl,
   locale: "en_IN",
   country: "India",
   operator: {

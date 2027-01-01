@@ -25,6 +25,7 @@ export function JobDetailActions({ snapshot, summary }: JobDetailActionsProps) {
         type="button"
         variant={saved ? "accent" : "outline"}
         size="sm"
+        aria-pressed={saved}
         onClick={() => toggleSaved(snapshot)}
       >
         <Bookmark
@@ -38,6 +39,7 @@ export function JobDetailActions({ snapshot, summary }: JobDetailActionsProps) {
         type="button"
         variant={compared ? "accent" : "outline"}
         size="sm"
+        aria-pressed={compared}
         onClick={() => toggleCompare(snapshot)}
       >
         <Columns2 className="h-3.5 w-3.5" aria-hidden="true" />

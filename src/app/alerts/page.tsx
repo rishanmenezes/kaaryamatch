@@ -10,6 +10,7 @@ export const metadata: Metadata = {
   description:
     "Optional double-opt-in email job alerts for Indian opportunities (currently disabled).",
   alternates: { canonical: "/alerts" },
+  robots: { index: false, follow: true },
   openGraph: {
     url: "/alerts",
     images: [

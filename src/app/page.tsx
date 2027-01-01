@@ -94,7 +94,7 @@ export default async function HomePage() {
 
   const [latestOpportunities, upcomingDeadlines, featuredCompanies] =
     await Promise.all([
-      ctx.opportunities.getRecentlyAdded(100),
+      ctx.opportunities.getRecentlyAdded(30),
       ctx.opportunities.getUpcomingDeadlines(5),
       ctx.companies.getFeatured(6),
     ]);

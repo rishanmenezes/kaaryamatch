@@ -294,9 +294,15 @@ function parseMinPercentOrCgpa(text: string): { percentage: number | null; cgpa:
   const pctValues = Array.from(text.matchAll(/(\d{2}(?:\.\d+)?)\s*%/g))
     .map((m) => Number(m[1]))
     .filter((n) => Number.isFinite(n) && n >= 35 && n <= 100);
-  const cgpaValues = Array.from(text.matchAll(/(\d(?:\.\d+)?)\s*(?:cgpa|gpa|\/\s*10)/gi))
-    .map((m) => Number(m[1]))
-    .filter((n) => Number.isFinite(n) && n >= 4 && n <= 10);
+  const cgpaSuffixValues = Array.from(
+    text.matchAll(/\b(10(?:\.0+)?|\d(?:\.\d+)?)\s*(?:\+)?\s*(?:cgpa|gpa|\/\s*10)\b/gi)
+  ).map((m) => Number(m[1]));
+  const cgpaPrefixValues = Array.from(
+    text.matchAll(/\b(?:cgpa|gpa)\s*(?:of|:|>=|≥|min\.?|minimum)?\s*(10(?:\.0+)?|\d(?:\.\d+)?)\b/gi)
+  ).map((m) => Number(m[1]));
+  const cgpaValues = [...cgpaSuffixValues, ...cgpaPrefixValues].filter(
+    (n) => Number.isFinite(n) && n >= 4 && n <= 10
+  );
   return {
     percentage: pctValues.length > 0 ? Math.max(...pctValues) : null,
     cgpa: cgpaValues.length > 0 ? Math.max(...cgpaValues) : null,
@@ -533,6 +539,16 @@ function compensationPreferenceCheck(
       label: "Compensation preference",
       status: "not_matched",
       detail: `Upper disclosed pay (~₹${jobMaxLpa.toFixed(1)} LPA equiv.) is below your ₹${prefs.expectedCtcMinLpa} LPA minimum.`,
+      isMandatory: false,
+    };
+  }
+
+  if (prefs.expectedCtcMaxLpa !== null && jobMinLpa !== null && jobMinLpa > prefs.expectedCtcMaxLpa) {
+    return {
+      field: "compensation",
+      label: "Compensation preference",
+      status: "partial",
+      detail: `Minimum disclosed pay (~₹${jobMinLpa.toFixed(1)} LPA equiv.) exceeds your ₹${prefs.expectedCtcMaxLpa} LPA target maximum.`,
       isMandatory: false,
     };
   }

@@ -43,14 +43,46 @@ const optionalUuid = z
     message: "Invalid identifier format",
   });
 
+const MAX_INT4 = 2_147_483_647;
+
+function isValidIsoOrCalendarDate(value: string): boolean {
+  const dateOnly = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
+  if (dateOnly) {
+    const y = Number(dateOnly[1]);
+    const m = Number(dateOnly[2]);
+    const d = Number(dateOnly[3]);
+    const dt = new Date(Date.UTC(y, m - 1, d));
+    return (
+      dt.getUTCFullYear() === y &&
+      dt.getUTCMonth() === m - 1 &&
+      dt.getUTCDate() === d
+    );
+  }
+  const tsPrefix = /^(\d{4})-(\d{2})-(\d{2})T/.exec(value);
+  if (tsPrefix) {
+    const y = Number(tsPrefix[1]);
+    const m = Number(tsPrefix[2]);
+    const d = Number(tsPrefix[3]);
+    const check = new Date(Date.UTC(y, m - 1, d));
+    if (
+      check.getUTCFullYear() !== y ||
+      check.getUTCMonth() !== m - 1 ||
+      check.getUTCDate() !== d
+    ) {
+      return false;
+    }
+  }
+  return Number.isFinite(Date.parse(value));
+}
+
 const optionalIsoDateString = z
   .string()
   .trim()
   .optional()
   .nullable()
   .transform((v) => (v && v.length > 0 ? v : null))
-  .refine((v) => v === null || Number.isFinite(Date.parse(v)), {
-    message: "Enter a valid date",
+  .refine((v) => v === null || isValidIsoOrCalendarDate(v), {
+    message: "Enter a valid calendar date",
   });
 
 const optionalNullableInt = z
@@ -61,8 +93,8 @@ const optionalNullableInt = z
     const n = typeof val === "number" ? val : Number(val);
     return Number.isFinite(n) ? Math.round(n) : Number.NaN;
   })
-  .refine((val) => val === null || (Number.isInteger(val) && val >= 0), {
-    message: "Must be a non-negative whole number",
+  .refine((val) => val === null || (Number.isInteger(val) && val >= 0 && val <= MAX_INT4), {
+    message: "Must be a non-negative whole number within supported range",
   });
 
 const optionalNullableFloat = z
@@ -73,8 +105,8 @@ const optionalNullableFloat = z
     const n = typeof val === "number" ? val : Number(val);
     return Number.isFinite(n) ? n : Number.NaN;
   })
-  .refine((val) => val === null || val >= 0, {
-    message: "Must be a non-negative number",
+  .refine((val) => val === null || (val >= 0 && val <= 100), {
+    message: "Must be between 0 and 100",
   });
 
 export const adminLoginSchema = z.object({
@@ -104,7 +136,16 @@ export const adminSetPasswordSchema = z
   .refine((data) => data.password === data.confirmPassword, {
     path: ["confirmPassword"],
     message: "Passwords do not match.",
-  });
+  })
+  .refine(
+    (data) =>
+      Boolean(data.code) || (Boolean(data.accessToken) && Boolean(data.refreshToken)),
+    {
+      path: ["code"],
+      message:
+        "A valid one-time invitation or recovery link is required to set a password.",
+    }
+  );
 
 const safeOptionalLogoUrl = z
   .string()
@@ -230,7 +271,7 @@ export const opportunityFormSchema = z
         const n = typeof val === "number" ? val : Number(val);
         return Number.isFinite(n) ? Math.round(n) : Number.NaN;
       })
-      .refine((val) => val === null || (Number.isInteger(val) && val > 0), {
+      .refine((val) => val === null || (Number.isInteger(val) && val > 0 && val <= MAX_INT4), {
         message: "Vacancy count must be a positive whole number or left blank",
       }),
     needsReverification: z.boolean().default(false),
@@ -312,7 +353,10 @@ export const opportunityFormSchema = z
     if (
       (data.compensationKind === "unpaid" ||
         data.compensationKind === "undisclosed") &&
-      (data.compensationMin !== null || data.compensationMax !== null)
+      (data.compensationMin !== null ||
+        data.compensationMax !== null ||
+        data.fixedPayInr !== null ||
+        data.variablePayInr !== null)
     ) {
       ctx.addIssue({
         code: "custom",
@@ -463,12 +507,7 @@ export const verificationUpdateSchema = z.object({
   requiresCorrection: z.boolean().optional(),
   destinationInaccessible: z.boolean().optional(),
   verificationIntervalDays: z.number().int().min(1).max(365).optional(),
-  sourceUpdatedAt: z
-    .string()
-    .trim()
-    .nullable()
-    .optional()
-    .transform((v) => (v && v.length > 0 ? v : null)),
+  sourceUpdatedAt: optionalIsoDateString,
   notes: z
     .string()
     .trim()
@@ -572,7 +611,12 @@ export const sourceIntegrationConfigSchema = z
       });
     }
 
-    if (isAts && data.boardIdentifier && !/^[a-zA-Z0-9][a-zA-Z0-9._-]{1,79}$/.test(data.boardIdentifier)) {
+    if (
+      isAts &&
+      data.boardIdentifier &&
+      (!/^[a-zA-Z0-9][a-zA-Z0-9._-]{1,79}$/.test(data.boardIdentifier) ||
+        data.boardIdentifier.includes(".."))
+    ) {
       ctx.addIssue({
         code: "custom",
         path: ["boardIdentifier"],

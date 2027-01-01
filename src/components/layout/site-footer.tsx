@@ -4,7 +4,10 @@ import { siteConfig } from "@/config/site";
 import { BrandWordmark } from "@/components/layout/logo-mark";
 
 export function SiteFooter() {
-  const year = 2026;
+  const year = new Intl.DateTimeFormat("en-CA", {
+    year: "numeric",
+    timeZone: "Asia/Kolkata",
+  }).format(new Date());
 
   return (
     <footer className="no-print relative border-t border-border bg-surface-muted/75">

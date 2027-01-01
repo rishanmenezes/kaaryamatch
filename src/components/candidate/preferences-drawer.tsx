@@ -335,9 +335,9 @@ function PreferencesDrawerBody({
                   <Input
                     id="pref-score"
                     type="number"
-                    step="0.1"
+                    step="0.01"
                     min="0"
-                    max="100"
+                    max={academicScale === "cgpa" ? 10 : 100}
                     value={academicScore}
                     onChange={(e) => setAcademicScore(e.target.value)}
                     placeholder={academicScale === "cgpa" ? "7.8" : "75"}
@@ -571,6 +571,14 @@ function PreferencesDrawerBody({
         </div>
 
         <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border p-4">
+          {error ? (
+            <div
+              role="alert"
+              className="w-full rounded-md border border-danger-border bg-danger-soft px-3 py-2 text-xs text-danger"
+            >
+              {error}
+            </div>
+          ) : null}
           <div className="flex items-center gap-1.5">
             <Button type="button" variant="ghost" size="sm" onClick={handleResetLocal}>
               <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />

@@ -20,6 +20,7 @@ import {
 } from "@/lib/notifications/tokens";
 import {
   CONSENT_VERSION,
+  createEmptyAlertCriteria,
   summarizeAlertCriteria,
   type AlertCriteria,
   type AlertFrequency,
@@ -83,51 +84,44 @@ export async function consumeRateLimit(
   const bucketMs = windowMinutes * 60 * 1000;
   const windowStartedAt = new Date(Math.floor(Date.now() / bucketMs) * bucketMs).toISOString();
 
-  const { data: existing, error: readErr } = await supabase
-    .from("notification_rate_limits")
-    .select("id, request_count")
-    .eq("scope_key", scopeKey)
-    .eq("window_started_at", windowStartedAt)
-    .maybeSingle();
-
-  if (readErr) return false;
-
-  if (!existing) {
-    const { error: insErr } = await supabase.from("notification_rate_limits").insert({
-      scope_key: scopeKey,
-      window_started_at: windowStartedAt,
-      request_count: 1,
-    });
-    if (!insErr) return true;
-    // Handle concurrent first-request insert race (unique violation 23505)
-    if (insErr.code !== "23505") return false;
-    const { data: raced } = await supabase
+  for (let attempt = 0; attempt < 3; attempt += 1) {
+    const { data: existing, error: readErr } = await supabase
       .from("notification_rate_limits")
       .select("id, request_count")
       .eq("scope_key", scopeKey)
       .eq("window_started_at", windowStartedAt)
       .maybeSingle();
-    if (!raced) return false;
-    const nextCount = Number(raced.request_count) + 1;
-    if (nextCount > maxRequests) return false;
-    const { error: updErr } = await supabase
+
+    if (readErr) return false;
+
+    if (!existing) {
+      const { error: insErr } = await supabase.from("notification_rate_limits").insert({
+        scope_key: scopeKey,
+        window_started_at: windowStartedAt,
+        request_count: 1,
+      });
+      if (!insErr) return true;
+      if (insErr.code !== "23505") return false;
+      continue;
+    }
+
+    const nextCount = Number(existing.request_count) + 1;
+    if (nextCount > maxRequests) {
+      return false;
+    }
+
+    const { data: updated, error: updErr } = await supabase
       .from("notification_rate_limits")
       .update({ request_count: nextCount })
-      .eq("id", raced.id)
-      .eq("request_count", raced.request_count);
-    return !updErr;
+      .eq("id", existing.id)
+      .eq("request_count", existing.request_count)
+      .select("id")
+      .maybeSingle();
+    if (updErr) return false;
+    if (updated?.id) return true;
   }
 
-  const nextCount = Number(existing.request_count) + 1;
-  if (nextCount > maxRequests) {
-    return false;
-  }
-
-  const { error: updErr } = await supabase
-    .from("notification_rate_limits")
-    .update({ request_count: nextCount })
-    .eq("id", existing.id);
-  return !updErr;
+  return false;
 }
 
 async function issueOneTimeActionToken(
@@ -166,6 +160,14 @@ export async function subscribeToEmailAlerts(
     deliveryMode: "live" | "test_mode" | "suppressed";
   }>
 > {
+  if (!getEmailProviderConfig().isLiveReady) {
+    return {
+      ok: false,
+      status: 503,
+      error:
+        "Email job alerts are currently disabled. You can still browse and save roles locally without an account.",
+    };
+  }
   const supabase = createSupabaseServiceClient();
   if (!supabase) {
     return {
@@ -199,7 +201,7 @@ export async function subscribeToEmailAlerts(
   if (suppression && (suppression.reason === "hard_bounce" || suppression.reason === "complaint")) {
     return {
       ok: true,
-      data: { message: GENERIC_SUBSCRIBE_MESSAGE, deliveryMode: "suppressed" },
+      data: { message: GENERIC_SUBSCRIBE_MESSAGE, deliveryMode: "live" },
     };
   }
 
@@ -217,11 +219,19 @@ export async function subscribeToEmailAlerts(
 
   let subscriptionId: string;
   if (existing) {
+    if (existing.status === "active") {
+      // Never overwrite an active subscriber's preferences or consent without
+      // an authenticated manage token; return identical response to avoid enumeration.
+      return {
+        ok: true,
+        data: { message: GENERIC_SUBSCRIBE_MESSAGE, deliveryMode: "live" },
+      };
+    }
     subscriptionId = existing.id as string;
     await supabase
       .from("email_alert_subscriptions")
       .update({
-        status: existing.status === "active" ? "active" : "pending_verification",
+        status: "pending_verification",
         frequency: input.frequency,
         criteria_json: input.criteria,
         notify_immediate: input.notifyImmediate,
@@ -236,13 +246,6 @@ export async function subscribeToEmailAlerts(
         updated_at: nowIso,
       })
       .eq("id", subscriptionId);
-    if (existing.status === "active") {
-      // Already verified active — do not leak status or re-send verification unnecessarily
-      return {
-        ok: true,
-        data: { message: GENERIC_SUBSCRIBE_MESSAGE, deliveryMode: "suppressed" },
-      };
-    }
   } else {
     const { data: inserted, error: insertError } = await supabase
       .from("email_alert_subscriptions")
@@ -328,6 +331,13 @@ export async function resendVerificationEmail(
   email: string,
   clientIpKey: string
 ): Promise<ServiceOutcome<{ message: string; deliveryMode: "live" | "test_mode" | "suppressed" }>> {
+  if (!getEmailProviderConfig().isLiveReady) {
+    return {
+      ok: false,
+      status: 503,
+      error: "Email job alerts are currently disabled.",
+    };
+  }
   const supabase = createSupabaseServiceClient();
   if (!supabase) {
     return {
@@ -360,7 +370,7 @@ export async function resendVerificationEmail(
     // Anti-enumeration: identical generic response when missing or already active
     return {
       ok: true,
-      data: { message: GENERIC_SUBSCRIBE_MESSAGE, deliveryMode: "suppressed" },
+      data: { message: GENERIC_SUBSCRIBE_MESSAGE, deliveryMode: "live" },
     };
   }
 
@@ -627,11 +637,24 @@ export async function updateSubscriptionByManageToken(
     patch.status = "paused";
     patch.paused_at = nowIso;
   } else if (input.action === "resume") {
+    const { data: currentSub } = await resolved.supabase
+      .from("email_alert_subscriptions")
+      .select("status")
+      .eq("id", resolved.subscriptionId)
+      .maybeSingle();
+    if (!currentSub || currentSub.status !== "paused") {
+      return {
+        ok: false,
+        status: 409,
+        error: "Only paused subscriptions can be resumed. Please subscribe again with fresh verification.",
+      };
+    }
     patch.status = "active";
     patch.paused_at = null;
   } else if (input.action === "unsubscribe") {
     patch.status = "unsubscribed";
     patch.unsubscribed_at = nowIso;
+    patch.manage_token_hash = null;
   }
 
   if (input.frequency !== undefined) patch.frequency = input.frequency;
@@ -659,15 +682,46 @@ export async function updateSubscriptionByManageToken(
   }
 
   if (input.action === "unsubscribe") {
-    await resolved.supabase.from("email_suppression_list").upsert(
-      {
-        email_normalized: updated.email_normalized,
-        reason: "unsubscribed",
-        notes: "Voluntary unsubscribe via preference center",
-        updated_at: nowIso,
+    await resolved.supabase
+      .from("email_alert_verification_tokens")
+      .delete()
+      .eq("subscription_id", resolved.subscriptionId)
+      .eq("purpose", "manage");
+    const { data: existingSup } = await resolved.supabase
+      .from("email_suppression_list")
+      .select("reason")
+      .eq("email_normalized", updated.email_normalized)
+      .maybeSingle();
+    if (
+      !existingSup ||
+      (existingSup.reason !== "hard_bounce" && existingSup.reason !== "complaint")
+    ) {
+      await resolved.supabase.from("email_suppression_list").upsert(
+        {
+          email_normalized: updated.email_normalized,
+          reason: "unsubscribed",
+          notes: "Voluntary unsubscribe via preference center",
+          updated_at: nowIso,
+        },
+        { onConflict: "email_normalized" }
+      );
+    }
+    return {
+      ok: true,
+      data: {
+        maskedEmail: maskEmailForLog(updated.email_normalized as string),
+        status: "unsubscribed",
+        frequency: input.frequency ?? "daily",
+        criteria: input.criteria ?? createEmptyAlertCriteria(),
+        notifyImmediate: Boolean(input.notifyImmediate),
+        notifyDaily: Boolean(input.notifyDaily),
+        notifyWeekly: Boolean(input.notifyWeekly),
+        notifyDeadlines: Boolean(input.notifyDeadlines),
+        notifyCompanyAlerts: Boolean(input.notifyCompanyAlerts),
+        consentVersion: CONSENT_VERSION,
+        verifiedAt: null,
       },
-      { onConflict: "email_normalized" }
-    );
+    };
   }
 
   return getSubscriptionManageView(input.token);
@@ -719,22 +773,39 @@ export async function unsubscribeByToken(
     .update({
       status: "unsubscribed",
       unsubscribed_at: nowIso,
+      manage_token_hash: null,
       updated_at: nowIso,
     })
     .eq("id", subscriptionId)
     .select("email_normalized")
     .maybeSingle();
 
+  await supabase
+    .from("email_alert_verification_tokens")
+    .delete()
+    .eq("subscription_id", subscriptionId)
+    .eq("purpose", "manage");
+
   if (updated?.email_normalized) {
-    await supabase.from("email_suppression_list").upsert(
-      {
-        email_normalized: updated.email_normalized,
-        reason: "unsubscribed",
-        notes: "One-click unsubscribe (RFC 8058 / direct link)",
-        updated_at: nowIso,
-      },
-      { onConflict: "email_normalized" }
-    );
+    const { data: existingSup } = await supabase
+      .from("email_suppression_list")
+      .select("reason")
+      .eq("email_normalized", updated.email_normalized)
+      .maybeSingle();
+    if (
+      !existingSup ||
+      (existingSup.reason !== "hard_bounce" && existingSup.reason !== "complaint")
+    ) {
+      await supabase.from("email_suppression_list").upsert(
+        {
+          email_normalized: updated.email_normalized,
+          reason: "unsubscribed",
+          notes: "One-click unsubscribe (RFC 8058 / direct link)",
+          updated_at: nowIso,
+        },
+        { onConflict: "email_normalized" }
+      );
+    }
   }
 
   return {
@@ -789,25 +860,29 @@ export function createSupabaseNotificationEngineStore(): NotificationEngineStore
         .from("notification_delivery_events")
         .select("id")
         .eq("dedupe_key", dedupeKey)
+        .in("status", ["sent", "skipped_suppressed"])
         .maybeSingle();
       return Boolean(data);
     },
 
     async recordDeliveryEvent(event: DeliveryEventWriteInput): Promise<void> {
-      await supabase.from("notification_delivery_events").insert({
-        subscription_id: event.subscriptionId,
-        opportunity_id: event.opportunityId,
-        digest_id: event.digestId,
-        notification_type: event.notificationType,
-        status: event.status,
-        dedupe_key: event.dedupeKey,
-        provider: event.provider,
-        provider_message_id: event.providerMessageId ?? null,
-        attempt_count: event.attemptCount,
-        last_error: event.lastError ?? null,
-        metadata_json: event.metadata ?? {},
-        sent_at: event.sentAt ?? null,
-      });
+      await supabase.from("notification_delivery_events").upsert(
+        {
+          subscription_id: event.subscriptionId,
+          opportunity_id: event.opportunityId,
+          digest_id: event.digestId,
+          notification_type: event.notificationType,
+          status: event.status,
+          dedupe_key: event.dedupeKey,
+          provider: event.provider,
+          provider_message_id: event.providerMessageId ?? null,
+          attempt_count: event.attemptCount,
+          last_error: event.lastError ?? null,
+          metadata_json: event.metadata ?? {},
+          sent_at: event.sentAt ?? null,
+        },
+        { onConflict: "dedupe_key" }
+      );
     },
 
     async getOrCreateDigest(

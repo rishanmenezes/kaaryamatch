@@ -1020,6 +1020,7 @@ export function IntakeWorkspace({
                     <Link
                       href={`/admin/jobs/${m.opportunityId}/edit`}
                       target="_blank"
+                      rel="noopener noreferrer"
                       className="inline-flex items-center gap-1 text-sm font-semibold text-foreground hover:text-accent hover:underline"
                     >
                       <span>{m.title}</span>

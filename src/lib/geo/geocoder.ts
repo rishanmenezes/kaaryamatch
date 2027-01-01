@@ -321,7 +321,16 @@ export async function resolveManualLocationQueryWithDeps(
       };
     }
 
-    const payload = (await res.json()) as Array<{
+    const rawPayload: unknown = await res.json();
+    if (!Array.isArray(rawPayload)) {
+      return {
+        ok: false,
+        code: "provider_unavailable",
+        message: UNAVAILABLE_MANUAL_FALLBACK,
+      };
+    }
+
+    const payload = rawPayload as Array<{
       lat?: string;
       lon?: string;
       display_name?: string;

@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { z } from "zod";
 import { safeProviderFetchJson } from "@/lib/integrations/http-client";
 import {
@@ -237,7 +238,11 @@ export function createJoobleIndiaConnector(
             continue;
           }
           const snippetPlain = buildSnippet(htmlToPlainText(job.snippet ?? ""));
-          const extId = job.id ? String(job.id) : safeUrl;
+          const extId = job.id
+            ? String(job.id)
+            : safeUrl.length > 200
+              ? `sha256-${createHash("sha256").update(safeUrl).digest("hex")}`
+              : safeUrl;
           opportunities.push({
             externalJobId: extId,
             requisitionId: job.id ? String(job.id) : null,

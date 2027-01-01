@@ -86,7 +86,7 @@ export function SavedJobsDrawer() {
         <div
           role="tablist"
           aria-label="Saved workspace sections"
-          className="grid grid-cols-4 border-b border-border bg-surface-muted/40 px-2"
+          className="no-scrollbar flex overflow-x-auto border-b border-border bg-surface-muted/40 px-2"
         >
           {tabs.map((tab) => {
             const active = activeTab === tab.id;
@@ -98,7 +98,7 @@ export function SavedJobsDrawer() {
                 aria-selected={active}
                 onClick={() => setActiveTab(tab.id)}
                 className={cn(
-                  "flex items-center justify-center gap-1 border-b-2 px-1 py-2.5 text-[11px] font-medium whitespace-nowrap transition-colors cursor-pointer",
+                  "flex flex-1 shrink-0 items-center justify-center gap-1 border-b-2 px-2.5 py-2.5 text-[11px] font-medium whitespace-nowrap transition-colors cursor-pointer",
                   active
                     ? "border-accent text-foreground"
                     : "border-transparent text-foreground-muted hover:text-foreground"
@@ -304,8 +304,9 @@ export function SavedJobsDrawer() {
                   No viewing history yet
                 </p>
                 <p className="mt-1 text-xs leading-relaxed text-foreground-muted">
-                  Jobs you open are stored locally (up to 20 recent items) and never
-                  sent to the server.
+                  Jobs you open are stored locally (up to 20 recent items). When you
+                  open the Saved Hub, only their public slugs are sent to check
+                  current listing status.
                 </p>
               </div>
             ) : (

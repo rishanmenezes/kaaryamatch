@@ -2,6 +2,8 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { z } from "zod";
+import { EMPLOYMENT_TYPES, WORK_MODES } from "@/lib/filters";
 import {
   getAiExtractionConfig,
   getSupabasePublicConfig,
@@ -10,6 +12,7 @@ import {
 import { createSupabaseAuthServerClient } from "@/lib/supabase/server";
 import {
   getAdminSession,
+  getFreshAdminSession,
   requireAdminActionAccess,
   requireAdminMfaActionAccess,
 } from "@/lib/admin-auth";
@@ -242,6 +245,7 @@ export async function acceptAdminInviteAndSetPasswordAction(
     return {
       ok: false,
       error:
+        fieldErrors.code?.[0] ??
         fieldErrors.password?.[0] ??
         fieldErrors.confirmPassword?.[0] ??
         "Check your password and try again.",
@@ -275,6 +279,12 @@ export async function acceptAdminInviteAndSetPasswordAction(
         error: "This invitation link is invalid or has expired.",
       };
     }
+  } else {
+    return {
+      ok: false,
+      error:
+        "Open the private invitation or recovery link in this browser to set your password.",
+    };
   }
 
   // Strictly verify the invited user belongs to an active allowlisted admin row
@@ -509,8 +519,9 @@ export async function verifyAdminTotpAction(
     };
   }
 
-  // Re-verify full AAL2 admin session before entering the CMS.
-  const upgraded = await getAdminSession();
+  // Re-verify full AAL2 admin session WITHOUT per-request cache so the fresh
+  // AAL2 claim from challengeAndVerify() is observed immediately.
+  const upgraded = await getFreshAdminSession();
   if (!upgraded.authorized) {
     return {
       ok: false,
@@ -659,6 +670,18 @@ export async function upsertOpportunityAction(
     existingSlug = (existing?.slug as string | undefined) ?? null;
   }
 
+  if (
+    previousStatus !== input.status &&
+    isExplicitClosureStatus(input.status) &&
+    !input.statusChangeReason?.trim()
+  ) {
+    return {
+      ok: false,
+      error:
+        "Provide an explicit confirmation reason before saving an opportunity as closed or expired.",
+    };
+  }
+
   const nowIso = new Date().toISOString();
   const isAlreadyPublishedHistory =
     previousStatus !== null && previousStatus !== "draft";
@@ -766,10 +789,16 @@ export async function upsertOpportunityAction(
   }
 
   // Sync locations
-  await supabase
+  const { error: locDelErr } = await supabase
     .from("opportunity_locations")
     .delete()
     .eq("opportunity_id", opportunityId);
+  if (locDelErr) {
+    return {
+      ok: false,
+      error: formatAdminDbError(locDelErr, "Opportunity saved, but clearing old locations failed."),
+    };
+  }
   if (input.locationIds.length > 0) {
     const { error: locErr } = await supabase
       .from("opportunity_locations")
@@ -788,10 +817,16 @@ export async function upsertOpportunityAction(
   }
 
   // Sync skills (required + preferred)
-  await supabase
+  const { error: skillDelErr } = await supabase
     .from("opportunity_skills")
     .delete()
     .eq("opportunity_id", opportunityId);
+  if (skillDelErr) {
+    return {
+      ok: false,
+      error: formatAdminDbError(skillDelErr, "Opportunity saved, but clearing old skills failed."),
+    };
+  }
 
   const skillRows = [
     ...input.requiredSkillIds.map((skillId) => ({
@@ -809,7 +844,15 @@ export async function upsertOpportunityAction(
   ];
 
   if (skillRows.length > 0) {
-    await supabase.from("opportunity_skills").insert(skillRows);
+    const { error: skillInsErr } = await supabase
+      .from("opportunity_skills")
+      .insert(skillRows);
+    if (skillInsErr) {
+      return {
+        ok: false,
+        error: formatAdminDbError(skillInsErr, "Failed to save opportunity skills."),
+      };
+    }
   }
 
   // Attach optional initial source reference on create
@@ -819,7 +862,7 @@ export async function upsertOpportunityAction(
     input.initialSourceUrl
   ) {
     const appUrl = input.officialApplicationUrl ?? input.initialSourceUrl;
-    await supabase.from("source_references").insert({
+    const { error: srcRefErr } = await supabase.from("source_references").insert({
       opportunity_id: opportunityId,
       source_id: input.initialSourceId,
       external_job_id: input.initialExternalJobId,
@@ -832,6 +875,12 @@ export async function upsertOpportunityAction(
       discovered_at: nowIso,
       last_verified_at: nowIso,
     });
+    if (srcRefErr) {
+      return {
+        ok: false,
+        error: formatAdminDbError(srcRefErr, "Opportunity saved, but failed to attach initial source reference."),
+      };
+    }
   }
 
   // Append audit status history on create or status change
@@ -938,11 +987,13 @@ export async function setOpportunityReverificationAction(
 
   const { data: current } = await supabase
     .from("opportunities")
-    .select("verification_interval_days")
+    .select("status, verification_interval_days, verification_notes")
     .eq("id", opportunityId)
     .maybeSingle();
   const intervalDays =
     (current?.verification_interval_days as number | null) ?? 7;
+  const isActiveStatus =
+    current?.status === "published" || current?.status === "closing_soon";
 
   const { data: existing, error } = await supabase
     .from("opportunities")
@@ -950,11 +1001,13 @@ export async function setOpportunityReverificationAction(
       needs_reverification: needsReverification,
       requires_correction: needsReverification ? undefined : false,
       destination_inaccessible: needsReverification ? undefined : false,
-      verification_notes: notes?.trim() || null,
+      ...(notes !== undefined ? { verification_notes: notes.trim() || null } : {}),
       last_verified_at: nowIso,
-      next_verification_due_at: needsReverification
-        ? nowIso
-        : computeNextVerificationDueAt(nowIso, intervalDays),
+      next_verification_due_at: !isActiveStatus
+        ? null
+        : needsReverification
+          ? nowIso
+          : computeNextVerificationDueAt(nowIso, intervalDays),
       last_verified_by_admin_id: session.adminId,
     })
     .eq("id", opportunityId)
@@ -1109,10 +1162,16 @@ export async function addSourceReferenceAction(
   const nowIso = new Date().toISOString();
 
   if (input.isPrimary) {
-    await supabase
+    const { error: resetErr } = await supabase
       .from("source_references")
       .update({ is_primary: false })
       .eq("opportunity_id", input.opportunityId);
+    if (resetErr) {
+      return {
+        ok: false,
+        error: formatAdminDbError(resetErr, "Failed to clear previous primary source."),
+      };
+    }
   }
 
   const { error } = await supabase.from("source_references").insert({
@@ -1149,10 +1208,16 @@ export async function setPrimarySourceReferenceAction(
   if (!guard.ok) return { ok: false, error: guard.error };
 
   const { supabase } = guard.ctx;
-  await supabase
+  const { error: resetErr } = await supabase
     .from("source_references")
     .update({ is_primary: false })
     .eq("opportunity_id", opportunityId);
+  if (resetErr) {
+    return {
+      ok: false,
+      error: formatAdminDbError(resetErr, "Failed to clear previous primary source."),
+    };
+  }
 
   const { error } = await supabase
     .from("source_references")
@@ -1614,10 +1679,27 @@ export async function saveIntakeRecordAction(
   };
 
   if (input.id) {
+    const { data: existingIntake } = await supabase
+      .from("job_intake_records")
+      .select("intake_status")
+      .eq("id", input.id)
+      .maybeSingle();
+    if (
+      existingIntake &&
+      (existingIntake.intake_status === "converted" ||
+        existingIntake.intake_status === "attached_source")
+    ) {
+      return {
+        ok: false,
+        error:
+          "This intake record has already been converted or attached and can no longer be overwritten.",
+      };
+    }
     const { error } = await supabase
       .from("job_intake_records")
       .update(payload)
-      .eq("id", input.id);
+      .eq("id", input.id)
+      .not("intake_status", "in", "(converted,attached_source)");
     if (error) {
       return {
         ok: false,
@@ -1784,10 +1866,27 @@ export async function runIntakeExtractionAction(
 
   let intakeId = input.id ?? null;
   if (intakeId) {
+    const { data: existingIntake } = await supabase
+      .from("job_intake_records")
+      .select("intake_status")
+      .eq("id", intakeId)
+      .maybeSingle();
+    if (
+      existingIntake &&
+      (existingIntake.intake_status === "converted" ||
+        existingIntake.intake_status === "attached_source")
+    ) {
+      return {
+        ok: false,
+        error:
+          "This intake record has already been converted or attached and cannot be re-extracted.",
+      };
+    }
     const { error } = await supabase
       .from("job_intake_records")
       .update(intakePayload)
-      .eq("id", intakeId);
+      .eq("id", intakeId)
+      .not("intake_status", "in", "(converted,attached_source)");
     if (error) {
       return {
         ok: false,
@@ -1851,13 +1950,22 @@ export async function resolveIntakeDuplicateAction(
   const { data: intake, error: readErr } = await supabase
     .from("job_intake_records")
     .select(
-      "id, source_id, source_url, official_application_url, external_job_id, admin_notes"
+      "id, intake_status, source_id, source_url, official_application_url, external_job_id, admin_notes"
     )
     .eq("id", input.intakeRecordId)
     .maybeSingle();
 
   if (readErr || !intake) {
     return { ok: false, error: "Intake record not found." };
+  }
+  if (
+    intake.intake_status === "converted" ||
+    intake.intake_status === "attached_source"
+  ) {
+    return {
+      ok: false,
+      error: "This intake record has already been converted or attached.",
+    };
   }
 
   let sourceReferenceId: string | null = null;
@@ -2063,6 +2171,30 @@ export async function convertIntakeToDraftOpportunityAction(input: {
   const guard = await requireAdminActionAccess(["super_admin", "curator"]);
   if (!guard.ok) return { ok: false, error: guard.error };
 
+  const convertSchema = z.object({
+    intakeId: z.string().uuid(),
+    companyId: z.string().uuid("Select a company"),
+    title: z.string().trim().min(3, "Job title is required").max(200),
+    summary: z.string().trim().min(10, "Provide a concise summary (min 10 chars)").max(600),
+    locationIds: z.array(z.string().uuid()).min(1, "Select at least one location before creating the opportunity."),
+    employmentType: z.enum(EMPLOYMENT_TYPES),
+    workMode: z.enum(WORK_MODES),
+    targetStatus: z.enum(["draft", "published"]).default("draft"),
+  });
+  const parsedInput = convertSchema.safeParse(input);
+  if (!parsedInput.success) {
+    const fieldErrors = parsedInput.error.flatten().fieldErrors;
+    const firstError = Object.values(fieldErrors)
+      .flat()
+      .find((m): m is string => typeof m === "string");
+    return {
+      ok: false,
+      error: firstError ?? "Invalid conversion parameters.",
+      fieldErrors,
+    };
+  }
+  const safeInput = parsedInput.data;
+
   const { supabase, session } = guard.ctx;
   const { data: intake, error: readErr } = await supabase
     .from("job_intake_records")
@@ -2071,7 +2203,7 @@ export async function convertIntakeToDraftOpportunityAction(input: {
        official_application_url, external_job_id, raw_description, extracted_payload,
        job_sources ( source_category, redistribution_status )`
     )
-    .eq("id", input.intakeId)
+    .eq("id", safeInput.intakeId)
     .maybeSingle();
 
   if (readErr || !intake) {
@@ -2079,10 +2211,10 @@ export async function convertIntakeToDraftOpportunityAction(input: {
   }
 
   // Prevent accidental duplicate conversions from double-clicks or re-submits.
-  if (intake.intake_status === "converted" && intake.linked_opportunity_id) {
+  if (intake.intake_status === "converted" || intake.linked_opportunity_id) {
     return {
       ok: false,
-      error: "This intake record was already converted into an opportunity.",
+      error: "This intake record was already converted or linked to an opportunity.",
     };
   }
 
@@ -2091,8 +2223,8 @@ export async function convertIntakeToDraftOpportunityAction(input: {
     redistribution_status: SourceRedistributionStatus;
   } | null;
 
-  const targetStatus = input.targetStatus ?? "draft";
-  if (targetStatus === "published") {
+  const targetStatus = safeInput.targetStatus;
+  if (targetStatus !== "draft") {
     const policy = evaluateIntakeSourcePolicy(
       srcJoin?.source_category,
       srcJoin?.redistribution_status
@@ -2102,8 +2234,22 @@ export async function convertIntakeToDraftOpportunityAction(input: {
     }
   }
 
-  if (input.locationIds.length === 0) {
-    return { ok: false, error: "Select at least one location before creating the opportunity." };
+  // Atomically claim intake before creating the opportunity so concurrent clicks
+  // cannot convert the same intake twice.
+  const previousIntakeStatus = intake.intake_status as IntakeStatus;
+  const { data: claimed, error: claimErr } = await supabase
+    .from("job_intake_records")
+    .update({ intake_status: "converted" })
+    .eq("id", safeInput.intakeId)
+    .not("intake_status", "in", "(converted,attached_source)")
+    .is("linked_opportunity_id", null)
+    .select("id")
+    .maybeSingle();
+  if (claimErr || !claimed) {
+    return {
+      ok: false,
+      error: "This intake record is already being converted or has been linked.",
+    };
   }
 
   const extracted = (intake.extracted_payload ?? {}) as {
@@ -2238,6 +2384,12 @@ export async function convertIntakeToDraftOpportunityAction(input: {
   });
 
   if (!created.ok || !created.data) {
+    // Release the atomic intake claim so the admin can fix validation errors and retry.
+    await supabase
+      .from("job_intake_records")
+      .update({ intake_status: previousIntakeStatus })
+      .eq("id", intake.id)
+      .is("linked_opportunity_id", null);
     const firstField = created.fieldErrors
       ? Object.entries(created.fieldErrors).find(
           ([, msgs]) => Array.isArray(msgs) && msgs.length > 0
@@ -2252,14 +2404,23 @@ export async function convertIntakeToDraftOpportunityAction(input: {
     };
   }
 
-  await supabase
+  const { error: linkErr } = await supabase
     .from("job_intake_records")
     .update({
       intake_status: "converted",
       linked_opportunity_id: created.data.id,
-      company_id: input.companyId,
+      company_id: safeInput.companyId,
     })
     .eq("id", intake.id);
+  if (linkErr) {
+    return {
+      ok: false,
+      error: formatAdminDbError(
+        linkErr,
+        "Opportunity created, but linking it back to the intake record failed."
+      ),
+    };
+  }
 
   // Also ensure created_by audit continuity (no-op if unchanged)
   void session;
@@ -2275,11 +2436,31 @@ export async function archiveIntakeRecordAction(
 ): Promise<ActionResult> {
   const guard = await requireAdminActionAccess(["super_admin", "curator"]);
   if (!guard.ok) return { ok: false, error: guard.error };
+  if (!ACTION_UUID_RE.test(intakeId)) {
+    return { ok: false, error: "Invalid intake record ID." };
+  }
+
+  const { data: existing } = await guard.ctx.supabase
+    .from("job_intake_records")
+    .select("intake_status")
+    .eq("id", intakeId)
+    .maybeSingle();
+  if (
+    existing &&
+    (existing.intake_status === "converted" ||
+      existing.intake_status === "attached_source")
+  ) {
+    return {
+      ok: false,
+      error: "Converted or attached intake records cannot be archived.",
+    };
+  }
 
   const { error } = await guard.ctx.supabase
     .from("job_intake_records")
     .update({ intake_status: "archived" })
-    .eq("id", intakeId);
+    .eq("id", intakeId)
+    .not("intake_status", "in", "(converted,attached_source)");
 
   if (error) {
     return {
@@ -2340,7 +2521,31 @@ export async function deleteOpportunityAction(
   );
   const cleanReason = reason?.trim().slice(0, 300) || null;
 
-  // Preserve an append-only deletion audit record before removing the draft row.
+  // Delete only when still a draft and confirm a row was removed before
+  // persisting the permanent deletion audit entry.
+  const { data: deletedRow, error: deleteErr } = await supabase
+    .from("opportunities")
+    .delete()
+    .eq("id", opportunityId)
+    .eq("status", "draft")
+    .select("id")
+    .maybeSingle();
+
+  if (deleteErr) {
+    return {
+      ok: false,
+      error: formatAdminDbError(deleteErr, "Failed to delete draft opportunity."),
+    };
+  }
+  if (!deletedRow) {
+    return {
+      ok: false,
+      error:
+        "This opportunity could not be deleted because it was already removed or its status changed from draft.",
+    };
+  }
+
+  // Record append-only deletion audit entry.
   const { error: auditErr } = await supabase
     .from("opportunity_deletion_audit")
     .insert({
@@ -2356,26 +2561,7 @@ export async function deleteOpportunityAction(
     });
 
   if (auditErr) {
-    return {
-      ok: false,
-      error: formatAdminDbError(
-        auditErr,
-        "Deletion aborted because the audit record could not be saved."
-      ),
-    };
-  }
-
-  const { error: deleteErr } = await supabase
-    .from("opportunities")
-    .delete()
-    .eq("id", opportunityId)
-    .eq("status", "draft");
-
-  if (deleteErr) {
-    return {
-      ok: false,
-      error: formatAdminDbError(deleteErr, "Failed to delete draft opportunity."),
-    };
+    console.error("Failed to record opportunity deletion audit:", auditErr.code);
   }
 
   const extraPaths = existing.slug
@@ -2393,6 +2579,25 @@ export async function deleteIntakeRecordAction(
 
   if (!ACTION_UUID_RE.test(intakeId)) {
     return { ok: false, error: "Invalid intake record ID." };
+  }
+
+  const { data: existing } = await guard.ctx.supabase
+    .from("job_intake_records")
+    .select("intake_status")
+    .eq("id", intakeId)
+    .maybeSingle();
+
+  if (
+    existing &&
+    (existing.intake_status === "converted" ||
+      existing.intake_status === "attached_source") &&
+    guard.ctx.session.role !== "super_admin"
+  ) {
+    return {
+      ok: false,
+      error:
+        "Only a super admin can permanently delete converted or attached intake records.",
+    };
   }
 
   const { error } = await guard.ctx.supabase
@@ -2548,29 +2753,54 @@ export async function commitCsvImportBatchAction(input: {
   const guard = await requireAdminActionAccess(["super_admin", "curator"]);
   if (!guard.ok) return { ok: false, error: guard.error };
 
+  const commitSchema = z.object({
+    batchId: z.string().uuid("Invalid batch ID."),
+    includeDuplicatesAsFlagged: z.boolean().optional(),
+  });
+  const parsedCommit = commitSchema.safeParse(input);
+  if (!parsedCommit.success) {
+    return { ok: false, error: "Invalid import batch request." };
+  }
+
   const { supabase, session } = guard.ctx;
 
   const { data: batch, error: batchErr } = await supabase
     .from("job_import_batches")
     .select("id, source_id, status")
-    .eq("id", input.batchId)
+    .eq("id", parsedCommit.data.batchId)
     .maybeSingle();
 
   if (batchErr || !batch) {
     return { ok: false, error: "Import batch not found." };
   }
-  if (batch.status === "completed" || batch.status === "completed_with_errors") {
-    return { ok: false, error: "This import batch has already been committed." };
+  if (batch.status !== "previewed") {
+    return {
+      ok: false,
+      error:
+        batch.status === "importing"
+          ? "This import batch is currently being imported."
+          : "This import batch has already been committed.",
+    };
   }
 
-  const rows = await listJobImportRows(supabase, input.batchId, 1000);
-  let importedCount = 0;
-  let skippedCount = 0;
-
-  await supabase
+  // Atomically claim the batch so concurrent commits cannot double-insert rows.
+  const { data: claimedBatch, error: claimBatchErr } = await supabase
     .from("job_import_batches")
     .update({ status: "importing" })
-    .eq("id", input.batchId);
+    .eq("id", parsedCommit.data.batchId)
+    .eq("status", "previewed")
+    .select("id")
+    .maybeSingle();
+  if (claimBatchErr || !claimedBatch) {
+    return {
+      ok: false,
+      error: "This import batch is already being imported or has been committed.",
+    };
+  }
+
+  const rows = await listJobImportRows(supabase, parsedCommit.data.batchId, 1000);
+  let importedCount = 0;
+  let skippedCount = 0;
 
   for (const row of rows) {
     if (row.validationErrors.length > 0) {
@@ -2705,15 +2935,28 @@ export async function upsertSourceIntegrationConfigAction(
   const srcCat = sourceRow.source_category as SourceCategory;
   const srcRights = sourceRow.redistribution_status as SourceRedistributionStatus;
 
+  const srcPolicy = evaluateIntakeSourcePolicy(srcCat, srcRights);
   if (
     isProviderRestrictedCategory(srcCat) ||
-    srcRights === "restricted_no_republication"
+    srcRights === "restricted_no_republication" ||
+    srcRights === "permission_required" ||
+    srcRights === "link_only_reference"
   ) {
-    return {
-      ok: false,
-      error:
-        "This discovery source is restricted from automated integration. Use the manual link-only intake workflow instead.",
-    };
+    if (input.isActive && input.provider !== "manual_only") {
+      return {
+        ok: false,
+        error:
+          srcPolicy.message ||
+          "This discovery source does not permit automated synchronization. Use manual curation instead.",
+      };
+    }
+    if (input.allowFullDescription) {
+      return {
+        ok: false,
+        error:
+          "Full description ingestion is disabled for link-only or permission-required sources.",
+      };
+    }
   }
 
   // Determine truthful authorization/health status without pretending unconfigured connectors are live
@@ -2724,7 +2967,7 @@ export async function upsertSourceIntegrationConfigAction(
 
   let effectiveAuthStatus = input.authorizationStatus;
   let effectiveActive = input.isActive;
-  let effectiveHealth = "unknown";
+  let effectiveHealth: string | null = null;
 
   if (input.provider === "manual_only") {
     effectiveActive = false;
@@ -2766,7 +3009,9 @@ export async function upsertSourceIntegrationConfigAction(
     next_scheduled_sync_at: effectiveActive
       ? computeNextScheduledSyncAt(input.syncIntervalMinutes)
       : null,
-    last_health_status: effectiveHealth,
+    ...(effectiveHealth !== null || !input.id
+      ? { last_health_status: effectiveHealth ?? "unknown" }
+      : {}),
   };
 
   let savedId = input.id ?? null;
@@ -2910,7 +3155,9 @@ export async function testSourceIntegrationConnectionAction(
     .update({
       last_health_status: health.status,
       last_health_checked_at: nowIso,
-      ...(health.ok ? { last_error_message: null } : { last_error_message: health.message }),
+      ...(health.ok
+        ? { last_error_message: null }
+        : { last_error_message: sanitizeProviderError(health.message) }),
     })
     .eq("id", config.id);
 
@@ -3009,7 +3256,7 @@ export async function runSourceIntegrationSyncAction(
 export async function sendAdminTestEmailAction(input: {
   confirmSelfSend: boolean;
 }): Promise<ActionResult<{ mode: "live" | "test_mode"; message: string }>> {
-  const guard = await requireAdminActionAccess();
+  const guard = await requireAdminActionAccess(["super_admin", "curator"]);
   if (!guard.ok) return { ok: false, error: guard.error };
 
   const parsed = adminTestEmailSchema.safeParse(input);
@@ -3086,7 +3333,7 @@ export async function addManualEmailSuppressionAction(input: {
   email: string;
   notes?: string;
 }): Promise<ActionResult> {
-  const guard = await requireAdminActionAccess();
+  const guard = await requireAdminActionAccess(["super_admin", "curator"]);
   if (!guard.ok) return { ok: false, error: guard.error };
 
   const normalized = input.email.trim().toLowerCase();

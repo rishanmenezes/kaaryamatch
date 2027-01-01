@@ -42,7 +42,7 @@ export default async function AdminEditCompanyPage({
         </Link>
 
         <Button asChild variant="outline" size="sm">
-          <Link href={`/companies/${company.slug}`} target="_blank">
+          <Link href={`/companies/${company.slug}`} target="_blank" rel="noopener noreferrer">
             <span>View public profile</span>
             <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
           </Link>

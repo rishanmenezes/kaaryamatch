@@ -61,8 +61,9 @@ export function CompanyLogo({
   size = "md",
   className,
 }: CompanyLogoProps) {
-  const [failed, setFailed] = React.useState(false);
+  const [failedUrl, setFailedUrl] = React.useState<string | null>(null);
   const { src: validUrl, isLocalAsset } = resolveLogoUrl(logoUrl);
+  const showImage = Boolean(validUrl && failedUrl !== validUrl);
   const monogram = getCompanyMonogram(name);
   const toneClass = getToneClass(name);
 
@@ -70,16 +71,17 @@ export function CompanyLogo({
     <div
       className={cn(
         "flex shrink-0 items-center justify-center overflow-hidden border font-semibold tracking-tight select-none",
-        validUrl && !failed ? "border-border bg-white" : toneClass,
+        showImage ? "border-border bg-white" : toneClass,
         sizeClasses[size],
         className
       )}
-      aria-label={validUrl && !failed ? undefined : `${name} monogram`}
+      role={showImage ? undefined : "img"}
+      aria-label={showImage ? undefined : `${name} monogram`}
     >
-      {validUrl && !failed ? (
+      {showImage ? (
         // eslint-disable-next-line @next/next/no-img-element
         <img
-          src={validUrl}
+          src={validUrl!}
           alt={`${name} logo`}
           className={cn(
             "h-full w-full object-contain bg-white",
@@ -87,7 +89,7 @@ export function CompanyLogo({
           )}
           loading="lazy"
           referrerPolicy="no-referrer"
-          onError={() => setFailed(true)}
+          onError={() => setFailedUrl(validUrl)}
         />
       ) : (
         <span aria-hidden="true">{monogram}</span>

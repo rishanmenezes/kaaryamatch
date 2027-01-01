@@ -36,7 +36,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       priority: 0.6,
     })),
     ...companySlugs.map((slug) => ({
-      url: `${siteConfig.url}/companies/${slug}`,
+      url: `${siteConfig.url}/companies/${encodeURIComponent(slug)}`,
       changeFrequency: "weekly" as const,
       priority: 0.5,
     })),

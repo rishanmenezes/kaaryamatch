@@ -35,7 +35,10 @@ export async function generateMetadata({
   const profile = await ctx.companies.getBySlug(slug);
 
   if (!profile) {
-    return { title: "Company not found" };
+    return {
+      title: "Company not found",
+      robots: { index: false, follow: false },
+    };
   }
 
   const title = profile.company.name;
@@ -43,7 +46,7 @@ export async function generateMetadata({
     profile.company.description?.trim() ||
     `Explore verified Indian job openings, internships, and hiring events from ${profile.company.name}.`;
   const canonicalUrl = new URL(
-    `/companies/${profile.company.slug}`,
+    `/companies/${encodeURIComponent(profile.company.slug)}`,
     siteConfig.url
   ).toString();
 

@@ -31,7 +31,7 @@ export default async function WalkInJobsPage({
   const params = await searchParams;
   const ctx = getDataContext();
   const query = parseOpportunityQuery(params, {
-    employmentTypes: ["walk_in"],
+    lockedEmploymentTypes: ["walk_in"],
     pageSize: 8,
   });
 

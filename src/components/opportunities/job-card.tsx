@@ -67,7 +67,7 @@ export function JobCard({
   return (
     <article
       className={cn(
-        "card-interactive group relative flex flex-col justify-between rounded-xl border bg-surface p-5",
+        "card-interactive group relative flex flex-col justify-between rounded-xl border bg-surface p-5 focus-within:ring-2 focus-within:ring-ring focus-within:ring-offset-1 focus-within:ring-offset-background",
         selected
           ? "border-accent ring-1 ring-accent/35 bg-accent-soft/20"
           : "border-border",

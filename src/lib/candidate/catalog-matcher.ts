@@ -12,6 +12,7 @@ export const MAX_FULL_DATABASE_MATCH_SCAN = 2500;
 
 export interface CatalogMatchRecord extends MatchableOpportunityInput {
   id: string;
+  status?: string;
   firstDiscoveredAt: string;
   applicationDeadline: string | null;
 }
@@ -101,11 +102,19 @@ export function runFullCatalogPersonalizedMatch(params: {
       (e) => e.evaluation.eligibilityStatus !== "does_not_match"
     );
   } else if (mode === "deadlines_matching") {
-    selected = evaluated.filter(
-      (e) =>
-        e.evaluation.eligibilityStatus !== "does_not_match" &&
-        Boolean(e.rec.applicationDeadline)
-    );
+    const nowMs = Date.now();
+    selected = evaluated.filter((e) => {
+      if (e.evaluation.eligibilityStatus === "does_not_match") return false;
+      if (e.rec.status === "closed" || e.rec.status === "expired" || e.rec.status === "archived") {
+        return false;
+      }
+      if (!e.rec.applicationDeadline) return false;
+      const deadlineStr = /^\d{4}-\d{2}-\d{2}$/.test(e.rec.applicationDeadline.trim())
+        ? `${e.rec.applicationDeadline.trim()}T23:59:59+05:30`
+        : e.rec.applicationDeadline;
+      const ms = Date.parse(deadlineStr);
+      return Number.isFinite(ms) && ms >= nowMs;
+    });
   }
 
   selected.sort((a, b) => {

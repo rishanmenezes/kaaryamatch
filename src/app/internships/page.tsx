@@ -31,7 +31,7 @@ export default async function InternshipsPage({
   const params = await searchParams;
   const ctx = getDataContext();
   const query = parseOpportunityQuery(params, {
-    employmentTypes: ["internship"],
+    lockedEmploymentTypes: ["internship"],
     pageSize: 8,
   });
 

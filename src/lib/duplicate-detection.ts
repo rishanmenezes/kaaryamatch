@@ -89,6 +89,7 @@ export function normalizeUrlForComparison(url: string | null | undefined): strin
       }
       keptParams.append(lower, v);
     }
+    keptParams.sort();
     const qs = keptParams.toString();
     return qs ? `${host}${path}?${qs}` : `${host}${path}`;
   } catch {

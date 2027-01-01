@@ -20,19 +20,37 @@ const ToastContext = React.createContext<ToastContextValue>({
 export function ToastProvider({ children }: { children: React.ReactNode }) {
   const [toasts, setToasts] = React.useState<ToastMessage[]>([]);
   const nextIdRef = React.useRef(1);
+  const timersRef = React.useRef<Map<number, number>>(new Map());
+
+  React.useEffect(() => {
+    const timers = timersRef.current;
+    return () => {
+      for (const id of timers.values()) {
+        window.clearTimeout(id);
+      }
+      timers.clear();
+    };
+  }, []);
 
   const notify = React.useCallback(
     (text: string, tone: "default" | "accent" = "default") => {
       const id = nextIdRef.current++;
       setToasts((prev) => [...prev.slice(-2), { id, text, tone }]);
-      window.setTimeout(() => {
+      const timerId = window.setTimeout(() => {
+        timersRef.current.delete(id);
         setToasts((prev) => prev.filter((item) => item.id !== id));
       }, 2800);
+      timersRef.current.set(id, timerId);
     },
     []
   );
 
   const dismiss = React.useCallback((id: number) => {
+    const timerId = timersRef.current.get(id);
+    if (timerId !== undefined) {
+      window.clearTimeout(timerId);
+      timersRef.current.delete(id);
+    }
     setToasts((prev) => prev.filter((item) => item.id !== id));
   }, []);
 
@@ -42,13 +60,13 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
       <div
         aria-live="polite"
         aria-atomic="true"
-        className="no-print pointer-events-none fixed top-20 right-4 z-[70] flex flex-col items-end gap-2 sm:right-6"
+        className="no-print pointer-events-none fixed top-20 right-4 z-[70] flex max-w-[calc(100vw-2rem)] flex-col items-end gap-2 sm:right-6"
       >
         {toasts.map((toast) => (
           <div
             key={toast.id}
             role="status"
-            className="toast-enter pointer-events-auto flex items-center gap-2.5 rounded-lg border border-border-strong bg-surface-elevated px-3.5 py-2.5 text-xs font-medium text-foreground shadow-lg"
+            className="toast-enter pointer-events-auto flex max-w-full items-center gap-2.5 rounded-lg border border-border-strong bg-surface-elevated px-3.5 py-2.5 text-xs font-medium text-foreground shadow-lg"
           >
             {toast.tone === "accent" ? (
               <CheckCircle2

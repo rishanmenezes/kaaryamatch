@@ -2,6 +2,7 @@ import { EMPLOYMENT_TYPES, WORK_MODES } from "@/lib/filters";
 import { isSafeExternalUrl } from "@/lib/utils";
 import {
   findPotentialDuplicates,
+  normalizeUrlForComparison,
   type DuplicateCandidateSourceRecord,
 } from "@/lib/duplicate-detection";
 import type {
@@ -184,14 +185,6 @@ function normalizeWorkMode(raw: string): WorkMode | null {
   return null;
 }
 
-function stripFormulaPrefix(val: string): string {
-  const trimmed = val.trim();
-  if (/^[=+\-@\t\r]/.test(trimmed)) {
-    return `'${trimmed}`;
-  }
-  return trimmed;
-}
-
 export interface ValidatedCsvImportRow {
   rowNumber: number;
   rawData: Record<string, string>;
@@ -242,6 +235,7 @@ export function validateCsvImportRows(
   let formulaNeutralizedRows = 0;
 
   const seenInBatch = new Map<string, number>();
+  const seenUrlsInBatch = new Map<string, number>();
 
   const rows: ValidatedCsvImportRow[] = parsedRows.map(({ rowNumber, data }) => {
     const get = (key: CanonicalCsvFieldKey): string => {
@@ -254,17 +248,19 @@ export function validateCsvImportRows(
     const hasFormulaRisk = rawValues.some((v) => /^[=+\-@\t\r]/.test(v));
     if (hasFormulaRisk) formulaNeutralizedRows += 1;
 
-    const title = stripFormulaPrefix(get("title"));
+    // Preserve raw values in DB (never corrupt titles/names with leading quotes);
+    // neutralize formulas strictly on CSV export via neutralizeCsvCell().
+    const title = get("title");
     const rawCompanyName = get("companyName");
-    const companyName = stripFormulaPrefix(rawCompanyName);
+    const companyName = rawCompanyName;
     const rawSourceUrl = get("sourceUrl");
     const rawApplyUrl = get("officialApplicationUrl");
-    const externalJobId = stripFormulaPrefix(get("externalJobId")) || null;
+    const externalJobId = get("externalJobId") || null;
     const rawEmpType = get("employmentType");
     const rawWorkMode = get("workMode");
-    const locationText = stripFormulaPrefix(get("locationText")) || null;
+    const locationText = get("locationText") || null;
     const rawDescription = get("rawDescription").slice(0, 20000);
-    const adminNotes = stripFormulaPrefix(get("adminNotes")) || null;
+    const adminNotes = get("adminNotes") || null;
 
     if (!title || title.length < 3) {
       errors.push("Job title is required (minimum 3 characters).");
@@ -324,7 +320,15 @@ export function validateCsvImportRows(
           )
         : [];
 
-    // Within-batch duplicate check (scoped to company + req ID so different employers never collide)
+    // Within-batch duplicate check (scoped to company + req ID or normalized URLs)
+    const normalizedRowUrls = [
+      normalizeUrlForComparison(sourceUrl),
+      normalizeUrlForComparison(officialApplicationUrl),
+    ].filter((u): u is string => Boolean(u));
+    const urlDupRow = normalizedRowUrls
+      .map((u) => seenUrlsInBatch.get(u))
+      .find((r): r is number => r !== undefined);
+
     const batchKey =
       externalJobId && companyName
         ? `req:${companyName.toLowerCase()}::${externalJobId.toLowerCase()}`
@@ -346,8 +350,24 @@ export function validateCsvImportRows(
         signals: [externalJobId ? "requisition_id" : "company_title"],
         reasons: [`Duplicate within this CSV upload (matches row ${priorRow})`],
       });
-    } else if (batchKey) {
+    } else if (urlDupRow !== undefined) {
+      dupMatches.push({
+        opportunityId: `batch-row-${urlDupRow}`,
+        title,
+        companyId: matchedCompanyId ?? "",
+        companyName,
+        status: "draft",
+        confidence: "high",
+        score: 88,
+        signals: ["url"],
+        reasons: [`Duplicate URL within this CSV upload (matches row ${urlDupRow})`],
+      });
+    }
+    if (batchKey && !seenInBatch.has(batchKey)) {
       seenInBatch.set(batchKey, rowNumber);
+    }
+    for (const u of normalizedRowUrls) {
+      if (!seenUrlsInBatch.has(u)) seenUrlsInBatch.set(u, rowNumber);
     }
 
     if (errors.length === 0) validRows += 1;

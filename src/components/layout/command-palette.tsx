@@ -127,6 +127,12 @@ export function CommandPalette() {
   }, [go, query, savedItems.length, setCommandOpen, setSavedDrawerOpen]);
 
   const safeActive = items.length > 0 ? Math.min(activeIndex, items.length - 1) : 0;
+  const activeOptionId = items[safeActive] ? `cmd-opt-${items[safeActive].id}` : null;
+
+  React.useEffect(() => {
+    if (!activeOptionId) return;
+    document.getElementById(activeOptionId)?.scrollIntoView({ block: "nearest" });
+  }, [activeOptionId]);
 
   const grouped = React.useMemo(() => {
     const map = new Map<string, Array<{ item: CommandItem; flatIndex: number }>>();
@@ -177,6 +183,13 @@ export function CommandPalette() {
           />
           <input
             autoFocus
+            role="combobox"
+            aria-expanded={isCommandOpen}
+            aria-controls="command-palette-listbox"
+            aria-activedescendant={
+              items[safeActive] ? `cmd-opt-${items[safeActive].id}` : undefined
+            }
+            aria-autocomplete="list"
             value={query}
             onChange={(e) => {
               setQuery(e.target.value);
@@ -188,24 +201,25 @@ export function CommandPalette() {
           />
         </div>
 
-        <div className="max-h-[380px] overflow-y-auto p-2">
+        <div id="command-palette-listbox" role="listbox" aria-label="Commands" className="max-h-[380px] overflow-y-auto p-2">
           {grouped.length === 0 ? (
             <p className="py-10 text-center text-xs text-foreground-subtle">
               No matching commands found.
             </p>
           ) : (
             grouped.map(([groupName, entries]) => (
-              <div key={groupName} className="mb-2 last:mb-0">
+              <div key={groupName} role="group" aria-label={groupName} className="mb-2 last:mb-0">
                 <p className="px-2.5 py-1.5 text-[10px] font-semibold uppercase tracking-wider text-foreground-subtle">
                   {groupName}
                 </p>
-                <div role="listbox" aria-label={groupName}>
+                <div>
                   {entries.map(({ item, flatIndex }) => {
                     const Icon = item.icon;
                     const active = flatIndex === safeActive;
                     return (
                       <button
                         key={item.id}
+                        id={`cmd-opt-${item.id}`}
                         type="button"
                         role="option"
                         aria-selected={active}

@@ -48,7 +48,7 @@ export function createSupabaseIngestionPersistence(
 
     async finishSyncRun(input) {
       const nowIso = new Date().toISOString();
-      await supabase
+      const { error: runUpdateError } = await supabase
         .from("source_sync_runs")
         .update({
           status: input.status,
@@ -70,6 +70,9 @@ export function createSupabaseIngestionPersistence(
           finished_at: nowIso,
         })
         .eq("id", input.runId);
+      if (runUpdateError) {
+        console.error("Failed to finalize sync run:", runUpdateError.message);
+      }
 
       const configPatch: Record<string, unknown> = {
         last_sync_at: nowIso,
@@ -87,10 +90,13 @@ export function createSupabaseIngestionPersistence(
         configPatch.last_error_message = input.errorSummary;
       }
 
-      await supabase
+      const { error: configUpdateError } = await supabase
         .from("source_integration_configs")
         .update(configPatch)
         .eq("id", input.integrationConfigId);
+      if (configUpdateError) {
+        console.error("Failed to update integration config timestamps:", configUpdateError.message);
+      }
     },
 
     async loadExistingIngestedItems(
@@ -165,11 +171,16 @@ export function createSupabaseIngestionPersistence(
       };
 
       if (input.existingIntakeId) {
-        const { error } = await supabase
+        const { data: updated, error } = await supabase
           .from("job_intake_records")
           .update(payload)
-          .eq("id", input.existingIntakeId);
-        if (!error) {
+          .eq("id", input.existingIntakeId)
+          .select("id")
+          .maybeSingle();
+        if (error) {
+          throw new Error(error.message || "Failed to update existing intake record.");
+        }
+        if (updated?.id) {
           return { intakeId: input.existingIntakeId, created: false };
         }
       }
@@ -189,7 +200,7 @@ export function createSupabaseIngestionPersistence(
 
     async upsertIngestedLedgerItem(input) {
       const nowIso = new Date().toISOString();
-      await supabase
+      const { error: ledgerError } = await supabase
         .from("source_ingested_items")
         .upsert(
           {
@@ -212,6 +223,9 @@ export function createSupabaseIngestionPersistence(
           },
           { onConflict: "integration_config_id,external_job_id" }
         );
+      if (ledgerError) {
+        throw new Error(ledgerError.message || "Failed to upsert ingested source ledger item.");
+      }
     },
 
     async markAuthoritativeClosures(input) {

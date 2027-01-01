@@ -13,7 +13,7 @@ export default function ErrorPage({
   reset: () => void;
 }) {
   React.useEffect(() => {
-    console.error("Route error boundary caught:", error.digest ?? error.message);
+    console.error("Route error boundary caught:", error.digest ?? "unknown");
   }, [error]);
 
   return (

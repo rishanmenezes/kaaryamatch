@@ -341,7 +341,10 @@ export function getDeadlineUrgency(
   referenceNowMs?: number
 ): "rolling" | "past" | "urgent" | "upcoming" {
   if (!deadlineIso) return "rolling";
-  const targetMs = new Date(deadlineIso).getTime();
+  const normalized = /^\d{4}-\d{2}-\d{2}$/.test(deadlineIso.trim())
+    ? `${deadlineIso.trim()}T23:59:59+05:30`
+    : deadlineIso;
+  const targetMs = new Date(normalized).getTime();
   if (Number.isNaN(targetMs)) return "rolling";
   const nowMs = referenceNowMs ?? Date.now();
   const diffDays = (targetMs - nowMs) / (1000 * 60 * 60 * 24);

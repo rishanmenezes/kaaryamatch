@@ -94,7 +94,9 @@ export function SavedHubClient() {
   } = useCandidateWorkspace();
 
   const [liveData, setLiveData] = React.useState<HydratedData | null>(null);
+  const [liveStatus, setLiveStatus] = React.useState<"idle" | "loading" | "done" | "error">("idle");
   const [refreshing, setRefreshing] = React.useState(false);
+  const activeAbortRef = React.useRef<AbortController | null>(null);
 
   // Search create/edit dialog
   const [editorOpen, setEditorOpen] = React.useState(false);
@@ -120,24 +122,38 @@ export function SavedHubClient() {
 
     if (jobSlugs.length === 0 && companySlugs.length === 0 && searches.length === 0) {
       setLiveData(null);
+      setLiveStatus("done");
       return;
     }
 
+    activeAbortRef.current?.abort();
+    const controller = new AbortController();
+    activeAbortRef.current = controller;
     setRefreshing(true);
+    setLiveStatus("loading");
     try {
       const res = await fetch("/api/engagement/hydrate", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
+        signal: controller.signal,
         body: JSON.stringify({ jobSlugs, companySlugs, searches }),
       });
       if (res.ok) {
         const json = (await res.json()) as HydratedData;
         setLiveData(json);
+        setLiveStatus("done");
+      } else {
+        setLiveStatus("error");
       }
-    } catch {
-      // Keep local snapshots visible if offline
+    } catch (err) {
+      if (!(err instanceof Error && err.name === "AbortError")) {
+        setLiveStatus("error");
+      }
     } finally {
-      setRefreshing(false);
+      if (activeAbortRef.current === controller) {
+        activeAbortRef.current = null;
+        setRefreshing(false);
+      }
     }
   }, [savedItems, recentlyViewed, followedCompanies, savedSearches]);
 
@@ -159,25 +175,38 @@ export function SavedHubClient() {
       return;
     }
 
+    const controller = new AbortController();
+    activeAbortRef.current = controller;
     let cancelled = false;
-    (async () => {
+    const timeoutId = window.setTimeout(async () => {
+      setLiveStatus("loading");
       try {
         const res = await fetch("/api/engagement/hydrate", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
+          signal: controller.signal,
           body: JSON.stringify({ jobSlugs, companySlugs, searches }),
         });
-        if (!cancelled && res.ok) {
-          const json = (await res.json()) as HydratedData;
-          setLiveData(json);
+        if (!cancelled) {
+          if (res.ok) {
+            const json = (await res.json()) as HydratedData;
+            setLiveData(json);
+            setLiveStatus("done");
+          } else {
+            setLiveStatus("error");
+          }
         }
-      } catch {
-        // Keep local snapshots visible if offline
+      } catch (err) {
+        if (!cancelled && !(err instanceof Error && err.name === "AbortError")) {
+          setLiveStatus("error");
+        }
       }
-    })();
+    }, 0);
 
     return () => {
       cancelled = true;
+      window.clearTimeout(timeoutId);
+      controller.abort();
     };
   }, [hydrated, savedItems, recentlyViewed, followedCompanies, savedSearches]);
 
@@ -203,6 +232,9 @@ export function SavedHubClient() {
 
   function handleSaveEditor(e: React.FormEvent) {
     e.preventDefault();
+    if (!draftName.trim()) {
+      return;
+    }
     const base: SavedSearchCriteria = editingSearch
       ? { ...editingSearch.criteria }
       : createEmptySavedSearchCriteria();
@@ -401,7 +433,7 @@ export function SavedHubClient() {
                       {formatDateIST(item.savedAt)}
                     </p>
 
-                    <div className="mt-auto flex items-center justify-between border-t border-border pt-3 text-xs">
+                    <div className="mt-4 flex items-center justify-between border-t border-border pt-3 text-xs">
                       <span className="font-semibold tabular-nums text-foreground">
                         {formatCompensation(item.compensation)}
                       </span>
@@ -462,9 +494,10 @@ export function SavedHubClient() {
             </div>
           ) : (
             <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-              {savedSearches.map((search) => {
+              {savedSearches.map((search, searchIdx) => {
                 const tags = summarizeSavedSearchCriteria(search.criteria);
                 const counts = liveData?.searchCounts[search.id];
+                const withinLiveCap = searchIdx < 10;
                 return (
                   <article
                     key={search.id}
@@ -526,6 +559,18 @@ export function SavedHubClient() {
                               </Badge>
                             ) : null}
                           </>
+                        ) : !withinLiveCap ? (
+                          <span className="text-foreground-subtle">
+                            Open search to check count
+                          </span>
+                        ) : liveStatus === "error" ? (
+                          <span className="text-foreground-subtle">
+                            Count unavailable
+                          </span>
+                        ) : liveStatus === "done" ? (
+                          <span className="text-foreground-subtle">
+                            Refresh to check count
+                          </span>
                         ) : (
                           <span className="text-foreground-subtle">
                             Checking live count…

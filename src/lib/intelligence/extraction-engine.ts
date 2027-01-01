@@ -593,7 +593,7 @@ export function extractJobDescriptionHeuristic(
     }
   }
 
-  const fixedMatch = /fixed(?:\s+pay|\s+ctc|\s+component)?\s*[:\-]?\s*(?:₹|rs\.?|inr)?\s*(\d+(?:\.\d+)?)\s*(lpa|lakhs?|l)/i.exec(text);
+  const fixedMatch = /fixed(?:\s+pay|\s+ctc|\s+component)?\s*[:\-]?\s*(?:₹|rs\.?|inr)?\s*(\d+(?:\.\d+)?)\s*(?:lpa|lakhs?|l)\b/i.exec(text);
   if (fixedMatch?.[1]) {
     const amt = parseIndianNumber(fixedMatch[1]);
     if (amt !== null) {
@@ -606,7 +606,7 @@ export function extractJobDescriptionHeuristic(
     }
   }
 
-  const variableMatch = /variable(?:\s+pay|\s+bonus|\s+component)?\s*[:\-]?\s*(?:₹|rs\.?|inr)?\s*(\d+(?:\.\d+)?)\s*(lpa|lakhs?|l)/i.exec(text);
+  const variableMatch = /variable(?:\s+pay|\s+bonus|\s+component)?\s*[:\-]?\s*(?:₹|rs\.?|inr)?\s*(\d+(?:\.\d+)?)\s*(?:lpa|lakhs?|l)\b/i.exec(text);
   if (variableMatch?.[1]) {
     const amt = parseIndianNumber(variableMatch[1]);
     if (amt !== null) {
@@ -619,11 +619,11 @@ export function extractJobDescriptionHeuristic(
     }
   }
 
-  const stipendRange = /stipend\s*[:\-]?\s*(?:₹|rs\.?|inr)?\s*([\d,]+)\s*(?:-|to|–)\s*(?:₹|rs\.?|inr)?\s*([\d,]+)\s*(?:\/\s*month|per\s*month|pm|p\.m\.)?/i.exec(text);
+  const stipendRange = /stipend\s*[:\-]?\s*(?:(?:₹|rs\.?|inr)\s*([\d,]+)\s*(?:-|to|–)\s*(?:₹|rs\.?|inr)?\s*([\d,]+)(?:\s*(?:\/\s*month|per\s*month|pm|p\.m\.))?|([\d,]+)\s*(?:-|to|–)\s*([\d,]+)\s*(?:\/\s*month|per\s*month|pm|p\.m\.))/i.exec(text);
   const stipendSingle = /stipend\s*[:\-]?\s*(?:₹|rs\.?|inr)?\s*([\d,]+)\s*(?:\/\s*month|per\s*month|pm|p\.m\.)/i.exec(text);
-  if (stipendRange?.[1] && stipendRange[2]) {
-    const lo = parseIndianNumber(stipendRange[1]);
-    const hi = parseIndianNumber(stipendRange[2]);
+  if ((stipendRange?.[1] && stipendRange[2]) || (stipendRange?.[3] && stipendRange[4])) {
+    const lo = parseIndianNumber(stipendRange[1] ?? stipendRange[3]!);
+    const hi = parseIndianNumber(stipendRange[2] ?? stipendRange[4]!);
     if (lo !== null && hi !== null && lo <= hi && lo >= 500) {
       stipendMinInr = Math.round(lo);
       stipendMaxInr = Math.round(hi);
@@ -939,8 +939,17 @@ const aiNormalizedJobDataSchema = z.object({
   application: z.object({
     instructions: normalizeStrList(300, 15),
     deadlineIso: normalizeNullableStr(40).refine(
-      (v) => v === null || v.length >= 8,
-      "Invalid date format"
+      (v) => {
+        if (v === null) return true;
+        const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(v);
+        if (!m) return false;
+        const y = Number(m[1]);
+        const mo = Number(m[2]);
+        const d = Number(m[3]);
+        const dt = new Date(Date.UTC(y, mo - 1, d));
+        return dt.getUTCFullYear() === y && dt.getUTCMonth() === mo - 1 && dt.getUTCDate() === d;
+      },
+      "Invalid YYYY-MM-DD date format"
     ),
     hiringProcess: normalizeStrList(250, 15),
     externalJobId: normalizeNullableStr(120),

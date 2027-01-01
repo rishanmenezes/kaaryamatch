@@ -196,6 +196,7 @@ export function parseOpportunityQuery(
   searchParams: RawSearchParams,
   defaults?: {
     employmentTypes?: EmploymentType[];
+    lockedEmploymentTypes?: EmploymentType[];
     pageSize?: number;
   }
 ): OpportunityQuery {
@@ -210,7 +211,11 @@ export function parseOpportunityQuery(
     .map((r) => r.data);
 
   const employmentTypes =
-    parsedTypes.length > 0 ? parsedTypes : (defaults?.employmentTypes ?? []);
+    defaults?.lockedEmploymentTypes && defaults.lockedEmploymentTypes.length > 0
+      ? defaults.lockedEmploymentTypes
+      : parsedTypes.length > 0
+        ? parsedTypes
+        : (defaults?.employmentTypes ?? []);
 
   const parsedExp = experienceFilterSchema.safeParse(
     rawParamToString(searchParams.experience)
@@ -261,7 +266,10 @@ export function parseOpportunityQuery(
       : "recent";
 
   const parsedPage = Number.parseInt(rawParamToString(searchParams.page), 10);
-  const page = Number.isInteger(parsedPage) && parsedPage >= 1 ? parsedPage : 1;
+  const page =
+    Number.isInteger(parsedPage) && parsedPage >= 1
+      ? Math.min(1000, parsedPage)
+      : 1;
 
   return {
     q,

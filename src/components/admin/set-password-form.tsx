@@ -17,9 +17,10 @@ interface AdminSetPasswordFormProps {
 export function AdminSetPasswordForm({
   initialCode = "",
 }: AdminSetPasswordFormProps) {
-  const accessTokenRef = React.useRef<HTMLInputElement>(null);
-  const refreshTokenRef = React.useRef<HTMLInputElement>(null);
-  const tokenBannerRef = React.useRef<HTMLDivElement>(null);
+  const [code] = React.useState(initialCode);
+  const [accessToken, setAccessToken] = React.useState("");
+  const [refreshToken, setRefreshToken] = React.useState("");
+  const [hasHashToken, setHasHashToken] = React.useState(false);
 
   const [state, formAction, isPending] = React.useActionState<
     ActionResult | null,
@@ -29,38 +30,34 @@ export function AdminSetPasswordForm({
   React.useEffect(() => {
     if (typeof window === "undefined" || !window.location.hash) return;
     const hash = new URLSearchParams(window.location.hash.slice(1));
-    const accessToken = hash.get("access_token") ?? "";
-    const refreshToken = hash.get("refresh_token") ?? "";
+    const urlAccess = hash.get("access_token") ?? "";
+    const urlRefresh = hash.get("refresh_token") ?? "";
 
-    if (accessToken && refreshToken) {
-      if (accessTokenRef.current) accessTokenRef.current.value = accessToken;
-      if (refreshTokenRef.current) refreshTokenRef.current.value = refreshToken;
-      if (tokenBannerRef.current) tokenBannerRef.current.hidden = false;
+    if (!urlAccess || !urlRefresh) return;
 
-      // Remove invite bearer tokens from URL bar & browser history immediately.
-      window.history.replaceState(
-        null,
-        "",
-        window.location.pathname + window.location.search
-      );
-    }
+    // Remove invite bearer tokens from URL bar & browser history immediately.
+    window.history.replaceState(
+      null,
+      "",
+      window.location.pathname + window.location.search
+    );
+
+    const timerId = window.setTimeout(() => {
+      setAccessToken(urlAccess);
+      setRefreshToken(urlRefresh);
+      setHasHashToken(true);
+    }, 0);
+
+    return () => window.clearTimeout(timerId);
   }, []);
+
+  const tokenReady = Boolean(code || (hasHashToken && accessToken && refreshToken));
 
   return (
     <form action={formAction} className="space-y-4">
-      <input type="hidden" name="code" defaultValue={initialCode} />
-      <input
-        ref={accessTokenRef}
-        type="hidden"
-        name="accessToken"
-        defaultValue=""
-      />
-      <input
-        ref={refreshTokenRef}
-        type="hidden"
-        name="refreshToken"
-        defaultValue=""
-      />
+      <input type="hidden" name="code" value={code} readOnly />
+      <input type="hidden" name="accessToken" value={accessToken} readOnly />
+      <input type="hidden" name="refreshToken" value={refreshToken} readOnly />
 
       {state?.error ? (
         <div
@@ -73,8 +70,7 @@ export function AdminSetPasswordForm({
       ) : null}
 
       <div
-        ref={tokenBannerRef}
-        hidden={!initialCode}
+        hidden={!tokenReady}
         role="status"
         className="flex items-start gap-2 rounded-md border border-accent-border bg-accent-soft px-3.5 py-2.5 text-xs leading-relaxed text-accent"
       >

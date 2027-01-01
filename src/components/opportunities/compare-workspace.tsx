@@ -38,7 +38,7 @@ export function CompareWorkspace() {
         <div
           role="region"
           aria-label="Job comparison queue"
-          className="no-print fixed bottom-4 left-1/2 z-40 flex w-[calc(100%-2rem)] max-w-2xl -translate-x-1/2 items-center justify-between gap-3 rounded-xl border border-border-strong bg-surface-elevated/95 px-4 py-2.5 shadow-xl backdrop-blur-md"
+          className="no-print fixed bottom-20 left-1/2 z-40 flex w-[calc(100%-2rem)] max-w-2xl -translate-x-1/2 flex-wrap items-center justify-between gap-2.5 rounded-xl border border-border-strong bg-surface-elevated/95 px-3.5 py-2.5 shadow-xl backdrop-blur-md sm:bottom-4 sm:flex-nowrap sm:gap-3 sm:px-4"
         >
           <div className="flex min-w-0 items-center gap-3">
             <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-accent-soft text-accent">

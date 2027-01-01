@@ -77,6 +77,7 @@ export interface AiExtractionConfig {
   baseUrl: string | null;
 }
 
+const DEFAULT_OPENAI_BASE_URL = "https://api.openai.com/v1";
 const DEFAULT_GROQ_BASE_URL = "https://api.groq.com/openai/v1";
 const DEFAULT_GROQ_MODEL = "openai/gpt-oss-120b";
 
@@ -84,9 +85,11 @@ const DEFAULT_GROQ_MODEL = "openai/gpt-oss-120b";
  * Resolves optional server-only AI extraction credentials (Groq / OpenAI-compatible).
  * Never throws when unset — callers gracefully fall back to deterministic
  * heuristic extraction while keeping all manual curation workflows active.
+ * Never forwards an OpenAI key to Groq unless explicitly configured.
  */
 export function getAiExtractionConfig(): AiExtractionConfig {
   const requested = process.env.AI_EXTRACTION_PROVIDER?.trim().toLowerCase();
+  const groqKey = process.env.GROQ_API_KEY?.trim() || null;
   const openaiKey = process.env.OPENAI_API_KEY?.trim() || null;
   const openaiBase = process.env.OPENAI_BASE_URL?.trim() || null;
 
@@ -94,8 +97,19 @@ export function getAiExtractionConfig(): AiExtractionConfig {
     return { provider: "heuristic", apiKey: null, model: null, baseUrl: null };
   }
 
+  if (groqKey && (requested === "groq" || !openaiKey)) {
+    return {
+      provider: "openai_compatible",
+      apiKey: groqKey,
+      model: process.env.GROQ_MODEL?.trim() || process.env.OPENAI_MODEL?.trim() || DEFAULT_GROQ_MODEL,
+      baseUrl: DEFAULT_GROQ_BASE_URL,
+    };
+  }
+
   if (openaiKey) {
-    const baseUrl = openaiBase || DEFAULT_GROQ_BASE_URL;
+    const baseUrl =
+      openaiBase ||
+      (openaiKey.startsWith("gsk_") ? DEFAULT_GROQ_BASE_URL : DEFAULT_OPENAI_BASE_URL);
     const isGroq = /groq\.com/i.test(baseUrl);
     return {
       provider: "openai_compatible",

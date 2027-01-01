@@ -91,7 +91,7 @@ export default async function AdminEditJobPage({
           </Button>
           {isPublic ? (
             <Button asChild variant="outline" size="sm">
-              <Link href={`/opportunities/${record.slug}`} target="_blank">
+              <Link href={`/opportunities/${record.slug}`} target="_blank" rel="noopener noreferrer">
                 <span>View live</span>
                 <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
               </Link>

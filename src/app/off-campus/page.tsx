@@ -31,7 +31,7 @@ export default async function OffCampusPage({
   const params = await searchParams;
   const ctx = getDataContext();
   const query = parseOpportunityQuery(params, {
-    employmentTypes: ["off_campus", "campus_drive"],
+    lockedEmploymentTypes: ["off_campus", "campus_drive"],
     pageSize: 8,
   });
 

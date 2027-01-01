@@ -1,4 +1,5 @@
 import type { OpportunityDetailView } from "@/types/domain";
+import { siteConfig } from "@/config/site";
 import { getOpportunityCanonicalUrl } from "@/lib/canonical-url";
 import { getDeadlineUrgency } from "./formatters";
 import { isSafeExternalUrl } from "./utils";
@@ -86,7 +87,11 @@ export function buildJobPostingJsonLd(
       "@type": "Organization",
       name: company.name,
       sameAs: isSafeExternalUrl(company.websiteUrl) ? company.websiteUrl : undefined,
-      logo: isSafeExternalUrl(company.logoUrl) ? company.logoUrl : undefined,
+      logo: isSafeExternalUrl(company.logoUrl)
+        ? company.logoUrl
+        : company.logoUrl && /^\/company-logos\/[a-z0-9-]+\.(?:png|svg|webp)$/i.test(company.logoUrl)
+          ? `${siteConfig.url.replace(/\/+$/, "")}${company.logoUrl}`
+          : undefined,
     },
     jobLocationType:
       opportunity.workMode === "remote" ? "TELECOMMUTE" : undefined,

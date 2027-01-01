@@ -14,7 +14,7 @@ export function CompanyCard({ item }: CompanyCardProps) {
     item;
 
   return (
-    <article className="card-interactive group relative flex flex-col justify-between rounded-xl border border-border bg-surface p-5">
+    <article className="card-interactive group relative flex flex-col justify-between rounded-xl border border-border bg-surface p-5 focus-within:ring-2 focus-within:ring-ring focus-within:ring-offset-1 focus-within:ring-offset-background">
       <div>
         <div className="flex flex-wrap items-start justify-between gap-2">
           <CompanyLogo

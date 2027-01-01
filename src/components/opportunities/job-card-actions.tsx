@@ -71,7 +71,7 @@ export function JobCardActions({ item, compact = false }: JobCardActionsProps) {
         )}
       >
         <Bookmark
-          className={cn("h-4 w-4 sm:h-3.5 sm:h-3.5", saved && "fill-current")}
+          className={cn("h-4 w-4 sm:h-3.5 sm:w-3.5", saved && "fill-current")}
           aria-hidden="true"
         />
       </button>
