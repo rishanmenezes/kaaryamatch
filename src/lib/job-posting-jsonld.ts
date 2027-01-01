@@ -89,7 +89,7 @@ export function buildJobPostingJsonLd(
       sameAs: isSafeExternalUrl(company.websiteUrl) ? company.websiteUrl : undefined,
       logo: isSafeExternalUrl(company.logoUrl)
         ? company.logoUrl
-        : company.logoUrl && /^\/company-logos\/[a-z0-9-]+\.(?:png|svg|webp)$/i.test(company.logoUrl)
+        : company.logoUrl && /^\/company-logos\/[a-z0-9-]+\.(?:png|svg|webp|jpe?g)$/i.test(company.logoUrl)
           ? `${siteConfig.url.replace(/\/+$/, "")}${company.logoUrl}`
           : undefined,
     },

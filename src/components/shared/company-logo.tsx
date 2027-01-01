@@ -38,7 +38,7 @@ function getToneClass(name: string): string {
   return AVATAR_TONES[hash % AVATAR_TONES.length]!;
 }
 
-const LOCAL_LOGO_RE = /^\/company-logos\/[a-z0-9-]+\.(?:png|svg|webp)$/i;
+const LOCAL_LOGO_RE = /^\/company-logos\/[a-z0-9-]+\.(?:png|svg|webp|jpe?g)$/i;
 
 function resolveLogoUrl(url: string | null | undefined): {
   src: string | null;

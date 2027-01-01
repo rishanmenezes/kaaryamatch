@@ -157,7 +157,7 @@ const safeOptionalLogoUrl = z
     (val) =>
       val === null ||
       isSafeExternalUrl(val) ||
-      /^\/company-logos\/[a-z0-9-]+\.(?:png|svg|webp)$/i.test(val),
+      /^\/company-logos\/[a-z0-9-]+\.(?:png|svg|webp|jpe?g)$/i.test(val),
     {
       message:
         "Enter a full URL starting with https:// or http://, or a /company-logos/<file>.png path.",
